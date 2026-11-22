@@ -26,10 +26,12 @@ fun MeshPacket.isLiveLoraReception(nowSeconds: Long): Boolean {
     val heardAt = rxTimeOrNull() ?: return false
     // A radio clock running ahead makes a queued packet look younger than it is, even negative.
     val live = nowSeconds - heardAt in 0..SURVEY_MAX_PACKET_AGE_SECONDS
-    // Firmware that predates the field leaves it at TRANSPORT_INTERNAL on a LoRa reception.
-    val lora = isLora() || transport_mechanism == MeshPacket.TransportMechanism.TRANSPORT_INTERNAL
-    return live && rx_rssi != null && via_mqtt != true && lora
+    // If received over LoRa physical transport, it's a genuine radio reception even if via_mqtt was flagged upstream.
+    // Firmware that predates the transport field leaves it at TRANSPORT_INTERNAL; accept only if not flagged via_mqtt.
+    val lora = isLora() || (transport_mechanism == MeshPacket.TransportMechanism.TRANSPORT_INTERNAL && via_mqtt != true)
+    val notDirectMqtt = transport_mechanism != MeshPacket.TransportMechanism.TRANSPORT_MQTT
+    return live && rx_rssi != null && rx_rssi != 0 && notDirectMqtt && lora
 }
 
-/** Whether the sender itself was heard, rather than a relay's copy. */
-fun MeshPacket.isDirectReception(): Boolean = hop_start == hop_limit
+/** Whether the sender itself was heard directly over RF without a relay or MQTT gateway. */
+fun MeshPacket.isDirectReception(): Boolean = hop_start == hop_limit && via_mqtt != true

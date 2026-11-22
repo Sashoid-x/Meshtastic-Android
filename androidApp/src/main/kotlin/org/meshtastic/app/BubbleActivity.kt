@@ -23,8 +23,11 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.recalculateWindowInsets
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -114,7 +117,12 @@ class BubbleActivity : AppCompatActivity() {
             ) {
                 AppTheme(dynamicColor = theme == MODE_DYNAMIC, darkTheme = dark) {
                     // Edge to edge, only this padding keeps the composer clear of the keyboard and the navigation bar.
-                    Box(Modifier.fillMaxSize().recalculateWindowInsets().safeDrawingPadding()) {
+                    Box(
+                        Modifier.fillMaxSize()
+                            .recalculateWindowInsets()
+                            .safeDrawingPadding()
+                            .consumeWindowInsets(WindowInsets.safeDrawing),
+                    ) {
                         MessageScreen(
                             contactKey = contactKey,
                             message = "",

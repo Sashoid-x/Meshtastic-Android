@@ -73,8 +73,23 @@ class SignalSurveyTest {
     }
 
     @Test
-    fun `an MQTT packet is not a radio reception`() {
-        assertFalse(packet { it.via_mqtt = true }.isLiveLoraReception(now))
+    fun `a packet heard over LoRa counts even if it traversed MQTT earlier`() {
+        assertTrue(packet { it.via_mqtt = true }.isLiveLoraReception(now))
+    }
+
+    @Test
+    fun `an internal transport packet with via_mqtt is not a LoRa reception`() {
+        val internalMqtt = packet {
+            it.transport_mechanism = MeshPacket.TransportMechanism.TRANSPORT_INTERNAL
+            it.via_mqtt = true
+        }
+        assertFalse(internalMqtt.isLiveLoraReception(now))
+    }
+
+    @Test
+    fun `a direct MQTT transport packet is not a LoRa reception`() {
+        val mqtt = packet { it.transport_mechanism = MeshPacket.TransportMechanism.TRANSPORT_MQTT }
+        assertFalse(mqtt.isLiveLoraReception(now))
     }
 
     @Test
@@ -87,5 +102,6 @@ class SignalSurveyTest {
     fun `a packet that spent a hop was relayed`() {
         assertTrue(packet().isDirectReception())
         assertFalse(packet { it.hop_limit = 2 }.isDirectReception())
+        assertFalse(packet { it.via_mqtt = true }.isDirectReception())
     }
 }

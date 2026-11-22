@@ -35,6 +35,7 @@ import org.meshtastic.core.di.CoroutineDispatchers
 import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.model.InterfaceId
 import org.meshtastic.core.model.Node
+import org.meshtastic.core.model.SignalSample
 import org.meshtastic.core.model.SignalSurveySession
 import org.meshtastic.core.repository.PhoneLocation
 import org.meshtastic.core.repository.PhoneLocationProvider
@@ -528,6 +529,46 @@ class SignalSurveyRepositoryImplTest {
         assertNull(sampleAt(fresh.copy(timeMillis = now - SURVEY_MAX_FIX_AGE_MS - 1)))
         assertNull(sampleAt(fresh.copy(accuracyM = SURVEY_MAX_FIX_ACCURACY_M + 1)))
         assertEquals(-101, sampleAt(fresh.copy(accuracyM = null))?.rssi)
+    }
+
+    @Test
+    fun `deduplication filters redundant sample but records when position, signal or time changes`() {
+        val sample1 =
+            SignalSample(
+                timeMillis = 1_000L,
+                latitude = 55.75,
+                longitude = 37.61,
+                accuracyM = 5f,
+                fromNum = 12345,
+                rssi = -90,
+                snr = 5.0f,
+                direct = true,
+            )
+        val recent = mapOf(12345 to sample1)
+
+        // First sample from another sender is always recorded
+        assertTrue(shouldRecordSample(sample1.copy(fromNum = 99999), recent))
+
+        // Redundant sample (same sender, same spot, practically same signal, only 5s later) -> filtered
+        assertFalse(
+            shouldRecordSample(
+                sample1.copy(timeMillis = 6_000L, rssi = -91, snr = 5.2f),
+                recent,
+            ),
+        )
+
+        // Moved > 15m away -> recorded
+        val movedSample = sample1.copy(timeMillis = 5_000L, latitude = 55.7505, longitude = 37.6105)
+        assertTrue(shouldRecordSample(movedSample, recent))
+
+        // RSSI changed by >= 3 dB -> recorded
+        assertTrue(shouldRecordSample(sample1.copy(timeMillis = 5_000L, rssi = -94), recent))
+
+        // SNR improved significantly -> recorded
+        assertTrue(shouldRecordSample(sample1.copy(timeMillis = 5_000L, snr = 7.0f), recent))
+
+        // Time elapsed >= 30s -> recorded
+        assertTrue(shouldRecordSample(sample1.copy(timeMillis = 32_000L), recent))
     }
 
     private fun radioFix(fromGps: Boolean, timeMillis: Long) =

@@ -147,6 +147,7 @@ class SignalSurveyRepositoryImpl(
                 connectedAt.value = now().takeIf { state is ConnectionState.Connected }
             }
         }
+        val recentSamplesBySender = mutableMapOf<Int, SignalSample>()
         // The emitter suspends on a full buffer, and that would hold up every other packet collector behind a slow
         // database write. A survey can lose a reading; the pipeline cannot wait for one.
         serviceRepository.meshPacketFlow.buffer(PACKET_BUFFER, BufferOverflow.DROP_OLDEST).collect { packet ->
@@ -154,9 +155,14 @@ class SignalSurveyRepositoryImpl(
             val settled = connectedAt.value?.let { now - it >= CONNECT_SETTLE_MS } == true
             val fix = surveyFix(location.value?.location, radioFix.value, radio.isRemote, now)
             val sample = if (settled) surveySample(packet, fix, now) else null
-            // Switching radios swaps the database; the survey ends with the radio it was recording.
+            val shouldRecord = sample != null && shouldRecordSample(sample, recentSamplesBySender)
             val kept =
-                sample == null || safeCatching { local.insert(session, sample.asEntity(session.id)) }.getOrDefault(true)
+                if (shouldRecord && sample != null) {
+                    recentSamplesBySender[sample.fromNum] = sample
+                    safeCatching { local.insert(session, sample.asEntity(session.id)) }.getOrDefault(true)
+                } else {
+                    true
+                }
             if (!kept) end(started)
         }
     }
@@ -256,4 +262,51 @@ private fun PhoneLocation.isUsableAt(nowMillis: Long): Boolean {
     val accuracy = accuracyM
     return nowMillis - timeMillis <= SURVEY_MAX_FIX_AGE_MS &&
         (accuracy == null || accuracy <= SURVEY_MAX_FIX_ACCURACY_M)
+}
+
+internal const val SURVEY_DEDUP_MIN_DISTANCE_M = 15.0
+internal const val SURVEY_DEDUP_MIN_TIME_MS = 30_000L
+internal const val SURVEY_DEDUP_MIN_RSSI_DELTA = 3
+internal const val SURVEY_DEDUP_MIN_SNR_DELTA = 1.5f
+
+private const val METERS_PER_DEGREE_LAT = 111_320.0
+private const val DEGREES_TO_RADIANS = kotlin.math.PI / 180.0
+
+/** Approximate distance in meters between two lat/lon coordinates using flat-earth projection. */
+internal fun approximateDistanceMeters(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+    val dLat = (lat2 - lat1) * METERS_PER_DEGREE_LAT
+    val avgLatRad = ((lat1 + lat2) / 2.0) * DEGREES_TO_RADIANS
+    val dLon = (lon2 - lon1) * METERS_PER_DEGREE_LAT * kotlin.math.cos(avgLatRad)
+    return kotlin.math.sqrt(dLat * dLat + dLon * dLon)
+}
+
+/** Filters out redundant readings from the same sender in the same spot with virtually identical signal. */
+internal fun shouldRecordSample(
+    sample: SignalSample,
+    recentSamples: Map<Int, SignalSample>,
+    minDistanceMeters: Double = SURVEY_DEDUP_MIN_DISTANCE_M,
+    minTimeMs: Long = SURVEY_DEDUP_MIN_TIME_MS,
+    minRssiDelta: Int = SURVEY_DEDUP_MIN_RSSI_DELTA,
+    minSnrDelta: Float = SURVEY_DEDUP_MIN_SNR_DELTA,
+): Boolean {
+    val last = recentSamples[sample.fromNum] ?: return true
+
+    // Distance check: moved significantly -> always record
+    val distance = approximateDistanceMeters(last.latitude, last.longitude, sample.latitude, sample.longitude)
+    if (distance >= minDistanceMeters) return true
+
+    // Signal check: SNR improved significantly -> record to update clearest reading
+    val currentSnr = sample.snr
+    val lastSnr = last.snr
+    if (currentSnr != null && (lastSnr == null || currentSnr >= lastSnr + minSnrDelta)) return true
+
+    // RSSI changed significantly -> record
+    val rssiDelta = kotlin.math.abs(sample.rssi - last.rssi)
+    if (rssiDelta >= minRssiDelta) return true
+
+    // Periodic heartbeat: enough time elapsed at the same spot -> record
+    val elapsed = sample.timeMillis - last.timeMillis
+    if (elapsed >= minTimeMs) return true
+
+    return false
 }
