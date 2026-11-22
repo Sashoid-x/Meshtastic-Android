@@ -31,6 +31,12 @@ interface SignalSampleDao {
     @Query("UPDATE signal_survey_session SET ended_at = :endedAt WHERE id = :sessionId")
     suspend fun endSession(sessionId: Long, endedAt: Long)
 
+    @Query("SELECT * FROM signal_survey_session WHERE id = :sessionId")
+    suspend fun getSession(sessionId: Long): SignalSurveySessionEntity?
+
+    @Query("UPDATE signal_survey_session SET ended_at = NULL WHERE id = :sessionId")
+    suspend fun clearSessionEndedAt(sessionId: Long)
+
     @Query("DELETE FROM signal_survey_session WHERE id = :sessionId")
     suspend fun deleteSession(sessionId: Long)
 

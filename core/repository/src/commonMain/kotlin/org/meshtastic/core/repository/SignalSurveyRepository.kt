@@ -45,8 +45,8 @@ interface SignalSurveyRepository {
     /** Every session of the connected radio, newest first. */
     val sessions: Flow<List<SignalSurveySession>>
 
-    /** Starts a survey; a no-op while one is already on. */
-    fun start()
+    /** Starts a survey; a no-op while one is already on. If [resumeSessionId] is provided, resumes that session. */
+    fun start(resumeSessionId: Long? = null)
 
     fun stop()
 

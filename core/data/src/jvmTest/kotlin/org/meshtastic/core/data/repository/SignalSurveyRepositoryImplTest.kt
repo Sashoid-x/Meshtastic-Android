@@ -177,6 +177,27 @@ class SignalSurveyRepositoryImplTest {
     }
 
     @Test
+    fun `resuming an existing session appends readings into it`() = runBlocking {
+        startSettled()
+        service.emitMeshPacket(heardNow())
+        val session1 = awaitReadings(1).single()
+        repository.stop()
+        withTimeout(10.seconds) { repository.activeSessionId.first { it == null } }
+
+        repository.start(session1.id)
+        withTimeout(10.seconds) { repository.activeSessionId.first { it == session1.id } }
+        delay(RECORDER_SETTLE)
+
+        clock += 35_000
+        service.emitMeshPacket(heardNow(from = 0x5678, rxTime = (clock / 1000).toInt()))
+        val readings = awaitReadings(2)
+        assertEquals(1, readings.size)
+        assertEquals(session1.id, readings.single().id)
+        assertEquals(2, readings.single().readingCount)
+        repository.stop()
+    }
+
+    @Test
     fun `nothing is stored until recording starts or after it stops`() = runBlocking {
         service.setConnectionState(ConnectionState.Connected)
         fixNow()

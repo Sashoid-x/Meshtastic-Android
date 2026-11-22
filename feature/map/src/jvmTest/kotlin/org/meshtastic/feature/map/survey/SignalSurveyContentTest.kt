@@ -72,6 +72,46 @@ class SignalSurveyContentTest {
     }
 
     @Test
+    fun `when previous sessions exist, turning on switch shows resume dialog and continue resumes it`() =
+        runComposeUiTest {
+            var resumedId: Long? = null
+            val actions = SignalSurveyActions(onResumeRecording = { resumedId = it })
+            val state = SignalSurveyUiState(sessions = listOf(session(42, readings = 5)))
+            setContent { SignalSurveyContent(state, actions) }
+
+            onNodeWithTag(SIGNAL_SURVEY_SWITCH_TAG).performClick()
+            onNodeWithTag(SIGNAL_SURVEY_RESUME_CONFIRM_TAG).assertIsDisplayed()
+            onNodeWithTag(SIGNAL_SURVEY_RESUME_CONFIRM_TAG).performClick()
+
+            assertEquals(42L, resumedId)
+        }
+
+    @Test
+    fun `when previous sessions exist, clicking new session in dialog starts a new one`() = runComposeUiTest {
+        val asked = mutableListOf<Boolean>()
+        val actions = SignalSurveyActions(onRecordingChange = { asked += it })
+        val state = SignalSurveyUiState(sessions = listOf(session(42, readings = 5)))
+        setContent { SignalSurveyContent(state, actions) }
+
+        onNodeWithTag(SIGNAL_SURVEY_SWITCH_TAG).performClick()
+        onNodeWithTag(SIGNAL_SURVEY_RESUME_NEW_TAG).performClick()
+
+        assertEquals(listOf(true), asked)
+    }
+
+    @Test
+    fun `clicking resume icon on a session row resumes that session`() = runComposeUiTest {
+        var resumedId: Long? = null
+        val actions = SignalSurveyActions(onResumeRecording = { resumedId = it })
+        val state = SignalSurveyUiState(sessions = listOf(session(99, readings = 7)))
+        setContent { SignalSurveyContent(state, actions) }
+
+        onNodeWithTag(SIGNAL_SURVEY_RESUME_TAG).performClick()
+
+        assertEquals(99L, resumedId)
+    }
+
+    @Test
     fun `a recording survey is on and counts the live session`() = runComposeUiTest {
         val state =
             SignalSurveyUiState(

@@ -88,9 +88,9 @@ class SignalSurveyRepositoryImpl(
         scope.launch { request.collectLatest { if (it.on) record(it) } }
     }
 
-    override fun start() {
+    override fun start(resumeSessionId: Long?) {
         // A start on a survey that is already on must not restart it: that would close the session and reopen it.
-        request.update { if (it.on) it else Request(on = true, id = it.id + 1) }
+        request.update { if (it.on) it else Request(on = true, id = it.id + 1, resumeSessionId = resumeSessionId) }
     }
 
     override fun stop() {
@@ -102,7 +102,7 @@ class SignalSurveyRepositoryImpl(
         request.compareAndSet(started, Request(on = false, id = started.id + 1))
     }
 
-    private data class Request(val on: Boolean, val id: Long)
+    private data class Request(val on: Boolean, val id: Long, val resumeSessionId: Long? = null)
 
     override fun samples(sessionId: Long): Flow<List<SignalSample>> =
         local.samples(sessionId).map { rows -> rows.map { it.asExternalModel() } }
@@ -113,9 +113,20 @@ class SignalSurveyRepositoryImpl(
     override suspend fun delete(sessionId: Long) = local.deleteSession(sessionId)
 
     private suspend fun record(started: Request) {
-        // The preset is kept with the session because an SNR reading only means something against it.
-        val session = SignalSurveySessionEntity(startedAt = now(), modemPreset = radio.modemPresetName())
-        val handle = safeCatching { local.openSession(session) }.getOrNull()
+        val handle =
+            if (started.resumeSessionId != null) {
+                safeCatching { local.resumeSession(started.resumeSessionId) }.getOrNull()
+                    ?: safeCatching {
+                        val session =
+                            SignalSurveySessionEntity(startedAt = now(), modemPreset = radio.modemPresetName())
+                        local.openSession(session)
+                    }
+                        .getOrNull()
+            } else {
+                // The preset is kept with the session because an SNR reading only means something against it.
+                val session = SignalSurveySessionEntity(startedAt = now(), modemPreset = radio.modemPresetName())
+                safeCatching { local.openSession(session) }.getOrNull()
+            }
         if (handle == null) {
             end(started)
             return

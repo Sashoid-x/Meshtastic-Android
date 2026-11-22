@@ -39,8 +39,14 @@ internal class FakeSignalSurveyRepository : SignalSurveyRepository {
             .sortedByDescending { it.id }
     }
 
-    override fun start() {
+    var lastStartedResumeId: Long? = null
+
+    override fun start(resumeSessionId: Long?) {
+        lastStartedResumeId = resumeSessionId
         recording.value = true
+        if (resumeSessionId != null) {
+            activeSessionId.value = resumeSessionId
+        }
     }
 
     override fun stop() {

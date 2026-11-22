@@ -2514,6 +2514,11 @@
         <item quantity="other">%1$d показаний</item>
     </plurals>
     <string name="signal_survey_record">Запись</string>
+    <string name="signal_survey_resume_continue">Продолжить</string>
+    <string name="signal_survey_resume_message">Найдена предыдущая сессия от %1$s (%2$d показаний). Продолжить запись в неё или начать новую?</string>
+    <string name="signal_survey_resume_new">Новая сессия</string>
+    <string name="signal_survey_resume_session">Продолжить запись в эту сессию</string>
+    <string name="signal_survey_resume_title">Продолжить запись опроса?</string>
     <plurals name="signal_survey_senders">
         <item quantity="one">Услышана %1$d нода</item>
         <item quantity="few">Услышаны %1$d ноды</item>

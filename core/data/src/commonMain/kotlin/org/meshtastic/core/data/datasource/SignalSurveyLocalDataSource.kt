@@ -49,6 +49,20 @@ class SignalSurveyLocalDataSource(
         dbManager.withDb { db -> SurveySessionHandle(db.signalSampleDao().insertSession(session), db) }
     }
 
+    /** Resumes an existing session, or null when the database is shutting down or session not found. */
+    suspend fun resumeSession(sessionId: Long): SurveySessionHandle? = withContext(dispatchers.io) {
+        dbManager.withDb { db ->
+            val dao = db.signalSampleDao()
+            val session = dao.getSession(sessionId)
+            if (session != null) {
+                dao.clearSessionEndedAt(sessionId)
+                SurveySessionHandle(sessionId, db)
+            } else {
+                null
+            }
+        }
+    }
+
     /**
      * Ends the session at [endedAt]. One that logged nothing is dropped, so the history holds only runs to show. Does
      * nothing once another radio's database is active.

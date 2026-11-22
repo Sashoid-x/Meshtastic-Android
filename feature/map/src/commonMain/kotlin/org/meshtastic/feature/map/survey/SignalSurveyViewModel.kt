@@ -110,7 +110,8 @@ class SignalSurveyViewModel(
         }
             .stateInWhileSubscribed(initialValue = SurveyLinks())
 
-    fun setRecording(recording: Boolean) = if (recording) repository.start() else repository.stop()
+    fun setRecording(recording: Boolean, resumeSessionId: Long? = null) =
+        if (recording) repository.start(resumeSessionId) else repository.stop()
 
     fun setVisible(sessionId: Long, visible: Boolean) {
         visibility.sessionIds.update { if (visible) it + sessionId else it - sessionId }

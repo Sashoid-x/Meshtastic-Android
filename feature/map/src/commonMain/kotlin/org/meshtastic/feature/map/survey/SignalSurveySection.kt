@@ -74,11 +74,17 @@ import org.meshtastic.core.resources.signal_survey_location_permission
 import org.meshtastic.core.resources.signal_survey_no_fix
 import org.meshtastic.core.resources.signal_survey_readings
 import org.meshtastic.core.resources.signal_survey_record
+import org.meshtastic.core.resources.signal_survey_resume_continue
+import org.meshtastic.core.resources.signal_survey_resume_message
+import org.meshtastic.core.resources.signal_survey_resume_new
+import org.meshtastic.core.resources.signal_survey_resume_session
+import org.meshtastic.core.resources.signal_survey_resume_title
 import org.meshtastic.core.resources.signal_survey_title
 import org.meshtastic.core.ui.component.Quality
 import org.meshtastic.core.ui.icon.Delete
 import org.meshtastic.core.ui.icon.FileDownload
 import org.meshtastic.core.ui.icon.MeshtasticIcons
+import org.meshtastic.core.ui.icon.PlayArrow
 import org.meshtastic.core.ui.icon.Visibility
 import org.meshtastic.core.ui.icon.VisibilityOff
 import org.meshtastic.core.ui.util.PermissionStatus
@@ -90,6 +96,9 @@ internal const val SIGNAL_SURVEY_SWITCH_TAG = "signal_survey_switch"
 internal const val SIGNAL_SURVEY_CONFIRM_DELETE_TAG = "signal_survey_confirm_delete"
 internal const val SIGNAL_SURVEY_FIX_TAG = "signal_survey_fix"
 internal const val SIGNAL_SURVEY_HEATMAP_TAG = "signal_survey_heatmap"
+internal const val SIGNAL_SURVEY_RESUME_CONFIRM_TAG = "signal_survey_resume_confirm"
+internal const val SIGNAL_SURVEY_RESUME_NEW_TAG = "signal_survey_resume_new"
+internal const val SIGNAL_SURVEY_RESUME_TAG = "signal_survey_resume"
 private const val SURVEY_FILE_NAME = "signal_survey.csv"
 private const val CSV_MIME_TYPE = "text/csv"
 
@@ -126,6 +135,10 @@ fun SignalSurveySection(modifier: Modifier = Modifier, viewModel: SignalSurveyVi
                 viewModel.setRecording(recording)
                 if (recording && !permission.isGranted) askForLocation()
             },
+            onResumeRecording = { sessionId ->
+                viewModel.setRecording(true, sessionId)
+                if (!permission.isGranted) askForLocation()
+            },
             onFixBlocker = { blocker ->
                 if (blocker == SignalSurveyBlocker.LOCATION_OFF) openLocationSettings() else askForLocation()
             },
@@ -146,6 +159,7 @@ fun SignalSurveySection(modifier: Modifier = Modifier, viewModel: SignalSurveyVi
 /** What the controls can ask for, bundled so the stateless content keeps a short parameter list. */
 internal class SignalSurveyActions(
     val onRecordingChange: (Boolean) -> Unit = {},
+    val onResumeRecording: (sessionId: Long) -> Unit = {},
     val onFixBlocker: (SignalSurveyBlocker) -> Unit = {},
     val onVisibleChange: (sessionId: Long, visible: Boolean) -> Unit = { _, _ -> },
     val onExport: (sessionId: Long) -> Unit = {},
@@ -160,23 +174,25 @@ internal fun SignalSurveyContent(
     modifier: Modifier = Modifier,
 ) {
     var deleteSessionId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showResumeDialog by rememberSaveable { mutableStateOf(false) }
     val blocker = state.blocker.takeIf { state.recording }
+
+    val handleRecordingToggle: (Boolean) -> Unit = { recording ->
+        if (!recording) {
+            actions.onRecordingChange(false)
+        } else if (state.sessions.isNotEmpty()) {
+            showResumeDialog = true
+        } else {
+            actions.onRecordingChange(true)
+        }
+    }
+
     Column(modifier = modifier.padding(bottom = 16.dp)) {
-        Text(
-            modifier = Modifier.padding(16.dp),
-            text = stringResource(Res.string.signal_survey_title),
-            style = MaterialTheme.typography.headlineSmall,
-        )
-        Text(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            text = stringResource(Res.string.signal_survey_description),
-            style = MaterialTheme.typography.bodySmall,
-        )
-        SignalLegend(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
+        SurveyHeader()
         ListItem(
             modifier =
             Modifier.testTag(SIGNAL_SURVEY_SWITCH_TAG)
-                .toggleable(value = state.recording, role = Role.Switch, onValueChange = actions.onRecordingChange),
+                .toggleable(value = state.recording, role = Role.Switch, onValueChange = handleRecordingToggle),
             headlineContent = { Text(stringResource(Res.string.signal_survey_record)) },
             supportingContent = { Text(statusText(blocker, state.readingCount)) },
             // The row is the switch; a second toggle inside it would be announced twice.
@@ -201,27 +217,96 @@ internal fun SignalSurveyContent(
                 Text(label)
             }
         }
-        // Not lazy, like the layer list above it: this sits inside the sheet's single scroll container.
-        state.sessions.forEach { item ->
-            key(item.session.id) {
-                SessionRow(
-                    item = item,
-                    onVisibleChange = { actions.onVisibleChange(item.session.id, it) },
-                    onExport = { actions.onExport(item.session.id) },
-                    onDelete = { deleteSessionId = item.session.id },
-                )
-            }
-        }
+        SurveySessionList(
+            sessions = state.sessions,
+            recording = state.recording,
+            actions = actions,
+            onRequestDelete = { deleteSessionId = it },
+        )
     }
+    SurveyDialogs(
+        deleteSessionId = deleteSessionId,
+        showResumeDialog = showResumeDialog,
+        latestSession = state.sessions.firstOrNull()?.session,
+        actions = actions,
+        onDismissDelete = { deleteSessionId = null },
+        onDismissResume = { showResumeDialog = false },
+    )
+}
+
+@Composable
+private fun SurveyDialogs(
+    deleteSessionId: Long?,
+    showResumeDialog: Boolean,
+    latestSession: org.meshtastic.core.model.SignalSurveySession?,
+    actions: SignalSurveyActions,
+    onDismissDelete: () -> Unit,
+    onDismissResume: () -> Unit,
+) {
     deleteSessionId?.let { sessionId ->
         ConfirmDeleteDialog(
             onConfirm = {
-                deleteSessionId = null
+                onDismissDelete()
                 actions.onDelete(sessionId)
             },
-            onDismiss = { deleteSessionId = null },
+            onDismiss = onDismissDelete,
         )
     }
+    if (showResumeDialog) {
+        ResumeSessionDialog(
+            latestSession = latestSession,
+            onContinue = {
+                onDismissResume()
+                if (latestSession != null) actions.onResumeRecording(latestSession.id)
+            },
+            onNew = {
+                onDismissResume()
+                actions.onRecordingChange(true)
+            },
+            onDismiss = onDismissResume,
+        )
+    }
+}
+
+@Composable
+private fun ResumeSessionDialog(
+    latestSession: org.meshtastic.core.model.SignalSurveySession?,
+    onContinue: () -> Unit,
+    onNew: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.signal_survey_resume_title)) },
+        text = {
+            if (latestSession != null) {
+                val date = DateFormatter.formatDateTimeShort(latestSession.startedAtMillis)
+                val count = latestSession.readingCount
+                Text(stringResource(Res.string.signal_survey_resume_message, date, count))
+            }
+        },
+        confirmButton = {
+            Button(
+                modifier = Modifier.testTag(SIGNAL_SURVEY_RESUME_CONFIRM_TAG),
+                onClick = onContinue,
+            ) {
+                Text(stringResource(Res.string.signal_survey_resume_continue))
+            }
+        },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(Res.string.cancel))
+                }
+                TextButton(
+                    modifier = Modifier.testTag(SIGNAL_SURVEY_RESUME_NEW_TAG),
+                    onClick = onNew,
+                ) {
+                    Text(stringResource(Res.string.signal_survey_resume_new))
+                }
+            }
+        },
+    )
 }
 
 @Composable
@@ -230,6 +315,8 @@ private fun SessionRow(
     onVisibleChange: (Boolean) -> Unit,
     onExport: () -> Unit,
     onDelete: () -> Unit,
+    recordingActive: Boolean = false,
+    onResume: () -> Unit = {},
 ) {
     val count = item.session.readingCount
     ListItem(
@@ -237,6 +324,17 @@ private fun SessionRow(
         supportingContent = { Text(pluralStringResource(Res.plurals.signal_survey_readings, count, count)) },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!item.recording && !recordingActive) {
+                    IconButton(
+                        onClick = onResume,
+                        modifier = Modifier.testTag(SIGNAL_SURVEY_RESUME_TAG),
+                    ) {
+                        Icon(
+                            imageVector = MeshtasticIcons.PlayArrow,
+                            contentDescription = stringResource(Res.string.signal_survey_resume_session),
+                        )
+                    }
+                }
                 IconToggleButton(checked = item.visible, onCheckedChange = onVisibleChange) {
                     Icon(
                         imageVector = if (item.visible) MeshtasticIcons.Visibility else MeshtasticIcons.VisibilityOff,
@@ -275,6 +373,45 @@ private fun ConfirmDeleteDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
     )
+}
+
+@Composable
+private fun SurveySessionList(
+    sessions: List<SurveySessionUi>,
+    recording: Boolean,
+    actions: SignalSurveyActions,
+    onRequestDelete: (Long) -> Unit,
+) {
+    // Not lazy, like the layer list above it: this sits inside the sheet's single scroll container.
+    sessions.forEach { item ->
+        key(item.session.id) {
+            SessionRow(
+                item = item,
+                onVisibleChange = { actions.onVisibleChange(item.session.id, it) },
+                onExport = { actions.onExport(item.session.id) },
+                onDelete = { onRequestDelete(item.session.id) },
+                recordingActive = recording,
+                onResume = { actions.onResumeRecording(item.session.id) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SurveyHeader() {
+    Column {
+        Text(
+            modifier = Modifier.padding(16.dp),
+            text = stringResource(Res.string.signal_survey_title),
+            style = MaterialTheme.typography.headlineSmall,
+        )
+        Text(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            text = stringResource(Res.string.signal_survey_description),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        SignalLegend(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
+    }
 }
 
 /** What the squares' colors mean, strongest first: the node list's own signal bands. */

@@ -2648,6 +2648,11 @@
         <item quantity="other">%1$d readings</item>
     </plurals>
     <string name="signal_survey_record">Record</string>
+    <string name="signal_survey_resume_continue">Continue</string>
+    <string name="signal_survey_resume_message">Found a previous session from %1$s with %2$d readings. Continue recording in it or start a new one?</string>
+    <string name="signal_survey_resume_new">New session</string>
+    <string name="signal_survey_resume_session">Resume recording in this session</string>
+    <string name="signal_survey_resume_title">Resume survey recording?</string>
     <plurals name="signal_survey_senders">
         <item quantity="one">Heard %1$d node</item>
         <item quantity="other">Heard %1$d nodes</item>
