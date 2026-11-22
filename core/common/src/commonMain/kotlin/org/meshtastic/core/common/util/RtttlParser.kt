@@ -14,6 +14,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+@file:Suppress("MagicNumber", "LoopWithTooManyJumpStatements", "DestructuringDeclarationWithTooManyEntries")
+
 package org.meshtastic.core.common.util
 
 import kotlin.math.pow

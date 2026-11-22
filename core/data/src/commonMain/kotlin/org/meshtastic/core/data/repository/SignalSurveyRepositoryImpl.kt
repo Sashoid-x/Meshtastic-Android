@@ -291,22 +291,12 @@ internal fun shouldRecordSample(
 ): Boolean {
     val last = recentSamples[sample.fromNum] ?: return true
 
-    // Distance check: moved significantly -> always record
     val distance = approximateDistanceMeters(last.latitude, last.longitude, sample.latitude, sample.longitude)
-    if (distance >= minDistanceMeters) return true
-
-    // Signal check: SNR improved significantly -> record to update clearest reading
     val currentSnr = sample.snr
     val lastSnr = last.snr
-    if (currentSnr != null && (lastSnr == null || currentSnr >= lastSnr + minSnrDelta)) return true
-
-    // RSSI changed significantly -> record
+    val snrImproved = currentSnr != null && (lastSnr == null || currentSnr >= lastSnr + minSnrDelta)
     val rssiDelta = kotlin.math.abs(sample.rssi - last.rssi)
-    if (rssiDelta >= minRssiDelta) return true
-
-    // Periodic heartbeat: enough time elapsed at the same spot -> record
     val elapsed = sample.timeMillis - last.timeMillis
-    if (elapsed >= minTimeMs) return true
 
-    return false
+    return distance >= minDistanceMeters || snrImproved || rssiDelta >= minRssiDelta || elapsed >= minTimeMs
 }

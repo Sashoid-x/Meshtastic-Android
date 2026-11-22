@@ -797,14 +797,11 @@ class MeshDataHandlerImpl(
         val header = payload[0].toInt() and 0xFF
         val enc = (header shr 4) and 0x0F
         val preset = header and 0x0F
-        if (enc > 6 || preset > 9) return false
-        if (enc == 0) {
-            val rawSizes = intArrayOf(195, 128, 192, 192, 192, 192, 198, 198, 195, 195)
-            val expected = rawSizes[preset]
-            val dataSize = payload.size - 1
-            if (dataSize != expected && dataSize != expected + 1) return false
-        }
-        return true
+        val rawSizes = intArrayOf(195, 128, 192, 192, 192, 192, 198, 198, 195, 195)
+        val expected = if (preset in rawSizes.indices) rawSizes[preset] else -1
+        val dataSize = payload.size - 1
+        val validRaw = enc != 0 || (dataSize == expected || dataSize == expected + 1)
+        return enc <= 6 && preset <= 9 && validRaw
     }
 
     companion object {
