@@ -74,6 +74,10 @@ data class DataPacket(
      * when the ack arrives, not when the packet is sent, so it stays absent for anything still enroute.
      */
     var ackProofStatus: Int = 0,
+    /** Wire `Data.bitfield` extra flags (e.g. bit 2 = `is_automation`, per protobufs#1134). */
+    var bitfield: Int? = null,
+    /** Wire `Data.want_response` flag. */
+    var wantResponse: Boolean = false,
 ) {
 
     /** If there was an error with this message, this string describes what was wrong. */
@@ -135,4 +139,10 @@ data class DataPacket(
 
     val hopsAway: Int
         get() = if (hopStart == 0 || (hopLimit > hopStart)) -1 else hopStart - hopLimit
+
+    companion object {
+        const val BITFIELD_OK_TO_MQTT = 1 shl 0
+        const val BITFIELD_WANT_RESPONSE = 1 shl 1
+        const val BITFIELD_IS_AUTOMATION = 1 shl 2
+    }
 }

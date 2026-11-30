@@ -40,9 +40,9 @@ import org.meshtastic.core.automation.repository.AutomationRepository
 import org.meshtastic.core.automation.trigger.TriggerSource
 import org.meshtastic.core.automation.util.calculateDistanceMeters
 import org.meshtastic.core.automation.util.matchesOperator
-import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.ServiceRepository
+import org.meshtastic.sdk.ConnectionState
 import kotlin.time.Clock
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid

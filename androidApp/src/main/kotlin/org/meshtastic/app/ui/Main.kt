@@ -19,10 +19,11 @@
 package org.meshtastic.app.ui
 
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.recalculateWindowInsets
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,7 +35,6 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.meshtastic.app.BuildConfig
 import org.meshtastic.appshell.MeshtasticMainScreen
-import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.navigation.rememberMultiBackstack
 import org.meshtastic.core.repository.PlatformAnalytics
 import org.meshtastic.core.resources.Res
@@ -42,6 +42,7 @@ import org.meshtastic.core.resources.app_too_old
 import org.meshtastic.core.resources.must_update
 import org.meshtastic.core.ui.navigation.startDestination
 import org.meshtastic.core.ui.viewmodel.UIViewModel
+import org.meshtastic.sdk.ConnectionState
 
 @Composable
 fun MainScreen() {
@@ -55,8 +56,12 @@ fun MainScreen() {
     MeshtasticMainScreen(
         uiViewModel = viewModel,
         multiBackstack = multiBackstack,
+        // The top edge is each screen's: app bars draw under the status bar. Sides and bottom, IME included, stay here.
         displayModifier =
-        Modifier.recalculateWindowInsets().safeDrawingPadding().consumeWindowInsets(WindowInsets.safeDrawing),
+        Modifier.recalculateWindowInsets()
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+            ),
         analytics = koinInject<PlatformAnalytics>(),
     )
 }

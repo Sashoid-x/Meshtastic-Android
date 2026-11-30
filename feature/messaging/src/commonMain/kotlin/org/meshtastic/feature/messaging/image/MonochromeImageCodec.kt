@@ -725,7 +725,6 @@ object MonochromeImageCodec {
         if (bytes.size < 4) return null
         // Check for MFT magic "MFT\x01"
         if (
-            bytes.size >= 4 &&
             bytes[0] == 0x4D.toByte() &&
             bytes[1] == 0x46.toByte() &&
             bytes[2] == 0x54.toByte() &&

@@ -21,6 +21,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import androidx.paging.filter
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -76,7 +77,9 @@ import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.PacketRepository
 import org.meshtastic.core.repository.QuickChatActionRepository
 import org.meshtastic.core.repository.RadioConfigRepository
+import org.meshtastic.core.repository.TransparentModeController
 import org.meshtastic.core.repository.UiPrefs
+import org.meshtastic.core.repository.usecase.SendMessageOutcome
 import org.meshtastic.core.repository.usecase.SendMessageUseCase
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.UiText
@@ -85,6 +88,7 @@ import org.meshtastic.core.resources.imgbb_api_key_missing
 import org.meshtastic.core.resources.translation_failed
 import org.meshtastic.core.resources.translation_model_download_failed
 import org.meshtastic.core.resources.translation_not_required
+import org.meshtastic.core.resources.transparent_mode_send_blocked
 import org.meshtastic.core.resources.upload_photo_failed
 import org.meshtastic.core.resources.uploading_photo
 import org.meshtastic.core.ui.util.SnackbarManager
@@ -98,6 +102,7 @@ import org.meshtastic.feature.messaging.translation.MessageTranslationService
 import org.meshtastic.feature.messaging.translation.TranslationResult
 import org.meshtastic.proto.ChannelSet
 import org.meshtastic.proto.Config
+import org.meshtastic.proto.PortNum
 
 /**
  * Test seam for resolving [UiText] to a plain string. Unit tests replace [resolve] so ViewModel snackbar paths don't
@@ -143,6 +148,7 @@ class MessageViewModel(
     private val junkDataService: JunkDataService,
     private val meshFilesService: MeshFilesService,
     private val imgbbService: ImgBBService,
+    private val transparentModeController: TransparentModeController,
 ) : ViewModel() {
     val fileTransferOutgoingState: StateFlow<TransferState> =
         fileTransferManager?.outgoingState ?: MutableStateFlow(TransferState.Idle)
@@ -252,6 +258,16 @@ class MessageViewModel(
 
     val connectionState = connectionStateProvider.connectionState
 
+    /** The connected node is a raw LoRa modem (transparent mode) and drops whatever this app sends through it. */
+    val sendBlockedByTransparentMode: StateFlow<Boolean> =
+        transparentModeController.active.stateInWhileSubscribed(initialValue = false)
+
+    private fun reportTransparentMode(outcome: SendMessageOutcome) {
+        if (outcome == SendMessageOutcome.TransparentMode) {
+            sendErrorEvents.tryEmit(UiText.Resource(Res.string.transparent_mode_send_blocked))
+        }
+    }
+
     val nodeList: StateFlow<List<Node>> = nodeRepository.getNodes().stateInWhileSubscribed(initialValue = emptyList())
 
     val channels = radioConfigRepository.channelSetFlow.stateInWhileSubscribed(ChannelSet.Builder().build())
@@ -317,6 +333,13 @@ class MessageViewModel(
                 packetRepository.getMessagesFromPaged(contactKey, includeFiltered, ::getNode)
             }
             .cachedIn(viewModelScope)
+            .combine(filterPrefs.hideBotMessages) { pagingData, hideBots ->
+                if (hideBots) {
+                    pagingData.filter { !(it.isAutomation && it.portNum == PortNum.TEXT_MESSAGE_APP.value) }
+                } else {
+                    pagingData
+                }
+            }
 
     val frequentEmojis: List<String>
         get() =
@@ -539,7 +562,7 @@ class MessageViewModel(
                 } else {
                     str
                 }
-            sendMessageUseCase.invoke(textToSend, contactKey, replyId)
+            reportTransparentMode(sendMessageUseCase.invoke(textToSend, contactKey, replyId))
         }
     }
 
@@ -706,8 +729,13 @@ class MessageViewModel(
         }
     }
 
-    fun sendReaction(emoji: String, replyId: Int, contactKey: String) =
-        safeLaunch(tag = "sendReaction") { messagingController.sendReaction(emoji, replyId, contactKey) }
+    fun sendReaction(emoji: String, replyId: Int, contactKey: String) = safeLaunch(tag = "sendReaction") {
+        if (transparentModeController.active.first()) {
+            reportTransparentMode(SendMessageOutcome.TransparentMode)
+            return@safeLaunch
+        }
+        messagingController.sendReaction(emoji, replyId, contactKey)
+    }
 
     fun deleteMessages(uuidList: List<Long>) =
         safeLaunch(context = ioDispatcher, tag = "deleteMessages") { packetRepository.deleteMessages(uuidList) }
@@ -718,7 +746,7 @@ class MessageViewModel(
      */
     fun resendMessage(uuid: Long, contactKey: String) {
         safeLaunch(errorEvents = sendErrorEvents, tag = "resendMessage") {
-            sendMessageUseCase.resend(uuid, contactKey)
+            reportTransparentMode(sendMessageUseCase.resend(uuid, contactKey))
         }
     }
 

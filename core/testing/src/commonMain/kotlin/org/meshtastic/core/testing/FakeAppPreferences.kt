@@ -72,6 +72,12 @@ class FakeFilterPrefs : FilterPrefs {
     override fun setFilterWords(words: Set<String>) {
         filterWords.value = words
     }
+
+    override val hideBotMessages = MutableStateFlow(false)
+
+    override fun setHideBotMessages(hide: Boolean) {
+        hideBotMessages.value = hide
+    }
 }
 
 class FakeCustomEmojiPrefs : CustomEmojiPrefs {

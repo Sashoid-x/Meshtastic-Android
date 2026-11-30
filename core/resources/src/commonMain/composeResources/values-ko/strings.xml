@@ -210,6 +210,8 @@
     <string name="ip_address">IP 주소:</string>
     <string name="ip_port">포트:</string>
     <!-- KEY -->
+    <!-- LABEL -->
+    <string name="label_print_print">인쇄</string>
     <string name="last_position_update">최근 위치 업데이트</string>
     <string name="latitude">위도</string>
     <!-- LAYER -->
@@ -232,6 +234,10 @@
     <!-- LORA -->
     <string name="lora">LoRa</string>
     <string name="lora_config">LoRa</string>
+    <string name="lora_fem_lna_auto">자동</string>
+    <string name="lora_field_frequency_offset">주파수 오프셋</string>
+    <string name="lora_field_modem_preset">모뎀 프리셋</string>
+    <string name="lora_value_none">없음</string>
     <string name="low_battery_message">%1$s 노드의 배터리가 낮습니다. (%2$d%)</string>
     <string name="low_battery_title">배터리  부족: %1$s</string>
     <string name="lux">조도</string>
@@ -265,6 +271,7 @@
     <string name="mesh_beacon_region_label">지역</string>
     <string name="mesh_beacon_target_channel_index">채널</string>
     <string name="mesh_beacon_target_default">기본값</string>
+    <string name="mesh_beacon_target_frequency_slot">주파수 슬롯</string>
     <!-- MESHTASTIC -->
     <string name="meshtastic">Meshtastic</string>
     <string name="meshtastic_alerts_notifications">경고 알림</string>
@@ -390,6 +397,8 @@
     <!-- REMOTE -->
     <string name="remote">원격</string>
     <string name="remote_admin">원격 설정</string>
+    <string name="remote_contacts_ignore">무시하기</string>
+    <string name="remote_contacts_remove">지우기</string>
     <string name="remote_hardware">원격 하드웨어</string>
     <string name="remote_hardware_config">원격 하드웨어 설정</string>
     <string name="remote_hardware_enabled">원격 하드웨어 활성화</string>
@@ -480,6 +489,7 @@
     <!-- TRAFFIC -->
     <string name="traffic_management_enabled">모듈 활성화</string>
     <!-- TRANSLATION -->
+    <!-- TRANSPARENT -->
     <!-- TRANSPORT -->
     <string name="transport_ble">BLE</string>
     <string name="transport_lora">LoRa</string>

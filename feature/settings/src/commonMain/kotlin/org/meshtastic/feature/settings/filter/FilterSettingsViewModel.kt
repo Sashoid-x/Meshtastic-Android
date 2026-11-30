@@ -31,8 +31,14 @@ class FilterSettingsViewModel(private val filterPrefs: FilterPrefs, private val 
 
     val filterWords: StateFlow<Set<String>> = filterPrefs.filterWords
 
+    val hideBotMessages: StateFlow<Boolean> = filterPrefs.hideBotMessages
+
     fun setFilterEnabled(enabled: Boolean) {
         filterPrefs.setFilterEnabled(enabled)
+    }
+
+    fun setHideBotMessages(hide: Boolean) {
+        filterPrefs.setHideBotMessages(hide)
     }
 
     fun addFilterWord(word: String) {

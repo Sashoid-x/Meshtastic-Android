@@ -24,6 +24,7 @@ import org.meshtastic.core.database.entity.SignalSampleEntity
 import org.meshtastic.core.database.entity.SignalSurveySessionEntity
 import org.meshtastic.core.database.entity.SignalSurveySessionRow
 
+@Suppress("TooManyFunctions")
 @Dao
 interface SignalSampleDao {
     @Insert suspend fun insertSession(session: SignalSurveySessionEntity): Long

@@ -60,6 +60,7 @@ private const val CARD_MIN_WIDTH_DP = 220
 private const val CARD_MAX_WIDTH_DP = 280
 
 /** Compact in-chat audio player for RTTTL melodies. */
+@Suppress("LongMethod")
 @Composable
 fun RtttlPlayerCard(messageId: String, song: RtttlSong, modifier: Modifier = Modifier) {
     val playingId by RtttlAudioPlayer.playingId.collectAsState()

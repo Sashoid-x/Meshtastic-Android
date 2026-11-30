@@ -119,6 +119,7 @@ import org.meshtastic.core.resources.message_translated_label
 import org.meshtastic.core.resources.pinned_messages
 import org.meshtastic.core.resources.pixel_art_saved
 import org.meshtastic.core.resources.reply
+import org.meshtastic.core.resources.security_channel_key_message
 import org.meshtastic.core.resources.security_signed_verified
 import org.meshtastic.core.ui.component.AutoLinkText
 import org.meshtastic.core.ui.component.HighlightedText
@@ -137,6 +138,7 @@ import org.meshtastic.core.ui.icon.FormatQuote
 import org.meshtastic.core.ui.icon.HopCount
 import org.meshtastic.core.ui.icon.Image
 import org.meshtastic.core.ui.icon.Keep
+import org.meshtastic.core.ui.icon.LockOpen
 import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.icon.Remove
 import org.meshtastic.core.ui.icon.Reply
@@ -145,6 +147,7 @@ import org.meshtastic.core.ui.sound.PendingRingtoneHolder
 import org.meshtastic.core.ui.theme.LocalMessageBubbleStyle
 import org.meshtastic.core.ui.theme.MessageItemColors
 import org.meshtastic.core.ui.theme.StatusColors.StatusGreen
+import org.meshtastic.core.ui.theme.StatusColors.StatusYellow
 import org.meshtastic.core.ui.util.SnackbarManager
 import org.meshtastic.core.ui.util.createClipEntry
 import org.meshtastic.core.ui.util.rememberGetLocalImageFile
@@ -376,10 +379,16 @@ fun MessageItem(
                             null
                         } else {
                             resolveRelay(
-                                receivedRelayNode(message.relayNode, message.hopsAway, message.viaMqtt),
+                                receivedRelayNode(
+                                    message.relayNode,
+                                    message.hopsAway,
+                                    message.viaMqtt,
+                                    message.transportMechanism,
+                                ),
                             )
                         },
                         xeddsaSigned = message.xeddsaSigned,
+                        channelKeyEncrypted = message.channelKeyEncrypted,
                         ackProofStatus = message.ackProofStatus,
                         onStatus = onStatusClick,
                         translationRowState = translationRowStateFor(message, translationAvailable),
@@ -894,6 +903,16 @@ fun MessageItem(
                                         contentDescription = stringResource(Res.string.security_signed_verified),
                                         modifier = Modifier.size(14.dp),
                                         tint = MaterialTheme.colorScheme.StatusGreen,
+                                    )
+                                }
+                                // The conversation's lock claims public-key encryption; this reply did not have it.
+                                if (message.channelKeyEncrypted) {
+                                    Icon(
+                                        imageVector = MeshtasticIcons.LockOpen,
+                                        contentDescription =
+                                        stringResource(Res.string.security_channel_key_message),
+                                        modifier = Modifier.size(14.dp),
+                                        tint = MaterialTheme.colorScheme.StatusYellow,
                                     )
                                 }
                                 TransportIcon(

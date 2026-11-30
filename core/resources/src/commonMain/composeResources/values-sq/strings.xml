@@ -123,6 +123,7 @@
     <string name="intro_show">Shfaq prezantimin</string>
     <string name="ip_address">Adresa IP:</string>
     <!-- KEY -->
+    <!-- LABEL -->
     <!-- LAYER -->
     <!-- LICENSED -->
     <!-- LIVE -->
@@ -136,6 +137,7 @@
     <!-- LOG -->
     <string name="logs">Loget</string>
     <!-- LORA -->
+    <string name="lora_value_none">Asnjë</string>
     <!-- MAP -->
     <string name="map_cache_manager">Menaxheri i Cache</string>
     <string name="map_cache_size">Madhësia e aktuale e cache</string>
@@ -229,6 +231,8 @@
     <string name="reboot">Rindiz</string>
     <!-- REMOTE -->
     <string name="remote_admin">Administratë e Largët</string>
+    <string name="remote_contacts_ignore">Injoro</string>
+    <string name="remote_contacts_remove">Hiq</string>
     <string name="remote_shell_modifier_locked">I bllokuar</string>
     <string name="remote_shell_send">Dërgo</string>
     <string name="remote_shell_status_not_connected">Nuk është lidhur</string>
@@ -278,6 +282,7 @@
     <string name="traceroute_direct">Direkt</string>
     <!-- TRAFFIC -->
     <!-- TRANSLATION -->
+    <!-- TRANSPARENT -->
     <!-- TRANSPORT -->
     <string name="two_days">48 Orë</string>
     <!-- UNITS -->

@@ -225,6 +225,8 @@
     <string name="ip_address">IP Adresi:</string>
     <string name="ip_port">Bağlantı noktası:</string>
     <!-- KEY -->
+    <!-- LABEL -->
+    <string name="label_print_print">Yazdır</string>
     <string name="latitude">Enlem</string>
     <!-- LAYER -->
     <string name="legacy_admin_channel">Eski Yönetici kanalı</string>
@@ -247,6 +249,9 @@
     <!-- LORA -->
     <string name="lora">LoRa</string>
     <string name="lora_config">LoRa</string>
+    <string name="lora_fem_lna_auto">Otomatik</string>
+    <string name="lora_field_modem_preset">Modem Ön Ayarı</string>
+    <string name="lora_value_none">Yok</string>
     <string name="low_battery_message">%1$s Düğümünün pili düşük (%2$d%)</string>
     <string name="low_battery_title">Düşük pil: %1$s</string>
     <string name="lux">Lüks</string>
@@ -278,6 +283,7 @@
     <string name="mesh_beacon_region_label">Bölge</string>
     <string name="mesh_beacon_target_channel_index">Kanal</string>
     <string name="mesh_beacon_target_default">Varsayılan</string>
+    <string name="mesh_beacon_target_frequency_slot">Frekans slotu</string>
     <string name="mesh_map_location">Mesh Harita Konumu</string>
     <string name="mesh_map_location_description">Telefonunuz için mesh haritasında mavi konum noktasını etkinleştirir.</string>
     <!-- MESHTASTIC -->
@@ -398,6 +404,8 @@
     <string name="reboot">Yeniden başlat</string>
     <!-- REMOTE -->
     <string name="remote_admin">Uzaktan Yönetim</string>
+    <string name="remote_contacts_ignore">Yok say</string>
+    <string name="remote_contacts_remove">Kaldır</string>
     <string name="remote_hardware">Uzaktan Donanım</string>
     <string name="remote_hardware_config">Uzak Donanım Ayarı</string>
     <string name="remote_hardware_enabled">Uzak Donanım etkin</string>
@@ -490,6 +498,7 @@
     <string name="traceroute_log">Yol izle</string>
     <!-- TRAFFIC -->
     <!-- TRANSLATION -->
+    <!-- TRANSPARENT -->
     <!-- TRANSPORT -->
     <string name="transport_lora">LoRa</string>
     <string name="transport_mqtt">MQTT</string>

@@ -25,8 +25,8 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import okio.ByteString.Companion.toByteString
-import org.meshtastic.core.testing.FakeCommandSender
 import org.meshtastic.core.testing.FakeMeshBridgePrefs
+import org.meshtastic.core.testing.FakeRadioController
 import org.meshtastic.core.testing.FakeServiceRepository
 import org.meshtastic.proto.Data
 import org.meshtastic.proto.MeshPacket
@@ -78,7 +78,7 @@ class MeshBridgeIntegrationTest {
 
     @Test
     fun `inbound payload from client is sent to mesh with wantAck false`() = testScope.runTest {
-        val commandSender = FakeCommandSender()
+        val commandSender = FakeRadioController()
         val serviceRepository = FakeServiceRepository()
         val serverManager = FakeMeshBridgeServerManager()
         val meshBridgePrefs = FakeMeshBridgePrefs()
@@ -88,7 +88,7 @@ class MeshBridgeIntegrationTest {
         val integration =
             MeshBridgeIntegration(
                 meshBridgeServerManager = serverManager,
-                commandSender = commandSender,
+                messagingController = commandSender,
                 serviceRepository = serviceRepository,
                 meshBridgePrefs = meshBridgePrefs,
             )
@@ -110,7 +110,7 @@ class MeshBridgeIntegrationTest {
 
     @Test
     fun `incoming SIMULATOR_APP packet from mesh is broadcast to clients`() = testScope.runTest {
-        val commandSender = FakeCommandSender()
+        val commandSender = FakeRadioController()
         val serviceRepository = FakeServiceRepository()
         val serverManager = FakeMeshBridgeServerManager()
         val meshBridgePrefs = FakeMeshBridgePrefs()
@@ -118,7 +118,7 @@ class MeshBridgeIntegrationTest {
         val integration =
             MeshBridgeIntegration(
                 meshBridgeServerManager = serverManager,
-                commandSender = commandSender,
+                messagingController = commandSender,
                 serviceRepository = serviceRepository,
                 meshBridgePrefs = meshBridgePrefs,
             )
@@ -154,7 +154,7 @@ class MeshBridgeIntegrationTest {
 
     @Test
     fun `incoming non-SIMULATOR_APP packet from mesh is ignored`() = testScope.runTest {
-        val commandSender = FakeCommandSender()
+        val commandSender = FakeRadioController()
         val serviceRepository = FakeServiceRepository()
         val serverManager = FakeMeshBridgeServerManager()
         val meshBridgePrefs = FakeMeshBridgePrefs()
@@ -162,7 +162,7 @@ class MeshBridgeIntegrationTest {
         val integration =
             MeshBridgeIntegration(
                 meshBridgeServerManager = serverManager,
-                commandSender = commandSender,
+                messagingController = commandSender,
                 serviceRepository = serviceRepository,
                 meshBridgePrefs = meshBridgePrefs,
             )
@@ -193,7 +193,7 @@ class MeshBridgeIntegrationTest {
 
     @Test
     fun `outbound presence packet is sent as broadcast with wantAck false`() = testScope.runTest {
-        val commandSender = FakeCommandSender()
+        val commandSender = FakeRadioController()
         val serviceRepository = FakeServiceRepository()
         val serverManager = FakeMeshBridgeServerManager()
         val meshBridgePrefs = FakeMeshBridgePrefs()
@@ -201,7 +201,7 @@ class MeshBridgeIntegrationTest {
         val integration =
             MeshBridgeIntegration(
                 meshBridgeServerManager = serverManager,
-                commandSender = commandSender,
+                messagingController = commandSender,
                 serviceRepository = serviceRepository,
                 meshBridgePrefs = meshBridgePrefs,
             )
@@ -228,7 +228,7 @@ class MeshBridgeIntegrationTest {
 
     @Test
     fun `outbound envelope with unknown peer falls back to broadcast`() = testScope.runTest {
-        val commandSender = FakeCommandSender()
+        val commandSender = FakeRadioController()
         val serviceRepository = FakeServiceRepository()
         val serverManager = FakeMeshBridgeServerManager()
         val meshBridgePrefs = FakeMeshBridgePrefs()
@@ -236,7 +236,7 @@ class MeshBridgeIntegrationTest {
         val integration =
             MeshBridgeIntegration(
                 meshBridgeServerManager = serverManager,
-                commandSender = commandSender,
+                messagingController = commandSender,
                 serviceRepository = serviceRepository,
                 meshBridgePrefs = meshBridgePrefs,
             )
@@ -263,7 +263,7 @@ class MeshBridgeIntegrationTest {
 
     @Test
     fun `inbound packet learns peer and subsequent outbound envelope routes to DM`() = testScope.runTest {
-        val commandSender = FakeCommandSender()
+        val commandSender = FakeRadioController()
         val serviceRepository = FakeServiceRepository()
         val serverManager = FakeMeshBridgeServerManager()
         val meshBridgePrefs = FakeMeshBridgePrefs()
@@ -271,7 +271,7 @@ class MeshBridgeIntegrationTest {
         val integration =
             MeshBridgeIntegration(
                 meshBridgeServerManager = serverManager,
-                commandSender = commandSender,
+                messagingController = commandSender,
                 serviceRepository = serviceRepository,
                 meshBridgePrefs = meshBridgePrefs,
             )
@@ -330,7 +330,7 @@ class MeshBridgeIntegrationTest {
 
     @Test
     fun `when client connects and node info is known HELLO frame is sent to client`() = testScope.runTest {
-        val commandSender = FakeCommandSender()
+        val commandSender = FakeRadioController()
         val serviceRepository = FakeServiceRepository()
         val serverManager = FakeMeshBridgeServerManager()
         val meshBridgePrefs = FakeMeshBridgePrefs()
@@ -348,7 +348,7 @@ class MeshBridgeIntegrationTest {
         val integration =
             MeshBridgeIntegration(
                 meshBridgeServerManager = serverManager,
-                commandSender = commandSender,
+                messagingController = commandSender,
                 serviceRepository = serviceRepository,
                 meshBridgePrefs = meshBridgePrefs,
                 nodeRepository = nodeRepository,
@@ -382,7 +382,7 @@ class MeshBridgeIntegrationTest {
 
     @Test
     fun `when longName changes updated HELLO frame is sent to connected client`() = testScope.runTest {
-        val commandSender = FakeCommandSender()
+        val commandSender = FakeRadioController()
         val serviceRepository = FakeServiceRepository()
         val serverManager = FakeMeshBridgeServerManager()
         val meshBridgePrefs = FakeMeshBridgePrefs()
@@ -399,7 +399,7 @@ class MeshBridgeIntegrationTest {
         val integration =
             MeshBridgeIntegration(
                 meshBridgeServerManager = serverManager,
-                commandSender = commandSender,
+                messagingController = commandSender,
                 serviceRepository = serviceRepository,
                 meshBridgePrefs = meshBridgePrefs,
                 nodeRepository = nodeRepository,
@@ -434,7 +434,7 @@ class MeshBridgeIntegrationTest {
 
     @Test
     fun `when node info is not available no HELLO frame is sent`() = testScope.runTest {
-        val commandSender = FakeCommandSender()
+        val commandSender = FakeRadioController()
         val serviceRepository = FakeServiceRepository()
         val serverManager = FakeMeshBridgeServerManager()
         val meshBridgePrefs = FakeMeshBridgePrefs()
@@ -443,7 +443,7 @@ class MeshBridgeIntegrationTest {
         val integration =
             MeshBridgeIntegration(
                 meshBridgeServerManager = serverManager,
-                commandSender = commandSender,
+                messagingController = commandSender,
                 serviceRepository = serviceRepository,
                 meshBridgePrefs = meshBridgePrefs,
                 nodeRepository = nodeRepository,
@@ -461,7 +461,7 @@ class MeshBridgeIntegrationTest {
 
     @Test
     fun `when node info becomes available after client connected HELLO frame is sent`() = testScope.runTest {
-        val commandSender = FakeCommandSender()
+        val commandSender = FakeRadioController()
         val serviceRepository = FakeServiceRepository()
         val serverManager = FakeMeshBridgeServerManager()
         val meshBridgePrefs = FakeMeshBridgePrefs()
@@ -470,7 +470,7 @@ class MeshBridgeIntegrationTest {
         val integration =
             MeshBridgeIntegration(
                 meshBridgeServerManager = serverManager,
-                commandSender = commandSender,
+                messagingController = commandSender,
                 serviceRepository = serviceRepository,
                 meshBridgePrefs = meshBridgePrefs,
                 nodeRepository = nodeRepository,
@@ -508,7 +508,7 @@ class MeshBridgeIntegrationTest {
 
     @Test
     fun `when longName is blank shortName is used in HELLO frame`() = testScope.runTest {
-        val commandSender = FakeCommandSender()
+        val commandSender = FakeRadioController()
         val serviceRepository = FakeServiceRepository()
         val serverManager = FakeMeshBridgeServerManager()
         val meshBridgePrefs = FakeMeshBridgePrefs()
@@ -529,7 +529,7 @@ class MeshBridgeIntegrationTest {
         val integration =
             MeshBridgeIntegration(
                 meshBridgeServerManager = serverManager,
-                commandSender = commandSender,
+                messagingController = commandSender,
                 serviceRepository = serviceRepository,
                 meshBridgePrefs = meshBridgePrefs,
                 nodeRepository = nodeRepository,

@@ -34,7 +34,7 @@ import org.meshtastic.core.common.di.ApplicationCoroutineScope
 import org.meshtastic.core.common.util.nowMillis
 import org.meshtastic.core.model.DataPacket
 import org.meshtastic.core.model.NodeAddress
-import org.meshtastic.core.repository.CommandSender
+import org.meshtastic.core.repository.MessagingController
 import org.meshtastic.core.repository.RadioConfigRepository
 import org.meshtastic.core.repository.ServiceRepository
 import org.meshtastic.core.resources.Res
@@ -78,7 +78,7 @@ import kotlin.random.Random
 @Single
 class FileTransferManager(
     applicationScope: ApplicationCoroutineScope,
-    private val commandSender: CommandSender,
+    private val messagingController: MessagingController,
     serviceRepository: ServiceRepository,
     radioConfigRepository: RadioConfigRepository,
     private val onFileSaved: suspend (fileName: String, data: ByteArray) -> String? = { name, bytes ->
@@ -935,7 +935,7 @@ class FileTransferManager(
                 priority = priority.value,
             )
         try {
-            commandSender.sendData(packet)
+            messagingController.sendMessage(packet)
         } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
             logger.e(e) { "failed to send packet" }
             throw e

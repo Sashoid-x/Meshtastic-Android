@@ -62,8 +62,6 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.meshtastic.core.model.Channel
-import org.meshtastic.core.model.ConnectionState
-import org.meshtastic.core.model.firstSetupDefaultFor
 import org.meshtastic.core.navigation.Route
 import org.meshtastic.core.navigation.SettingsRoute
 import org.meshtastic.core.resources.Res
@@ -71,7 +69,6 @@ import org.meshtastic.core.resources.add
 import org.meshtastic.core.resources.apply
 import org.meshtastic.core.resources.are_you_sure_change_default
 import org.meshtastic.core.resources.cancel
-import org.meshtastic.core.resources.cant_change_no_radio
 import org.meshtastic.core.resources.channel_invalid
 import org.meshtastic.core.resources.edit
 import org.meshtastic.core.resources.modem_preset
@@ -93,6 +90,7 @@ import org.meshtastic.core.ui.component.QrDialog
 import org.meshtastic.core.ui.icon.ChevronRight
 import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.icon.Share
+import org.meshtastic.core.ui.label.channelLabelSpec
 import org.meshtastic.core.ui.qr.ScannedQrCodeDialog
 import org.meshtastic.core.ui.util.rememberShowToastResource
 import org.meshtastic.feature.settings.channel.ChannelViewModel
@@ -102,8 +100,8 @@ import org.meshtastic.feature.settings.radio.RadioConfigViewModel
 import org.meshtastic.feature.settings.radio.RebootBehavior
 import org.meshtastic.feature.settings.radio.component.PacketResponseStateDialog
 import org.meshtastic.proto.ChannelSet
-import org.meshtastic.proto.ChannelSettings
 import org.meshtastic.proto.Config
+import org.meshtastic.sdk.ConnectionState
 
 /**
  * Composable screen for managing and sharing Meshtastic channels. Allows users to view, edit, and share channel
@@ -180,34 +178,6 @@ fun ChannelScreen(
     val scope = rememberCoroutineScope()
     val showToast = rememberShowToastResource()
 
-    // Send new channel settings to the device
-    @Suppress("TooGenericExceptionCaught")
-    fun installSettings(newChannelSet: ChannelSet) {
-        // Try to change the radio, if it fails, tell the user why and throw away their edits
-        try {
-            viewModel.setChannels(newChannelSet)
-            // Since we are writing to DeviceConfig, that will trigger the rest of the GUI update (QR code etc)
-        } catch (ex: Exception) {
-            Logger.e(ex) { "ignoring channel problem" }
-
-            channelSet = channels // Throw away user edits
-
-            // Tell the user to try again
-            scope.launch { showToast(Res.string.cant_change_no_radio) }
-        }
-    }
-
-    fun installSettings(newChannel: ChannelSettings, newLoRaConfig: Config.LoRaConfig) {
-        val newSet =
-            ChannelSet.Builder()
-                .also { wb ->
-                    wb.settings = listOf(newChannel)
-                    wb.lora_config = newLoRaConfig
-                }
-                .build()
-        installSettings(newSet)
-    }
-
     if (showResetDialog) {
         MeshtasticDialog(
             onDismiss = {
@@ -218,21 +188,7 @@ fun ChannelScreen(
             messageRes = Res.string.are_you_sure_change_default,
             onConfirm = {
                 Logger.d { "Switching back to default channel" }
-                // The default channel takes the region's first-setup preset (e.g. US -> LongTurbo) so its derived
-                // name, hash, and frequency match what a freshly-set-up node in that region would use.
-                val preset =
-                    radioConfigState.loraRegionPresetMap.firstSetupDefaultFor(viewModel.region)
-                        ?: Channel.default.loraConfig.modem_preset
-                val lora =
-                    Channel.default.loraConfig
-                        .newBuilder()
-                        .also { wb ->
-                            wb.region = viewModel.region
-                            wb.modem_preset = preset
-                            wb.tx_enabled = viewModel.txEnabled
-                        }
-                        .build()
-                installSettings(Channel.default.settings, lora)
+                viewModel.resetToDefaults(radioConfigState.loraRegionPresetMap)
                 showResetDialog = false
             },
             confirmTextRes = Res.string.apply,
@@ -332,13 +288,15 @@ internal fun ChannelShareDialog(
     modemPresetName: String,
     onDismiss: () -> Unit,
 ) {
+    val uriString = shareState.uriString(channelSet)
     QrDialog(
         title = stringResource(Res.string.share_channels),
-        uriString = shareState.uriString(channelSet),
+        uriString = uriString,
         onDismiss = onDismiss,
         subtitle = channelSet.settings.joinToString(", ") { it.name.ifEmpty { modemPresetName } },
         shareSubject = stringResource(Res.string.share_channels_subject),
         options = { ChannelShareModeSelector(shareState) },
+        label = channelLabelSpec(channelSet, uriString, shareState.shouldAdd, modemPresetName),
     )
 }
 

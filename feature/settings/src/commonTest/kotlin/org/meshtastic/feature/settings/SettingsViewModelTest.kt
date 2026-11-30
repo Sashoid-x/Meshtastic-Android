@@ -53,7 +53,6 @@ import org.meshtastic.core.domain.usecase.settings.ImportMessagesFromCsvUseCase
 import org.meshtastic.core.domain.usecase.settings.ImportMessagesUseCase
 import org.meshtastic.core.domain.usecase.settings.IsOtaCapableUseCase
 import org.meshtastic.core.domain.usecase.settings.SetMeshLogSettingsUseCase
-import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.model.ImgbbExpiration
 import org.meshtastic.core.model.MeshLog
 import org.meshtastic.core.model.MeshpicRetention
@@ -75,6 +74,7 @@ import org.meshtastic.proto.FromRadio
 import org.meshtastic.proto.LocalConfig
 import org.meshtastic.proto.MeshPacket
 import org.meshtastic.proto.PortNum
+import org.meshtastic.sdk.ConnectionState
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test

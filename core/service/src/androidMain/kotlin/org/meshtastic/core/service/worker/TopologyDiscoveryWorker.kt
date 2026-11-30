@@ -23,12 +23,11 @@ import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import org.koin.android.annotation.KoinWorker
 import org.meshtastic.core.common.util.nowMillis
-import org.meshtastic.core.model.ConnectionState
-import org.meshtastic.core.repository.CommandSender
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.RadioController
 import org.meshtastic.core.repository.TopologyManager
 import org.meshtastic.core.repository.UiPrefs
+import org.meshtastic.sdk.ConnectionState
 
 /**
  * Background worker that performs periodic topology discovery when the app is in "Local Radio" mode.
@@ -43,7 +42,6 @@ class TopologyDiscoveryWorker(
     private val uiPrefs: UiPrefs,
     private val topologyManager: TopologyManager,
     private val nodeRepository: NodeRepository,
-    private val commandSender: CommandSender,
     private val radioController: RadioController,
 ) : CoroutineWorker(appContext, workerParams) {
 
@@ -85,7 +83,7 @@ class TopologyDiscoveryWorker(
                 logger.i { "Starting auto-topology discovery for ${candidates.size} nodes." }
                 for (node in candidates) {
                     logger.d { "Sending RouteDiscovery request to node 0x${node.num.toString(16)}" }
-                    commandSender.requestTraceroute(requestId = 0, destNum = node.num)
+                    radioController.requestTraceroute(destNum = node.num)
                     recordTraced(node.num, nowMillis)
                 }
             }

@@ -35,7 +35,6 @@ import org.meshtastic.core.automation.model.NodeStatusType
 import org.meshtastic.core.automation.util.CronExpression
 import org.meshtastic.core.automation.util.calculateDistanceMeters
 import org.meshtastic.core.automation.util.matchesOperator
-import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.model.Node
 import org.meshtastic.core.model.NodeAddress
 import org.meshtastic.core.repository.NodeRepository
@@ -44,6 +43,7 @@ import org.meshtastic.proto.MeshPacket
 import org.meshtastic.proto.PortNum
 import org.meshtastic.proto.Position
 import org.meshtastic.proto.Telemetry
+import org.meshtastic.sdk.ConnectionState
 import kotlin.time.Clock
 
 private const val SCHEDULE_INTERVAL_MS = 60_000L

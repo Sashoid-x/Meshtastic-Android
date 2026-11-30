@@ -24,8 +24,8 @@ import org.meshtastic.core.meshbridge.MeshBridgeServer
 import org.meshtastic.core.meshbridge.MeshBridgeServerManager
 import org.meshtastic.core.meshbridge.MeshBridgeServerManagerImpl
 import org.meshtastic.core.meshbridge.createMeshBridgeServer
-import org.meshtastic.core.repository.CommandSender
 import org.meshtastic.core.repository.MeshBridgePrefs
+import org.meshtastic.core.repository.MessagingController
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.ServiceRepository
 
@@ -42,13 +42,13 @@ class CoreMeshBridgeModule {
     @Single
     fun provideMeshBridgeIntegration(
         meshBridgeServerManager: MeshBridgeServerManager,
-        commandSender: CommandSender,
+        messagingController: MessagingController,
         serviceRepository: ServiceRepository,
         meshBridgePrefs: MeshBridgePrefs,
         nodeRepository: NodeRepository,
     ): MeshBridgeIntegration = MeshBridgeIntegration(
         meshBridgeServerManager = meshBridgeServerManager,
-        commandSender = commandSender,
+        messagingController = messagingController,
         serviceRepository = serviceRepository,
         meshBridgePrefs = meshBridgePrefs,
         nodeRepository = nodeRepository,

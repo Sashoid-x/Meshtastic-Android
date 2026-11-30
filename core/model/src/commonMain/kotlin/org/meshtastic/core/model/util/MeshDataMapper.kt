@@ -52,6 +52,7 @@ open class MeshDataMapper(private val nodeIdLookup: NodeIdLookup) {
             emoji = decoded.emoji,
             transportMechanism = packet.transport_mechanism.value,
             xeddsaSigned = packet.xeddsa_signed,
+            bitfield = decoded.bitfield,
         )
     }
 }

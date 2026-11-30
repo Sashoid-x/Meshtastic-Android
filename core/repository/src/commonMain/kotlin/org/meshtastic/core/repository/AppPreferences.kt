@@ -50,6 +50,10 @@ interface FilterPrefs {
     val filterWords: StateFlow<Set<String>>
 
     fun setFilterWords(words: Set<String>)
+
+    val hideBotMessages: StateFlow<Boolean>
+
+    fun setHideBotMessages(hide: Boolean)
 }
 
 /** Persisted policy used by background mesh-log cleanup. */
@@ -666,4 +670,21 @@ interface MeshBeaconPrefs {
     val storedBeacons: StateFlow<List<String>>
 
     fun setStoredBeacons(records: List<String>)
+}
+
+/** What the label print sheet remembers between uses. */
+interface LabelPrintPrefs {
+    /** Length of the die-cut labels loaded, in millimeters. */
+    val labelLengthMm: StateFlow<Int>
+
+    fun setLabelLengthMm(millimeters: Int)
+
+    /** Address of the printer used last, or null before one was picked. */
+    val printerAddress: StateFlow<String?>
+
+    fun setPrinterAddress(address: String?)
+
+    companion object {
+        const val DEFAULT_LABEL_LENGTH_MM = 40
+    }
 }

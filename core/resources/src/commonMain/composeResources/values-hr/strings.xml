@@ -106,6 +106,7 @@
     <string name="intro_show">Prikaži uvod</string>
     <string name="ip_address">IP Adresa:</string>
     <!-- KEY -->
+    <!-- LABEL -->
     <!-- LAYER -->
     <!-- LICENSED -->
     <!-- LIVE -->
@@ -205,6 +206,8 @@
     <string name="radio_setup_name_headline">Ime</string>
     <string name="reboot">Ponovno pokreni</string>
     <!-- REMOTE -->
+    <string name="remote_contacts_ignore">Ignoriraj</string>
+    <string name="remote_contacts_remove">Ukloni</string>
     <string name="remote_shell_modifier_locked">Zaključano</string>
     <string name="remote_shell_send">Potvrdi</string>
     <string name="remote_shell_status_not_connected">Nije povezano</string>
@@ -245,6 +248,7 @@
     <string name="traceroute_log">Traceroute</string>
     <!-- TRAFFIC -->
     <!-- TRANSLATION -->
+    <!-- TRANSPARENT -->
     <!-- TRANSPORT -->
     <string name="two_days">48 Sati</string>
     <!-- UNITS -->

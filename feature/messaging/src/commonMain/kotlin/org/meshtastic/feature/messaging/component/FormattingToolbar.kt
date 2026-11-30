@@ -131,6 +131,50 @@ internal fun FormattingToolbar(
         }
         FormatButton(MeshtasticIcons.Code, stringResource(Res.string.format_code)) { onStyle(InlineStyle.Code) }
         FormatButton(MeshtasticIcons.Link, stringResource(Res.string.format_link)) { onLink() }
+        ExtraToolbarActions(
+            isOkToMqtt = isOkToMqtt,
+            onToggleOkToMqtt = onToggleOkToMqtt,
+            isCompressionAvailable = isCompressionAvailable,
+            isCompressionActive = isCompressionActive,
+            onToggleCompression = onToggleCompression,
+            isHomoglyphAvailable = isHomoglyphAvailable,
+            isHomoglyphEnabled = isHomoglyphEnabled,
+            onToggleHomoglyph = onToggleHomoglyph,
+        )
+    }
+
+    if (showLinkDialog) {
+        val range = pendingLinkRange
+        LinkDialog(
+            onDismiss = {
+                showLinkDialog = false
+                pendingLinkRange = null
+            },
+            onConfirm = { url ->
+                if (range != null) applyEdit { text, _ -> wrapSelectionWithLink(text, range, url) }
+                showLinkDialog = false
+                pendingLinkRange = null
+            },
+        )
+    }
+}
+
+private val TOOLBAR_BUTTON_SIZE = 40.dp
+private val TOOLBAR_ICON_SIZE = 20.dp
+
+@Suppress("LongParameterList")
+@Composable
+private fun ExtraToolbarActions(
+    isOkToMqtt: Boolean,
+    onToggleOkToMqtt: () -> Unit,
+    isCompressionAvailable: Boolean,
+    isCompressionActive: Boolean,
+    onToggleCompression: () -> Unit,
+    isHomoglyphAvailable: Boolean,
+    isHomoglyphEnabled: Boolean,
+    onToggleHomoglyph: () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(
             onClick = onToggleOkToMqtt,
             modifier = Modifier.size(TOOLBAR_BUTTON_SIZE),
@@ -178,25 +222,7 @@ internal fun FormattingToolbar(
             }
         }
     }
-
-    if (showLinkDialog) {
-        val range = pendingLinkRange
-        LinkDialog(
-            onDismiss = {
-                showLinkDialog = false
-                pendingLinkRange = null
-            },
-            onConfirm = { url ->
-                if (range != null) applyEdit { text, _ -> wrapSelectionWithLink(text, range, url) }
-                showLinkDialog = false
-                pendingLinkRange = null
-            },
-        )
-    }
 }
-
-private val TOOLBAR_BUTTON_SIZE = 40.dp
-private val TOOLBAR_ICON_SIZE = 20.dp
 
 @Composable
 private fun FormatButton(icon: ImageVector, label: String, onClick: () -> Unit) {

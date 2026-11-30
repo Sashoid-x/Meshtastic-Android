@@ -30,8 +30,8 @@ import kotlinx.coroutines.launch
 import okio.ByteString.Companion.toByteString
 import org.meshtastic.core.model.DataPacket
 import org.meshtastic.core.model.NodeAddress
-import org.meshtastic.core.repository.CommandSender
 import org.meshtastic.core.repository.MeshBridgePrefs
+import org.meshtastic.core.repository.MessagingController
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.ServiceRepository
 import org.meshtastic.proto.MeshPacket
@@ -43,13 +43,13 @@ import kotlin.concurrent.Volatile
  *
  * Exclusively relays packets for [PortNum.SIMULATOR_APP] (69) with wantAck=false:
  * - Client -> Mesh: payload from local TCP client is wrapped into [DataPacket] with wantAck=false and dispatched over
- *   LoRa via [CommandSender.sendData].
+ *   LoRa via [MessagingController.sendMessage].
  * - Mesh -> Client: packets received on portnum 69 from [ServiceRepository.meshPacketFlow] are broadcast to all
  *   connected TCP clients as (u32 LE length, u32 LE from, u32 LE to, payload bytes).
  */
 class MeshBridgeIntegration(
     private val meshBridgeServerManager: MeshBridgeServerManager,
-    private val commandSender: CommandSender,
+    private val messagingController: MessagingController,
     private val serviceRepository: ServiceRepository,
     private val meshBridgePrefs: MeshBridgePrefs,
     private val nodeRepository: NodeRepository? = null,
@@ -212,7 +212,7 @@ class MeshBridgeIntegration(
                     channel = meshBridgePrefs.meshBridgeChannel.value,
                     wantAck = false,
                 )
-            commandSender.sendData(dataPacket)
+            messagingController.sendMessage(dataPacket)
             Logger.d { "meshbridge: TX $logDetails" }
         } catch (e: CancellationException) {
             throw e

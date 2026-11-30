@@ -182,6 +182,7 @@
     <string name="ip_address">IP-adres:</string>
     <string name="ip_port">Poort:</string>
     <!-- KEY -->
+    <!-- LABEL -->
     <string name="latitude">Breedtegraad</string>
     <!-- LAYER -->
     <string name="legacy_admin_channel">Legacy Admin kanaal</string>
@@ -200,6 +201,7 @@
     <!-- LORA -->
     <string name="lora">LoRa</string>
     <string name="lora_config">LoRa</string>
+    <string name="lora_value_none">Geen</string>
     <string name="low_battery_title">Batterij bijna leeg: %1$s</string>
     <string name="lux">Lux</string>
     <string name="manual_position_request">Handmatige positieaanvraag vereist</string>
@@ -227,6 +229,7 @@
     <string name="mesh_beacon_region_label">Regio</string>
     <string name="mesh_beacon_target_channel_index">Kanaal</string>
     <string name="mesh_beacon_target_default">Standaard</string>
+    <string name="mesh_beacon_target_frequency_slot">Frequentie slot</string>
     <!-- MESHTASTIC -->
     <string name="meshtastic_alerts_notifications">Waarschuwingsmeldingen</string>
     <string name="meshtastic_low_battery_notifications">Batterij bijna leeg</string>
@@ -327,6 +330,8 @@
     <string name="reboot">Herstart</string>
     <!-- REMOTE -->
     <string name="remote_admin">Extern beheer</string>
+    <string name="remote_contacts_ignore">Negeer</string>
+    <string name="remote_contacts_remove">Verwijder</string>
     <string name="remote_hardware">Externe Hardware</string>
     <string name="remote_hardware_config">Externe hardwareconfiguratie</string>
     <string name="remote_hardware_enabled">Externe hardware ingeschakeld</string>
@@ -406,6 +411,7 @@
     <string name="traceroute_log">Traceroute</string>
     <!-- TRAFFIC -->
     <!-- TRANSLATION -->
+    <!-- TRANSPARENT -->
     <!-- TRANSPORT -->
     <string name="transport_lora">LoRa</string>
     <string name="transport_mqtt">MQTT</string>

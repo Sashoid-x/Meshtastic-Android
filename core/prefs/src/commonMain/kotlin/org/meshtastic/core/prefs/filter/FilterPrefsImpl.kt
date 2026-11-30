@@ -50,12 +50,21 @@ class FilterPrefsImpl(private val dataStore: FilterDataStore, dispatchers: Corou
         scope.launch { dataStore.edit { prefs -> prefs[KEY_FILTER_WORDS_PREF] = words } }
     }
 
+    override val hideBotMessages: StateFlow<Boolean> =
+        dataStore.data.map { it[KEY_HIDE_BOT_MESSAGES_PREF] ?: false }.stateIn(scope, SharingStarted.Eagerly, false)
+
+    override fun setHideBotMessages(hide: Boolean) {
+        scope.launch { dataStore.edit { prefs -> prefs[KEY_HIDE_BOT_MESSAGES_PREF] = hide } }
+    }
+
     companion object {
         const val KEY_FILTER_ENABLED = "filter_enabled"
         const val KEY_FILTER_WORDS = "filter_words"
+        const val KEY_HIDE_BOT_MESSAGES = "hide_bot_messages"
         const val FILTER_PREFS_NAME = "filter-prefs"
 
         val KEY_FILTER_ENABLED_PREF = booleanPrefsKey(KEY_FILTER_ENABLED)
         val KEY_FILTER_WORDS_PREF = stringSetPrefsKey(KEY_FILTER_WORDS)
+        val KEY_HIDE_BOT_MESSAGES_PREF = booleanPrefsKey(KEY_HIDE_BOT_MESSAGES)
     }
 }

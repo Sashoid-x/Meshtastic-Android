@@ -321,6 +321,8 @@ Rango de Valores 0 - 500.</string>
     <string name="ip_address">Dirección IP:</string>
     <string name="ip_port">Puerto:</string>
     <!-- KEY -->
+    <!-- LABEL -->
+    <string name="label_print_print">Imprimir</string>
     <string name="last_heard_filter_label">Filtrar por tiempo de la última escucha: %1$s</string>
     <string name="last_position_update">Última actualización</string>
     <string name="latest_alpha_firmware">Última alfa</string>
@@ -358,6 +360,9 @@ Rango de Valores 0 - 500.</string>
     <!-- LORA -->
     <string name="lora">LoRa</string>
     <string name="lora_config">LoRa</string>
+    <string name="lora_field_frequency_offset">Desplazamiento de frecuencia</string>
+    <string name="lora_field_modem_preset">Modem predefinido</string>
+    <string name="lora_value_none">Ninguna</string>
     <string name="low_battery">Batería baja</string>
     <string name="low_battery_message">El nodo %1$s tiene poca batería (%2$d%)</string>
     <string name="low_battery_title">Batería baja: %1$s</string>
@@ -402,6 +407,7 @@ Estos datos de ubicación pueden ser utilizados para fines como aparecer en un m
     <string name="mesh_beacon_region_label">Región</string>
     <string name="mesh_beacon_target_channel_index">Canal</string>
     <string name="mesh_beacon_target_default">Por defecto</string>
+    <string name="mesh_beacon_target_frequency_slot">Canal de Frecuencia</string>
     <string name="mesh_map_location_description">Habilita el punto de posición azul para tu teléfono en el mapa de la malla.</string>
     <!-- MESHTASTIC -->
     <string name="meshtastic">Meshtastic</string>
@@ -577,6 +583,8 @@ Estos datos de ubicación pueden ser utilizados para fines como aparecer en un m
     <!-- REMOTE -->
     <string name="remote">Remoto</string>
     <string name="remote_admin">Administración remota</string>
+    <string name="remote_contacts_ignore">Ignorar</string>
+    <string name="remote_contacts_remove">Quitar</string>
     <string name="remote_hardware">Hardware Remoto</string>
     <string name="remote_hardware_config">Configuración del hardware remotamente</string>
     <string name="remote_hardware_enabled">Hardware remoto activado</string>
@@ -723,6 +731,7 @@ Estos datos de ubicación pueden ser utilizados para fines como aparecer en un m
     <string name="track_and_share_locations">Rastrear y comparte ubicaciones</string>
     <!-- TRAFFIC -->
     <!-- TRANSLATION -->
+    <!-- TRANSPARENT -->
     <!-- TRANSPORT -->
     <string name="transport_ble">BLE</string>
     <string name="transport_lora">LoRa</string>

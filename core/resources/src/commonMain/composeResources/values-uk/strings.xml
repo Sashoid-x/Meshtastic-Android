@@ -181,6 +181,7 @@
     <string name="connected_sleeping">Підключено до радіомодуля, але він в режимі сну</string>
     <string name="connecting">Під’єднання</string>
     <!-- CONNECTION -->
+    <string name="connection_failed">З'єднання неможливе</string>
     <string name="connection_status">Поточні з'єднання:</string>
     <string name="connections">Підключення</string>
     <string name="contrast">Контраст</string>
@@ -486,6 +487,8 @@
     <string name="key_verification_final_title">Перевірку ключа завершено</string>
     <string name="key_verification_request_title">Запит ключа верифікації</string>
     <string name="key_verification_title">Ключ верифікації</string>
+    <!-- LABEL -->
+    <string name="label_print_print">Видрукувати</string>
     <string name="last_heard_filter_label">Фільтрувати за часом останньої активності:%1$s</string>
     <string name="last_position_update">Останнє оновлення позиції</string>
     <string name="latest_alpha_firmware">Остання альфа</string>
@@ -551,6 +554,7 @@
     <!-- LORA -->
     <string name="lora">LoRa</string>
     <string name="lora_config">LoRa</string>
+    <string name="lora_value_none">Жоден</string>
     <string name="low_battery">Низький заряд батареї</string>
     <string name="low_battery_message">Вузол %1$s має низький заряд батареї (%2$d%)</string>
     <string name="low_battery_title">Низький заряд батареї: %1$s</string>
@@ -599,6 +603,7 @@
     <string name="mesh_beacon_region_label">Регіон</string>
     <string name="mesh_beacon_target_channel_index">Канал</string>
     <string name="mesh_beacon_target_default">За замовчуванням</string>
+    <string name="mesh_beacon_target_frequency_slot">Слот</string>
     <!-- MESHTASTIC -->
     <string name="meshtastic">Meshtastic</string>
     <string name="meshtastic_alerts_notifications">Сповіщення про тривоги</string>
@@ -873,6 +878,8 @@
     <string name="remote">Віддалений</string>
     <string name="remote_admin">Віддалене керування</string>
     <string name="remote_admin_unreachable">Не вдалося зв'язатися з вузлом — спробуйте ще раз або підійдіть ближче.</string>
+    <string name="remote_contacts_ignore">Ігнорувати</string>
+    <string name="remote_contacts_remove">Видалити</string>
     <string name="remote_hardware">Віддалене обладнання</string>
     <string name="remote_hardware_config">Конфігурація віддаленого пристрою</string>
     <string name="remote_hardware_enabled">Конфігурація віддаленого пристрою активована</string>
@@ -1067,6 +1074,7 @@
     <!-- TRAFFIC -->
     <string name="translate">Перекласти</string>
     <!-- TRANSLATION -->
+    <!-- TRANSPARENT -->
     <!-- TRANSPORT -->
     <string name="transport_api">API</string>
     <string name="transport_ble">BLE</string>
@@ -1133,15 +1141,13 @@
     <string name="widget_telemetry_title">Телеметрія</string>
     <!-- WIFI -->
     <string name="wifi_devices">Налаштування Wi-Fi для mPWRD-OS</string>
-    <string name="wifi_provision_available_networks">Доступні мережі</string>
     <string name="wifi_provision_hidden_network">Прихована мережа</string>
     <string name="wifi_provision_mpwrd_disclaimer">Дізнайтесь більше про проєкт mPWRD-OS \nhttps://github.com/mPWRD-OS</string>
+    <string name="wifi_provision_no_devices">Пристрої не знайдено</string>
     <string name="wifi_provision_no_networks">Не знайдено жодної мережі</string>
-    <string name="wifi_provision_scan_networks">Сканувати мережі</string>
     <string name="wifi_provision_scanning_ble">Пошук пристрою…</string>
     <string name="wifi_provision_scanning_wifi">Сканування…</string>
     <string name="wifi_provision_signal_strength">%1$d%</string>
-    <string name="wifi_provision_ssid_label">Назва мережі (SSID)</string>
     <string name="wifi_provision_ssid_placeholder">Введіть або оберіть мережу</string>
     <string name="wifi_provision_success_done">Готово</string>
     <string name="wifi_provision_success_ip_address">Адреса IP</string>

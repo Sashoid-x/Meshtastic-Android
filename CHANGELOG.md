@@ -8,10 +8,14 @@ See [GitHub Releases](https://github.com/meshtastic/Meshtastic-Android/releases)
 <!-- UNRELEASED_START -->
 ## [Unreleased]
 
-### Closed Beta (v2.8.5-closed.1)
-Changes since [`v2.8.4`](https://github.com/meshtastic/Meshtastic-Android/releases/tag/v2.8.4):
+*No changes yet.*
+<!-- UNRELEASED_END -->
 
-#### 🏗️ Features
+<!-- RELEASED_START -->
+
+## [2.8.5] - 2026-11-27
+
+### 🏗️ Features
 * feat(map): record where an offline region's tiles came from by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/7945
 * feat(settings): guided setup for a radio with no region by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/7953
 * feat(settings): nearby meshes page and a searchable region list in the radio setup by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/7955
@@ -42,14 +46,20 @@ Changes since [`v2.8.4`](https://github.com/meshtastic/Meshtastic-Android/releas
 * feat(position): let the phone's GPS rest while it is still and the radio has its position by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8144
 * feat(location): take fixes from Play services' fused provider on google by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8143
 * fix(desktop): open the no-op or mock transport for no-device, replay and unknown addresses by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8196
-#### 🖥️ Desktop
+* feat(messaging): show the relaying node on received messages and on reactions by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8210
+* feat(settings): manage contacts and favorites on a remote node by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8251
+* feat(connections): label a desktop serial radio with its last node by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8277
+* feat(beacon): let a broadcast target pin a frequency slot and toggle legacy text split by @tylerpieper in https://github.com/meshtastic/Meshtastic-Android/pull/8249
+### 🖥️ Desktop
 * fix(desktop): let the JVM size the heap from available RAM by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8015
 * fix(resources): keep suspending string lookups off the main dispatcher by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8050
 * refactor(network): dispatch transport addresses in the base factory by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8188
 * refactor: keep one copy of the shared no-ops, region table and test fakes by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8194
 * refactor(map): share the traceroute adapter across MapLibre hosts by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8186
 * refactor(network): install the API client's plugins from one place by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8187
-#### 🛠️ Fixes
+* fix(desktop): keep the data directory owner-only and read the agent port from a JVM property by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8213
+* fix(desktop): address Linux serial radios by their /dev/serial/by-id link by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8250
+### 🛠️ Fixes
 * fix(widget): compose the picker preview without a glance id by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/7934
 * fix(map): download regional terrain from every z6 archive a region touches by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/7943
 * fix(map): fade offline hillshade past the terrain data and add Shade Valleys by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/7946
@@ -103,14 +113,39 @@ Changes since [`v2.8.4`](https://github.com/meshtastic/Meshtastic-Android/releas
 * fix(ui): summarize an opaque import URI without reading its query by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8180
 * fix(mqtt): stop the proxy on a wildcard root topic instead of retrying by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8179
 * fix(messaging): apply the licensed direct message rule to the contact list by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8189
-#### 📝 Other Changes
+* fix(network): refuse payloads larger than the phone API frame limit by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8207
+* fix(datastore): keep the radio config stores in memory on web by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8209
+* fix(ui): open only web and mail addresses from message links by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8208
+* fix(mqtt): publish for the radio only under its root topic by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8216
+* fix(logs): keep credentials out of persisted logs, debug export and CSV cells by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8212
+* fix(firmware): fail on a manifest mismatch, cap download size, pin bootloader release base by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8211
+* fix(schema-strings): give the protobufs version a line of its own and sync to 2.8.3 by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8220
+* fix(admin): accept a response only from the node the request was sent to by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8217
+* fix(wifi-provision): let the user choose which device receives the Wi-Fi setup by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8218
+* fix(ui): list every LoRa change and channel sharing flag when replacing from a channel link by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8214
+* fix(build): link wasm development binaries without the incremental cache by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8229
+* fix(nodes): stop node DB replays marking nodes heard now with 0 SNR by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8230
+* fix(connections): label each radio with the node it reported as its own by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8231
+* fix(channels): keep existing channels in Add and report failed imports by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8233
+* fix(data): amortize node index eviction with a low-water mark by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8236
+* fix(takserver): dedupe mesh CoT on the wire payload by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8240
+* fix(ble): adopt Kable 0.46 GATT cache refresh and desktop MTU by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8239
+* fix(messaging): show the relay on packets that crossed MQTT but arrived over LoRa by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8252
+* fix(nodes): stop offering nodes the radio no longer holds as unheard by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8248
+* fix(node): stop the neighbor info log crashing on duplicate rows and chart x-values by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8266
+* fix(data): log a dropped malformed radio frame as a warning by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8274
+* fix(model): match firmware's frequency slot math by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8090
+### 📝 Other Changes
 * fix(obtainium): percent-encode the scheme in redirect links by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/7983
 * feat(connections): move connect-code scan to the import FAB by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8083
 * fix(data): retry the bundled hardware catalog after a failed seed by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8097
 * refactor(settings): make the location, key backup and TAK permission composables common by @jamesarich in https://github.com/meshtastic/Meshtastic-Android/pull/8191
-<!-- UNRELEASED_END -->
 
-<!-- RELEASED_START -->
+## New Contributors
+* @ThomasGorisse made their first contribution in https://github.com/meshtastic/Meshtastic-Android/pull/8254
+* @NomDeTom made their first contribution in https://github.com/meshtastic/Meshtastic-Android/pull/8282
+* @tylerpieper made their first contribution in https://github.com/meshtastic/Meshtastic-Android/pull/8249
+
 
 ## [2.8.4] - 2026-11-05
 

@@ -273,6 +273,7 @@ You can find detailed instructions and documentation on the official Meshtastic 
     <string name="connected_sleeping">已連接裝置，但該裝置正在休眠中</string>
     <string name="connecting">正在連線</string>
     <!-- CONNECTION -->
+    <string name="connection_failed">測試失敗</string>
     <string name="connection_status">目前連線：</string>
     <string name="connections">連線</string>
     <string name="contrast">對比度</string>
@@ -598,6 +599,8 @@ You can find detailed instructions and documentation on the official Meshtastic 
     <string name="key_verification_final_title">金鑰驗證已完成</string>
     <string name="key_verification_request_title">金鑰驗證請求</string>
     <string name="key_verification_title">金鑰驗證</string>
+    <!-- LABEL -->
+    <string name="label_print_print">列印</string>
     <string name="last_heard_filter_label">依最後收到時間篩選：%1$s</string>
     <string name="last_position_update">最後位置更新</string>
     <string name="latest_alpha_firmware">最新測試版韌體</string>
@@ -661,6 +664,10 @@ You can find detailed instructions and documentation on the official Meshtastic 
     <!-- LORA -->
     <string name="lora">LoRa</string>
     <string name="lora_config">LoRa</string>
+    <string name="lora_fem_lna_auto">自動</string>
+    <string name="lora_field_frequency_offset">頻率偏移量</string>
+    <string name="lora_field_modem_preset">數據機預設值 (Modem Preset)</string>
+    <string name="lora_value_none">無</string>
     <string name="low_battery">電量不足</string>
     <string name="low_battery_message">節點 %1$s 電量過低 (%2$d%)</string>
     <string name="low_battery_title">低電量：%1$s</string>
@@ -710,6 +717,7 @@ You can find detailed instructions and documentation on the official Meshtastic 
     <string name="mesh_beacon_region_label">地區</string>
     <string name="mesh_beacon_target_channel_index">頻道</string>
     <string name="mesh_beacon_target_default">默認</string>
+    <string name="mesh_beacon_target_frequency_slot">頻率槽位</string>
     <string name="mesh_hud_cardinal_north">Meshtastic is a remarkable open-source project that leverages the power of low-power, long-range radio communication. It allows you to create a decentralized, encrypted, and resilient mesh network for text messaging and data transfer, even without cellular or WiFi connectivity.
 
 **Key Features of Meshtastic:**
@@ -1058,6 +1066,8 @@ You can find detailed instructions and documentation on the official Meshtastic 
     <string name="remote">遠端</string>
     <string name="remote_admin">遠端管理</string>
     <string name="remote_admin_unreachable">無法連線至節點，請再試一次或靠近裝置。</string>
+    <string name="remote_contacts_ignore">忽略</string>
+    <string name="remote_contacts_remove">移除</string>
     <string name="remote_hardware">遠程硬件</string>
     <string name="remote_hardware_config">遠端硬體設定</string>
     <string name="remote_hardware_enabled">啟動遠端硬體</string>
@@ -1277,6 +1287,7 @@ You can find detailed instructions and documentation on the official Meshtastic 
     <string name="traffic_management_unknown_packet_threshold">不明封包閾值</string>
     <string name="translate">翻譯</string>
     <!-- TRANSLATION -->
+    <!-- TRANSPARENT -->
     <!-- TRANSPORT -->
     <string name="transport_ble">低功耗藍牙</string>
     <string name="transport_lora">LoRa</string>
@@ -1347,18 +1358,16 @@ You can find detailed instructions and documentation on the official Meshtastic 
     <string name="widget_telemetry_title">遙測</string>
     <!-- WIFI -->
     <string name="wifi_devices">mPWRD-OS 的 Wi-Fi 設定</string>
-    <string name="wifi_provision_available_networks">可用的網路</string>
     <string name="wifi_provision_connect_failed">無法連接：%1$s</string>
     <string name="wifi_provision_description">透過藍牙為您的 mPWRD-OS 裝置設定 Wi-Fi 憑證。</string>
     <string name="wifi_provision_device_found">找到裝置</string>
     <string name="wifi_provision_hidden_network">隱藏網路</string>
     <string name="wifi_provision_mpwrd_disclaimer">進一步了解 mPWRD-OS 專案\nhttps://github.com/mPWRD-OS</string>
+    <string name="wifi_provision_no_devices">找不到裝置</string>
     <string name="wifi_provision_no_networks">找不到網路</string>
-    <string name="wifi_provision_scan_networks">搜尋網路</string>
     <string name="wifi_provision_scanning_ble">正在搜尋裝置…</string>
     <string name="wifi_provision_scanning_wifi">正在搜尋…</string>
     <string name="wifi_provision_signal_strength">%1$d%</string>
-    <string name="wifi_provision_ssid_label">網路名稱（SSID）</string>
     <string name="wifi_provision_ssid_placeholder">手動輸入或選擇一個網路</string>
     <string name="wifi_provision_success_description">您的 mPWRD-OS 裝置已加入 Wi-Fi 網路。</string>
     <string name="wifi_provision_success_device_connected">裝置已連線</string>

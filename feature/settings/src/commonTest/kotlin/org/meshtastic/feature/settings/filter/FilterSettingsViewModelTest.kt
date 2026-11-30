@@ -74,4 +74,17 @@ class FilterSettingsViewModelTest {
         verify { messageFilter.rebuildPatterns() }
         assertEquals(setOf("banana"), viewModel.filterWords.value)
     }
+
+    @Test
+    fun setHideBotMessages_updates_prefs_and_state() {
+        assertEquals(false, viewModel.hideBotMessages.value)
+
+        viewModel.setHideBotMessages(true)
+        assertEquals(true, filterPrefs.hideBotMessages.value)
+        assertEquals(true, viewModel.hideBotMessages.value)
+
+        viewModel.setHideBotMessages(false)
+        assertEquals(false, filterPrefs.hideBotMessages.value)
+        assertEquals(false, viewModel.hideBotMessages.value)
+    }
 }

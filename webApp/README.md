@@ -30,6 +30,17 @@ The production build runs Binaryen's `wasm-opt`, which takes several minutes. To
 
 The distribution directory is a static site: serve it from any web server. Each release attaches it as `meshtastic-web-<version>.zip`.
 
+The project hosts two copies on Vercel, deployed by `.github/actions/vercel-deploy` as prebuilt static output, so no Vercel build runs:
+
+| Site | Source | Workflow |
+| --- | --- | --- |
+| app.meshtastic.org | the newest production release's zip | `web-stable.yml`, dispatched by a production promotion or by hand with a tag |
+| app-snapshot.meshtastic.org | `main`, versioned `<version>-SNAPSHOT` | `web-snapshot.yml`, on every push to `main` |
+
+Each job reads its Vercel token and project ids from its GitHub environment (`web-stable`, `web-snapshot`), and both environments admit only `main`. The two sites are separate origins, so each keeps its own database, settings and paired radios.
+
+For any other host:
+
 - Serve `.wasm` files as `application/wasm`. Browsers refuse to stream-compile a module sent with any other type.
 - Compress the wasm: the app's module is about 22 MB raw, 5.4 MB gzipped and 3.7 MB as Brotli. The production distribution carries a `<name>.br` beside each content-hashed module (the 20-hex-digit names), for a server that serves precompressed files, such as nginx's `brotli_static` or node-headless. Serve those hashed names with `Cache-Control: immutable`; revalidate everything else.
 - A distribution's `index.html` preloads the wasm modules `webApp.js` names, so they download beside the script. Only the development distribution carries JavaScript source maps.
@@ -46,7 +57,7 @@ The page is an installable PWA: `manifest.webmanifest` takes its icons from the 
 
 Radios connect over Web Bluetooth and Web Serial, which only Chromium-based browsers implement: Chrome, Edge and Opera. Bluetooth works there on Windows, macOS, ChromeOS and Android, and on Linux with Chrome's experimental web platform features flag on; Web Serial works on desktop. Firefox and Safari implement neither. Discovery goes through the browser's device picker rather than a background scan, because Chrome ships the Web Bluetooth scanning API only behind a flag.
 
-Every browser reaches a network radio over firmware's WebSocket phone API (`/api/v1/ws`), which released firmware does not serve yet, the only network transport on web: a browser cannot open raw sockets, so a `tcp` address is refused. A bare host typed in the Network pane connects with `wss` on 443 or 9443, firmware's TLS ports, and elsewhere with the page's own scheme. MQTT through the app, the client proxy, Test connection and Find topics near you, also needs a WebSocket broker: a bare broker address, the default `mqtt.meshtastic.org` included, stops with a message asking for its `wss://` URL.
+Every browser reaches a network radio over firmware's WebSocket phone API (`/api/v1/ws`), which released firmware does not serve yet, the only network transport on web: a browser cannot open raw sockets, so a `tcp` address is refused. A bare host typed in the Network pane connects with `wss` on 443 or 9443, firmware's TLS ports, `ws` on 80, and elsewhere with the page's own scheme; the Network pane refuses port 4403 and a scheme that doesn't fit those ports. A browser fails every WebSocket connect with close code 1006 and keeps the cause from the page, so a failed connect's message is chosen from the URL: for `wss`, accepting the radio's certificate at its `https://host:port` page; for `ws` from an `https` page, allowing Chrome's local network access prompt or switching to `wss`. MQTT through the app, the client proxy, Test connection and Find topics near you, also needs a WebSocket broker: a bare broker address, the default `mqtt.meshtastic.org` included, stops with a message asking for its `wss://` URL.
 
 ## Tests
 

@@ -190,6 +190,7 @@
     <string name="connected_sleeping">Ansluten till radioenhet, men den är i sovläge</string>
     <string name="connecting">Ansluter</string>
     <!-- CONNECTION -->
+    <string name="connection_failed">Anslutningen misslyckades</string>
     <string name="connection_status">Aktuella anslutningar:</string>
     <string name="connections">Anslutning</string>
     <string name="contrast">Kontrast</string>
@@ -526,6 +527,8 @@
     <string name="ip_port">Port:</string>
     <string name="jump_to_latest_from">%1$s</string>
     <!-- KEY -->
+    <!-- LABEL -->
+    <string name="label_print_print">Skriv ut</string>
     <string name="last_heard_filter_label">Filtrera på senaste kontakt: %1$s</string>
     <string name="last_position_update">Senaste positionsuppdatering</string>
     <string name="latest_alpha_firmware">Senaste alfa</string>
@@ -589,6 +592,10 @@
     <!-- LORA -->
     <string name="lora">LoRa</string>
     <string name="lora_config">LoRa</string>
+    <string name="lora_fem_lna_auto">Automatisk</string>
+    <string name="lora_field_frequency_offset">Frekvensförskjutning</string>
+    <string name="lora_field_modem_preset">Modem-förinställningar</string>
+    <string name="lora_value_none">Ingen</string>
     <string name="low_battery">Lågt batteri</string>
     <string name="low_battery_message">Noden %1$s har ett lågt batteri (%2$d%)</string>
     <string name="low_battery_title">Lågt batteri: %1$s</string>
@@ -906,6 +913,8 @@
     <string name="remote">Fjärr</string>
     <string name="remote_admin">Fjärradministration</string>
     <string name="remote_admin_unreachable">Kunde inte nå noden — försök igen eller flytta dig närmare.</string>
+    <string name="remote_contacts_ignore">Ignorera</string>
+    <string name="remote_contacts_remove">Ta bort</string>
     <string name="remote_hardware">Fjärrstyrd hårdvara</string>
     <string name="remote_hardware_config">Konfiguration av fjärrhårdvara</string>
     <string name="remote_hardware_enabled">Fjärrhårdvara aktiverad</string>
@@ -1137,6 +1146,7 @@
     <string name="traffic_management_enabled">Modul aktiverad</string>
     <string name="translate">Översätt</string>
     <!-- TRANSLATION -->
+    <!-- TRANSPARENT -->
     <!-- TRANSPORT -->
     <string name="transport">Transport</string>
     <string name="transport_api">API</string>
@@ -1202,16 +1212,14 @@
     <string name="widget_packets_bad">Dålig</string>
     <string name="widget_telemetry_title">Telemetri</string>
     <!-- WIFI -->
-    <string name="wifi_provision_available_networks">Tillgängliga nätverk</string>
     <string name="wifi_provision_connect_failed">Kunde inte ansluta: %1$s</string>
     <string name="wifi_provision_device_found">Enhet hittad</string>
     <string name="wifi_provision_hidden_network">Dolt nätverk</string>
+    <string name="wifi_provision_no_devices">Hittade inga enheter</string>
     <string name="wifi_provision_no_networks">Hittade inga nätverk</string>
-    <string name="wifi_provision_scan_networks">Sök efter nätverk</string>
     <string name="wifi_provision_scanning_ble">Söker efter enhet…</string>
     <string name="wifi_provision_scanning_wifi">Söker…</string>
     <string name="wifi_provision_signal_strength">%1$d%</string>
-    <string name="wifi_provision_ssid_label">Nätverksnamn (SSID)</string>
     <string name="wifi_provision_ssid_placeholder">Mata in eller väl ett nätverk</string>
     <string name="wifi_provision_success_device_connected">Enhet ansluten</string>
     <string name="wifi_provision_success_done">Klart</string>

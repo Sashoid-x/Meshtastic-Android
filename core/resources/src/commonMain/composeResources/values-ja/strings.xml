@@ -257,6 +257,7 @@
     <string name="connected_sleeping">接続しましたが、Meshtasticデバイスはスリープ状態です。</string>
     <string name="connecting">接続中</string>
     <!-- CONNECTION -->
+    <string name="connection_failed">接続に失敗しました</string>
     <string name="connection_status">現在の接続：</string>
     <string name="connections">接続</string>
     <string name="contrast">コントラスト</string>
@@ -741,6 +742,7 @@
     <string name="key_verification_final_title">鍵の検証が完了しました</string>
     <string name="key_verification_request_title">鍵の検証リクエスト</string>
     <string name="key_verification_title">鍵の検証</string>
+    <!-- LABEL -->
     <string name="last_heard_filter_label">最後に受信した時間でフィルター: %1$s</string>
     <string name="last_position_update">最終位置更新</string>
     <string name="latest_alpha_firmware">最新のアルファ版</string>
@@ -830,6 +832,9 @@
     <!-- LORA -->
     <string name="lora">LoRa</string>
     <string name="lora_config">LoRa</string>
+    <string name="lora_field_frequency_offset">周波数オフセット</string>
+    <string name="lora_field_modem_preset">モデムプリセット</string>
+    <string name="lora_value_none">なし</string>
     <string name="low_battery">バッテリー残量低下</string>
     <string name="low_battery_message">ノード %1$s のバッテリー残量が少なくなっています (%2$d%)</string>
     <string name="low_battery_title">バッテリー低残量: %1$s</string>
@@ -902,6 +907,7 @@
     <string name="mesh_beacon_target_add">ターゲットを追加</string>
     <string name="mesh_beacon_target_channel_index">チャンネル</string>
     <string name="mesh_beacon_target_default">デフォルト</string>
+    <string name="mesh_beacon_target_frequency_slot">周波数スロット</string>
     <string name="mesh_beacon_target_remove">ターゲットを削除</string>
     <string name="mesh_beacon_targets">発信ターゲット</string>
     <string name="mesh_map_location">メッシュマップの位置情報</string>
@@ -1222,6 +1228,8 @@
     <string name="remote">リモート</string>
     <string name="remote_admin">リモート管理</string>
     <string name="remote_admin_unreachable">ノードに到達できませんでした。もう一度試すか、近づいてください。</string>
+    <string name="remote_contacts_ignore">無視</string>
+    <string name="remote_contacts_remove">削除</string>
     <string name="remote_hardware">遠隔ハードウェア</string>
     <string name="remote_hardware_config">リモートハードウェア設定</string>
     <string name="remote_hardware_enabled">リモートハードウェアを有効化</string>
@@ -1494,6 +1502,7 @@
     <string name="translation_failed">メッセージを翻訳できません</string>
     <string name="translation_model_download_failed">翻訳モデルのダウンロードに失敗しました</string>
     <string name="translation_not_required">メッセージはすでにあなたの言語です</string>
+    <!-- TRANSPARENT -->
     <!-- TRANSPORT -->
     <string name="transport">接続方式</string>
     <string name="transport_api">API</string>
@@ -1564,18 +1573,16 @@
     <string name="widget_telemetry_title">テレメトリ</string>
     <!-- WIFI -->
     <string name="wifi_devices">mPWRD-OS の Wi-Fi プロビジョニング</string>
-    <string name="wifi_provision_available_networks">利用可能なネットワーク</string>
     <string name="wifi_provision_connect_failed">接続できませんでした：%1$s</string>
     <string name="wifi_provision_description">mPWRD-OS デバイスに Bluetooth 経由で Wi-Fi 認証情報をプロビジョニングします。</string>
     <string name="wifi_provision_device_found">デバイスが見つかりました</string>
     <string name="wifi_provision_hidden_network">非表示のネットワーク</string>
     <string name="wifi_provision_mpwrd_disclaimer">mPWRD-OS プロジェクトの詳細はこちら\nhttps://github.com/mPWRD-OS</string>
+    <string name="wifi_provision_no_devices">デバイスが見つかりません</string>
     <string name="wifi_provision_no_networks">ネットワークが見つかりません</string>
-    <string name="wifi_provision_scan_networks">ネットワークをスキャン</string>
     <string name="wifi_provision_scanning_ble">デバイスを検索しています…</string>
     <string name="wifi_provision_scanning_wifi">スキャンしています…</string>
     <string name="wifi_provision_signal_strength">%1$d%</string>
-    <string name="wifi_provision_ssid_label">ネットワーク名（SSID）</string>
     <string name="wifi_provision_ssid_placeholder">ネットワークを入力または選択</string>
     <string name="wifi_provision_success_description">mPWRD-OS デバイスが Wi-Fi ネットワークに接続しました。</string>
     <string name="wifi_provision_success_device_connected">デバイスが接続されました</string>

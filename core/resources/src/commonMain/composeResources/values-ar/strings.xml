@@ -119,6 +119,7 @@
     <string name="interval_unset">إلغاء تعيين</string>
     <string name="ip_address">عنوان الـ IP:</string>
     <!-- KEY -->
+    <!-- LABEL -->
     <!-- LAYER -->
     <!-- LICENSED -->
     <!-- LIVE -->
@@ -134,6 +135,7 @@
     <!-- LORA -->
     <string name="lora">إعدادات لورا</string>
     <string name="lora_config">إعدادات لورا</string>
+    <string name="lora_value_none">لا يوجد</string>
     <string name="low_battery_title">البطارية منخفضه: %1$s</string>
     <!-- MAP -->
     <string name="map_filter_display_title">إعدادات الشاشة</string>
@@ -208,6 +210,7 @@
     <string name="radio_setup_name_headline">الاسم</string>
     <string name="reboot">إعادة التشغيل</string>
     <!-- REMOTE -->
+    <string name="remote_contacts_ignore">تجاهل</string>
     <string name="remote_shell_modifier_locked">مقفل</string>
     <string name="remote_shell_send">ارسل</string>
     <string name="remote_shell_status_not_connected">غير متصل</string>
@@ -251,6 +254,7 @@
     <string name="traceroute_direct">مباشره</string>
     <!-- TRAFFIC -->
     <!-- TRANSLATION -->
+    <!-- TRANSPARENT -->
     <!-- TRANSPORT -->
     <string name="transport_lora">إعدادات لورا</string>
     <string name="transport_mqtt">MQTT</string>

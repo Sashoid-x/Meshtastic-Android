@@ -47,7 +47,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format
 import kotlinx.datetime.format.char
 import kotlinx.datetime.toLocalDateTime
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.common.util.CommonUri
 import org.meshtastic.core.common.util.nowMillis
@@ -94,6 +93,7 @@ import org.meshtastic.core.resources.automation
 import org.meshtastic.core.resources.automation_summary
 import org.meshtastic.core.resources.file_transfer_setting
 import org.meshtastic.core.resources.file_transfer_setting_summary
+import org.meshtastic.core.resources.getStringSuspend
 import org.meshtastic.core.resources.imgbb_api_key_hint
 import org.meshtastic.core.resources.imgbb_api_key_setting
 import org.meshtastic.core.resources.insert_photo_link
@@ -161,6 +161,10 @@ private val BACKUP_TIMESTAMP_FORMAT = LocalDateTime.Format {
     second()
 }
 
+private const val DISCOVERY_INTERVAL_10M = 10
+private const val DISCOVERY_INTERVAL_20M = 20
+private const val DISCOVERY_INTERVAL_30M = 30
+
 @Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
 fun AdvSettingsScreen(
@@ -207,9 +211,9 @@ fun AdvSettingsScreen(
         settingsViewModel.exportMessages(uri, pendingExportTypes) { success, count ->
             coroutineScope.launch {
                 if (success) {
-                    showToast(getString(Res.string.adv_export_messages_success, count))
+                    showToast(getStringSuspend(Res.string.adv_export_messages_success, count))
                 } else {
-                    showToast(getString(Res.string.adv_export_messages_error))
+                    showToast(getStringSuspend(Res.string.adv_export_messages_error))
                 }
             }
         }
@@ -509,9 +513,9 @@ private fun AdvSettingsContent(
             if (autoTopologyDiscoveryEnabled) {
                 val intervalOptions =
                     listOf(
-                        10 to stringResource(Res.string.auto_topology_discovery_interval_10m),
-                        20 to stringResource(Res.string.auto_topology_discovery_interval_20m),
-                        30 to stringResource(Res.string.auto_topology_discovery_interval_30m),
+                        DISCOVERY_INTERVAL_10M to stringResource(Res.string.auto_topology_discovery_interval_10m),
+                        DISCOVERY_INTERVAL_20M to stringResource(Res.string.auto_topology_discovery_interval_20m),
+                        DISCOVERY_INTERVAL_30M to stringResource(Res.string.auto_topology_discovery_interval_30m),
                     )
                 DropDownPreference(
                     title = stringResource(Res.string.auto_topology_discovery_interval_title),

@@ -1,7 +1,7 @@
 ---
 title: Connexions
 nav_order: 2
-last_updated: 2026-11-20
+last_updated: 2026-11-27
 description: Connect your phone, desktop or browser to a Meshtastic node over Bluetooth, USB, TCP/IP or WebSocket.
 aliases:
   - bluetooth
@@ -35,6 +35,10 @@ Some nodes come with a connect code, printed on a label or shown on the node's s
 
 A scanned code that isn't a Meshtastic connect code, or one with an address the app can't use, shows "That code isn't a Meshtastic connect code." and connects to nothing. A network address needs a host, and a USB address needs a port name. A PIN in the code that isn't six digits from 100000 to 999999 (so no leading zero) is ignored, and pairing asks for it as usual.
 
+To make a connect code for the node you are connected to, tap **Print label** on the connection card. It prints a connect label on a Niimbot D110 label printer, the same way a [contact prints as a name tag](nodes#printing-a-name-tag), with the node's names and ID beside the code. The button appears on an Android phone with Bluetooth, for a node connected over Bluetooth or the network; a USB connection has no code to share.
+
+> 🔒 **Security:** When the node is connected over Bluetooth and pairs with a fixed PIN from 100000 to 999999, the code carries that PIN, and anyone who scans the label can pair with the node. Turn off **Include the pairing PIN** in the print sheet to print the address alone. The PIN is never printed as text, and the app never sets or changes it. A node connected over the network, or one that pairs with a random PIN or none, gets a code with no PIN.
+
 To change the pairing method, or to turn Bluetooth on for a node that ships with it off, open **Settings → Device configuration → Bluetooth**. See [Settings — Radio & User](settings-radio-user). For more information, see [Bluetooth configuration](https://meshtastic.org/docs/configuration/radio/bluetooth) on meshtastic.org.
 
 Use the transport selector — a segmented button row below the connection card — to switch between the Bluetooth, Network, and USB transports (one is active at a time):
@@ -60,12 +64,12 @@ The explanation lives in that card, not in the scan control: tapping **Scan for 
 
 The **Connect** tab icon in the navigation bar shows the connection state by color:
 
-| Icon | State              | Description                                                                                                             |
-| ---- | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| 🟢   | Connecté           | Active link to the node. The badge shows the transport in use: Bluetooth, Wi-Fi, or USB |
-| 🟠   | Connexion en cours | Handshake in progress                                                                                                   |
-| 🔴   | Déconnecté         | No active connection. The app retries automatically, with a growing delay between attempts              |
-| 🟡   | Appareil en veille | The node is in light sleep. The app is waiting for it to wake and reconnect, not failing                |
+| Icon | State              | Description                                                                                                                           |
+| ---- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 🟢   | Connecté           | Active link to the node. The badge shows the transport in use: Bluetooth, Wi-Fi, or USB               |
+| 🟠   | Connexion en cours | Connecting, loading the node's config and node list, or reconnecting after a drop with a countdown to the next attempt                |
+| 🔴   | Déconnecté         | No active connection, or the app stopped trying after a failure. Tap **Connect** to try again                         |
+| 🟡   | Appareil en veille | A power-saving node dropped its Bluetooth link to sleep. The app is waiting for it to wake and reconnect, not failing |
 
 These are the four states the app models. "Device sleeping" is normal on power-saving configurations and needs no action.
 
@@ -73,7 +77,7 @@ When connecting, a status indicator shows the current connection state — tap *
 
 ![Connecting status](../../assets/screenshots/connections_connecting.png)
 
-Over Bluetooth, the status line names the step in progress: looking for the radio, pairing, connecting to the radio, checking the radio, setting up the connection, then loading its config and node list. A step that finishes in under half a second is skipped rather than flashed. When an attempt fails, a line under it says why, and the status line counts down to the next attempt:
+The status line names the step in progress: connecting to the radio, then loading its config and its node list. A step that lasts under half a second is skipped rather than flashed. After a drop it counts down to the next attempt. When an attempt fails, a line under it says why:
 
 | Message                              | What to do                                                                                                                                                             |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -154,11 +158,11 @@ Network discovery uses mDNS, which only works when both your phone and the node 
 
 **Settings → Wi-Fi Provisioning for mPWRD-OS** is a separate, narrower tool. It sends Wi-Fi credentials over Bluetooth to **mPWRD-OS** devices only, using their own protocol. It does not configure Wi-Fi on an ordinary Meshtastic node. It is available on Android, desktop and web.
 
-1. Open the screen and wait while the app finds the device over Bluetooth.
-2. Tap **Scan for Networks**, then pick a network from **Available Networks**, or turn on **Hidden network** and type the name into **Network Name (SSID)**.
-3. Enter the **Password** and tap **Apply**.
-
-When the device joins the network, the screen shows **Device Connected** with its **IP Address** (**IP unavailable** when it didn't report one), and a **Complete Device Setup** card with the default sign-in and an **Open SSH Client** button. Connectez-vous par SSH pour changer le nom d'utilisateur et le mot de passe par défaut.
+1. Open the screen and wait while the app searches over Bluetooth, then tap your device in the list. Each row shows the device's name and signal strength, and its Bluetooth address where the platform reports one (Android, and desktop on Linux). On macOS, iOS and in the browser the platform hides the address, so choose by name. Tap **Scan again** if the device is not listed. In a browser, **Choose device** opens the browser's own list.
+2. A link that names a device by address shows that address and **Connect** and **Cancel** buttons first. Compare the address with the one on the device, then tap **Connect**. Where the platform does not report addresses, the link can't be used: the screen says so and you choose the device yourself.
+3. Tap **Scan for networks**, then pick a network from **Available networks**, or turn on **Hidden network** and type the name into **Network name (SSID)**.
+4. Enter the **Password** and tap **Apply**.
+   When the device joins the network, the screen shows **Device Connected** with its **IP Address** (**IP unavailable** when it didn't report one), and a **Complete Device Setup** card with the default sign-in and an **Open SSH Client** button. Connectez-vous par SSH pour changer le nom d'utilisateur et le mot de passe par défaut.
 
 If the scan reports **No networks found** or fails outright, move the phone closer to the device and scan again. If **Failed to apply Wi-Fi configuration** comes back, check the password and try again.
 
@@ -180,6 +184,19 @@ Once the region is set, the tab also warns you if the node is receive-only: a **
 These cards appear only for the node you are connected to when it is not in managed mode and its settings are writable.
 
 For more information, see [Settings — Radio & User](settings-radio-user#lora-config).
+
+### Transparent mode
+
+A node in transparent mode is the radio for another program, such as meshtasticd. It passes raw LoRa frames to that program and does nothing else, so messaging, positions, node updates and remote admin do not work from the app.
+
+When you connect to a node that has transparent mode on, the app shows a notice with two choices:
+
+- **Turn off** clears transparent mode and leaves every other LoRa setting as it was. This stops any host that is using the node as its radio. The app reports success once the node confirms the setting is off. If the node still reports it on, or does not answer, the notice says so and offers **Retry**.
+- **Leave on** closes the notice. A **Transparent mode is on** card stays on the **Connections** tab for the rest of the connection; tap it to open the notice again. The notice also returns the next time you connect to the node.
+
+While transparent mode is on, the message composer is replaced by a line saying that sending is off, and a resend or a reaction is refused with the same reason. A reply typed into a message notification is refused too, and a notification says why.
+
+You can also change the setting on **Settings → LoRa**, on the **Advanced** card, for the node you are connected to. Turning it off there is confirmed the same way: the notice reads the setting back and reports the result. Turning it on is confirmed too: the save finishes once the node reports transparent mode on. Firmware that does not support transparent mode ignores the setting, and the save then says so.
 
 ## Live Update
 

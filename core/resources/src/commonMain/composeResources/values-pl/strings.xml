@@ -321,6 +321,8 @@
     <string name="ip_address">Adres IP:</string>
     <string name="ip_port">Port:</string>
     <!-- KEY -->
+    <!-- LABEL -->
+    <string name="label_print_print">Drukuj</string>
     <string name="last_position_update">Ostatnia aktualizacja lokalizacji</string>
     <string name="latest_alpha_firmware">Ostatnia wersja alpha</string>
     <string name="latest_stable_firmware">Ostatnia stabilna wersja</string>
@@ -359,6 +361,10 @@
     <!-- LORA -->
     <string name="lora">LoRa</string>
     <string name="lora_config">LoRa</string>
+    <string name="lora_fem_lna_auto">Automatyczny</string>
+    <string name="lora_field_frequency_offset">Przesunięcie częstotliwości</string>
+    <string name="lora_field_modem_preset">Ustawienie modemu</string>
+    <string name="lora_value_none">Brak</string>
     <string name="low_battery">Słaba bateria</string>
     <string name="low_battery_message">Węzeł %1$s ma niski poziom baterii (%2$d%)</string>
     <string name="low_battery_title">Niski poziom baterii: %1$s</string>
@@ -562,6 +568,8 @@
     <string name="reload">Odśwież</string>
     <!-- REMOTE -->
     <string name="remote_admin">Zdalne zarządzanie</string>
+    <string name="remote_contacts_ignore">Zignoruj</string>
+    <string name="remote_contacts_remove">Usuń</string>
     <string name="remote_shell_modifier_locked">Zablokowany</string>
     <string name="remote_shell_send">Wyślij</string>
     <string name="remote_shell_status_not_connected">Rozłączony</string>
@@ -695,6 +703,7 @@
     <!-- TRAFFIC -->
     <string name="traffic_management_enabled">Moduł Włączony</string>
     <!-- TRANSLATION -->
+    <!-- TRANSPARENT -->
     <!-- TRANSPORT -->
     <string name="transport_ble">BLE</string>
     <string name="transport_lora">LoRa</string>

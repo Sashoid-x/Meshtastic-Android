@@ -17,15 +17,21 @@
 package org.meshtastic.core.automation.engine
 
 import co.touchlab.kermit.Logger
+import okio.ByteString.Companion.toByteString
 import org.koin.core.annotation.Single
 import org.meshtastic.core.automation.model.AutomationAction
 import org.meshtastic.core.automation.util.TemplateResolver
 import org.meshtastic.core.common.BuildConfigProvider
-import org.meshtastic.core.repository.CommandSender
+import org.meshtastic.core.model.DataPacket
+import org.meshtastic.core.model.NodeAddress
 import org.meshtastic.core.repository.MeshNotificationManager
 import org.meshtastic.core.repository.MessagingController
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.usecase.SendMessageUseCase
+import org.meshtastic.proto.DeviceMetrics
+import org.meshtastic.proto.PortNum
+import org.meshtastic.proto.RouteDiscovery
+import org.meshtastic.proto.Telemetry
 import kotlin.time.Clock
 import org.meshtastic.core.model.Position as ModelPosition
 import org.meshtastic.proto.Position as ProtoPosition
@@ -37,12 +43,14 @@ private const val HEX_NODE_ID_LENGTH = 8
 class DefaultActionExecutor(
     private val sendMessageUseCase: SendMessageUseCase,
     private val notificationManager: MeshNotificationManager,
-    private val commandSender: CommandSender? = null,
     private val messagingController: MessagingController? = null,
     private val audioSpeaker: AutomationAudioSpeaker? = null,
     private val nodeRepository: NodeRepository? = null,
     private val buildConfigProvider: BuildConfigProvider? = null,
 ) : ActionExecutor {
+
+    private fun nodeIdFromNum(num: Int): String =
+        "!${num.toUInt().toString(HEX_RADIX).padStart(HEX_NODE_ID_LENGTH, '0')}"
 
     private fun enrichEvent(event: TriggerEvent): TriggerEvent {
         val appVersion = event.appVersion ?: buildConfigProvider?.versionName ?: "2.8.3"
@@ -141,30 +149,57 @@ class DefaultActionExecutor(
                     text = resolvedText,
                     contactKey = contactKey,
                     replyId = null,
+                    isAutomation = true,
                 )
             }
 
             is AutomationAction.RequestPosition -> {
-                val sender =
-                    commandSender ?: throw ActionExecutionException("skipped: radio/commandSender not available")
+                val controller =
+                    messagingController ?: throw ActionExecutionException("skipped: messagingController not available")
                 Logger.i { "Automation executing RequestPosition for node ${action.destNodeId}" }
-                sender.requestPosition(action.destNodeId, ModelPosition(0.0, 0.0, 0))
+                controller.sendMessage(
+                    DataPacket(
+                        to = nodeIdFromNum(action.destNodeId),
+                        bytes = ProtoPosition.Builder().build().encode().toByteString(),
+                        dataType = PortNum.POSITION_APP.value,
+                        wantAck = true,
+                        wantResponse = true,
+                        bitfield = DataPacket.BITFIELD_IS_AUTOMATION,
+                    ),
+                )
             }
 
             is AutomationAction.RequestTelemetry -> {
-                val sender =
-                    commandSender ?: throw ActionExecutionException("skipped: radio/commandSender not available")
+                val controller =
+                    messagingController ?: throw ActionExecutionException("skipped: messagingController not available")
                 Logger.i { "Automation executing RequestTelemetry for node ${action.destNodeId}" }
-                val packetId = sender.generatePacketId()
-                sender.requestTelemetry(packetId, action.destNodeId, 0)
+                val telemetry = Telemetry.Builder().also { it.device_metrics = DeviceMetrics.Builder().build() }.build()
+                controller.sendMessage(
+                    DataPacket(
+                        to = nodeIdFromNum(action.destNodeId),
+                        bytes = telemetry.encode().toByteString(),
+                        dataType = PortNum.TELEMETRY_APP.value,
+                        wantAck = true,
+                        wantResponse = true,
+                        bitfield = DataPacket.BITFIELD_IS_AUTOMATION,
+                    ),
+                )
             }
 
             is AutomationAction.SendTraceroute -> {
-                val sender =
-                    commandSender ?: throw ActionExecutionException("skipped: radio/commandSender not available")
+                val controller =
+                    messagingController ?: throw ActionExecutionException("skipped: messagingController not available")
                 Logger.i { "Automation executing SendTraceroute to node ${action.destNodeId}" }
-                val packetId = sender.generatePacketId()
-                sender.requestTraceroute(packetId, action.destNodeId)
+                controller.sendMessage(
+                    DataPacket(
+                        to = nodeIdFromNum(action.destNodeId),
+                        bytes = RouteDiscovery.Builder().build().encode().toByteString(),
+                        dataType = PortNum.TRACEROUTE_APP.value,
+                        wantAck = true,
+                        wantResponse = true,
+                        bitfield = DataPacket.BITFIELD_IS_AUTOMATION,
+                    ),
+                )
             }
 
             is AutomationAction.RemoteGpio -> {
@@ -236,12 +271,12 @@ class DefaultActionExecutor(
 
                 val resolvedEmoji = TemplateResolver.resolve(action.emoji, resolvedEvent)
                 Logger.i { "Automation executing SendReaction $resolvedEmoji to $targetContactKey (replyId=$replyId)" }
-                controller.sendReaction(resolvedEmoji, replyId, targetContactKey)
+                controller.sendReaction(resolvedEmoji, replyId, targetContactKey, isAutomation = true)
             }
 
             is AutomationAction.BroadcastLocation -> {
-                val sender =
-                    commandSender ?: throw ActionExecutionException("skipped: radio/commandSender not available")
+                val controller =
+                    messagingController ?: throw ActionExecutionException("skipped: messagingController not available")
                 val myPos = nodeRepository?.ourNodeInfo?.value?.position
                 val myLat = myPos?.latitude_i?.let { ModelPosition.degD(it) }
                 val myLon = myPos?.longitude_i?.let { ModelPosition.degD(it) }
@@ -260,7 +295,16 @@ class DefaultActionExecutor(
                             time = Clock.System.now().epochSeconds.toInt()
                         }
                         .build()
-                sender.sendPosition(pos = pos, destNum = action.destNodeId)
+                val dest = action.destNodeId?.let(::nodeIdFromNum) ?: NodeAddress.ID_BROADCAST
+                controller.sendMessage(
+                    DataPacket(
+                        to = dest,
+                        bytes = pos.encode().toByteString(),
+                        dataType = PortNum.POSITION_APP.value,
+                        wantAck = false,
+                        bitfield = DataPacket.BITFIELD_IS_AUTOMATION,
+                    ),
+                )
             }
 
             is AutomationAction.CopyToClipboard -> {

@@ -177,8 +177,9 @@ import org.meshtastic.core.database.entity.TracerouteNodePositionEntity
         // via configureCommon().
         // 70 -> 71 is the manual MIGRATION_70_71 (signal survey tables and log indexes added), applied via
         // configureCommon().
+        AutoMigration(from = 71, to = 72, spec = AutoMigration71to72::class),
     ],
-    version = 71,
+    version = 72,
     exportSchema = true,
 )
 @androidx.room3.ConstructedBy(MeshtasticDatabaseConstructor::class)
@@ -801,7 +802,8 @@ abstract class MeshtasticDatabase : RoomDatabase() {
                     "`rssi` INTEGER NOT NULL, " +
                     "`snr` REAL, " +
                     "`direct` INTEGER NOT NULL, " +
-                    "FOREIGN KEY(`session_id`) REFERENCES `signal_survey_session`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)",
+                    "FOREIGN KEY(`session_id`) REFERENCES `signal_survey_session`(`id`) " +
+                    "ON UPDATE NO ACTION ON DELETE CASCADE)",
             )
             connection.executeSQL(
                 "CREATE INDEX IF NOT EXISTS `index_signal_sample_session_id` ON `signal_sample` (`session_id`)",
@@ -938,8 +940,6 @@ abstract class MeshtasticDatabase : RoomDatabase() {
                 )
                 .setConnectionPoolTimeout(ROOM_POOL_ACQUIRE_TIMEOUT)
                 .setQueryCoroutineContext(ioDispatcher)
-                .setConnectionPoolTimeout(ROOM_POOL_ACQUIRE_TIMEOUT)
-                .setQueryCoroutineContext(ioDispatcher)
     }
 }
 
@@ -961,3 +961,14 @@ object AutoMigration34to35 : AutoMigrationSpec
 /** Device links moved from the bundled `urls.json` to the resolved API; `original_url` is no longer stored. */
 @DeleteColumn(tableName = "device_link", columnName = "original_url")
 object AutoMigration42to43 : AutoMigrationSpec
+
+/**
+ * `my_node` keeps only what the app reads; the update flags, packet counter, message timeout and channel count had
+ * none.
+ */
+@DeleteColumn(tableName = "my_node", columnName = "couldUpdate")
+@DeleteColumn(tableName = "my_node", columnName = "shouldUpdate")
+@DeleteColumn(tableName = "my_node", columnName = "currentPacketId")
+@DeleteColumn(tableName = "my_node", columnName = "messageTimeoutMsec")
+@DeleteColumn(tableName = "my_node", columnName = "maxChannels")
+object AutoMigration71to72 : AutoMigrationSpec

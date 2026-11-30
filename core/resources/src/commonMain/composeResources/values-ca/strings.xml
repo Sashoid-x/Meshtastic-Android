@@ -101,6 +101,7 @@
     <string name="intro_show">Mostrar Introducció</string>
     <string name="ip_address">Adreça IP:</string>
     <!-- KEY -->
+    <!-- LABEL -->
     <!-- LAYER -->
     <!-- LICENSED -->
     <!-- LIVE -->
@@ -205,6 +206,8 @@
     <string name="radio_setup_name_headline">Nom</string>
     <string name="reboot">Reiniciar</string>
     <!-- REMOTE -->
+    <string name="remote_contacts_ignore">Ignorar</string>
+    <string name="remote_contacts_remove">Eliminar</string>
     <string name="remote_shell_modifier_locked">Bloquejat</string>
     <string name="remote_shell_send">Enviar</string>
     <string name="remote_shell_status_not_connected">No connectat</string>
@@ -249,6 +252,7 @@
     <string name="traceroute_log">Traçar ruta</string>
     <!-- TRAFFIC -->
     <!-- TRANSLATION -->
+    <!-- TRANSPARENT -->
     <!-- TRANSPORT -->
     <string name="two_days">48 Hores</string>
     <!-- UNITS -->

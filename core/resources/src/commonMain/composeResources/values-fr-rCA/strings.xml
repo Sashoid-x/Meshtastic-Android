@@ -265,6 +265,7 @@
     <string name="connected_sleeping">Connecté à la radio, mais en mode veille</string>
     <string name="connecting">Connexion en cours</string>
     <!-- CONNECTION -->
+    <string name="connection_failed">Échec de la connexion</string>
     <string name="connection_status">Connexions actuelles :</string>
     <string name="connections">Connexion</string>
     <string name="contact_muted_snackbar">Muet %1$s</string>
@@ -690,6 +691,8 @@
     <string name="key_verification_final_title">Vérification de la clé terminée</string>
     <string name="key_verification_request_title">Requête de vérification de clé</string>
     <string name="key_verification_title">Vérification de la clé</string>
+    <!-- LABEL -->
+    <string name="label_print_print">Imprimer</string>
     <string name="last_heard_filter_label">Filtrer par la dernière écoute : %1$s</string>
     <string name="last_position_update">Dernière mise à jour de position</string>
     <string name="latest_alpha_firmware">Dernière version alpha</string>
@@ -779,6 +782,10 @@
     <!-- LORA -->
     <string name="lora">LoRa</string>
     <string name="lora_config">LoRa</string>
+    <string name="lora_fem_lna_auto">Automatique</string>
+    <string name="lora_field_frequency_offset">Décalage de fréquence</string>
+    <string name="lora_field_modem_preset">Préréglage du modem</string>
+    <string name="lora_value_none">Aucun</string>
     <string name="low_battery">Batterie faible</string>
     <string name="low_battery_message">La batterie du nœud %1$s est faible (%2$d%)</string>
     <string name="low_battery_title">Batterie faible : %1$s</string>
@@ -829,6 +836,7 @@
     <string name="mesh_beacon_region_label">Région</string>
     <string name="mesh_beacon_target_channel_index">Canal</string>
     <string name="mesh_beacon_target_default">Par défaut</string>
+    <string name="mesh_beacon_target_frequency_slot">Emplacement de fréquence</string>
     <string name="mesh_map_location">Emplacement de la carte de maillage</string>
     <string name="mesh_map_location_description">Active le point de localisation bleu de votre téléphone sur la carte de maillage.</string>
     <!-- MESHTASTIC -->
@@ -1100,6 +1108,8 @@
     <string name="remote">Distant</string>
     <string name="remote_admin">Administration à distance</string>
     <string name="remote_admin_unreachable">Impossible d'atteindre le nœud — essayez à nouveau ou approchez-le.</string>
+    <string name="remote_contacts_ignore">Ignorer</string>
+    <string name="remote_contacts_remove">Supprimer</string>
     <string name="remote_hardware">Matériel télécommande</string>
     <string name="remote_hardware_config">Configuration du matériel distant</string>
     <string name="remote_hardware_enabled">Matériel distant activé</string>
@@ -1311,6 +1321,7 @@
     <string name="traffic_management_router_preserve_hops">Conserver les sauts du Routeur</string>
     <string name="traffic_management_unknown_packet_threshold">Seuil de paquets inconnu</string>
     <!-- TRANSLATION -->
+    <!-- TRANSPARENT -->
     <!-- TRANSPORT -->
     <string name="transport_ble">BLE</string>
     <string name="transport_lora">LoRa</string>
@@ -1377,17 +1388,15 @@
     <string name="widget_telemetry_title">Télémetrie (Capteurs)</string>
     <!-- WIFI -->
     <string name="wifi_devices">Approvisionnement Wi-Fi pour mPWRD-OS</string>
-    <string name="wifi_provision_available_networks">Réseaux disponibles</string>
     <string name="wifi_provision_connect_failed">Impossible de se connecter : %1$s</string>
     <string name="wifi_provision_description">Fournissez les identifiants Wi-Fi à votre appareil mPWRD-OS via Bluetooth.</string>
     <string name="wifi_provision_device_found">Appareil détecté</string>
     <string name="wifi_provision_mpwrd_disclaimer">En savoir plus sur le projet mPWRD-OS\nhttps://github.com/mPWRD-OS</string>
+    <string name="wifi_provision_no_devices">Aucun appareil trouvé</string>
     <string name="wifi_provision_no_networks">Aucun réseau trouvé</string>
-    <string name="wifi_provision_scan_networks">Rechercher des réseaux</string>
     <string name="wifi_provision_scanning_ble">Recherche de l'appareil</string>
     <string name="wifi_provision_scanning_wifi">Recherche…</string>
     <string name="wifi_provision_signal_strength">%1$d%</string>
-    <string name="wifi_provision_ssid_label">Nom du réseau (SSID)</string>
     <string name="wifi_provision_ssid_placeholder">Saisir ou sélectionnez un réseau</string>
     <string name="wifi_provision_success_description">Votre appareil mPWRD-OS a rejoint le réseau Wi-Fi.</string>
     <string name="wifi_provision_success_device_connected">Appareil connecté</string>

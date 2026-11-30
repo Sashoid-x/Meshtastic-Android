@@ -37,10 +37,13 @@ class DefaultActionExecutorTest {
                 replyId: Int?,
                 dataType: Int,
                 bytes: ByteString?,
+                isAutomation: Boolean,
             ): SendMessageOutcome {
-                sentMessages += SentMessageRecord(text, contactKey, replyId, dataType, bytes)
+                sentMessages += SentMessageRecord(text, contactKey, replyId, dataType, bytes, isAutomation)
                 return SendMessageOutcome.Queued(12345)
             }
+
+            override suspend fun resend(uuid: Long, contactKey: String): SendMessageOutcome = SendMessageOutcome.Refused
         }
 
     private val fakeNotificationManager = org.meshtastic.core.testing.FakeMeshNotificationManager()
@@ -139,17 +142,24 @@ class DefaultActionExecutorTest {
     }
 
     private val sentReactions = mutableListOf<SentReactionRecord>()
+    private val sentPackets = mutableListOf<org.meshtastic.core.model.DataPacket>()
     private val fakeMessagingController =
         object : org.meshtastic.core.repository.MessagingController {
-            override suspend fun sendMessage(packet: org.meshtastic.core.model.DataPacket) = Unit
+            override suspend fun sendMessage(packet: org.meshtastic.core.model.DataPacket) {
+                sentPackets += packet
+            }
 
-            override suspend fun sendReaction(emoji: String, replyId: Int, contactKey: String) {
-                sentReactions += SentReactionRecord(emoji, replyId, contactKey)
+            override suspend fun sendReaction(emoji: String, replyId: Int, contactKey: String, isAutomation: Boolean) {
+                sentReactions += SentReactionRecord(emoji, replyId, contactKey, isAutomation)
             }
 
             override suspend fun importContact(contact: org.meshtastic.proto.SharedContact) = Unit
 
             override suspend fun sendSharedContact(nodeNum: Int): Boolean = true
+
+            override fun newRemoteShellSessionId(): Int? = null
+
+            override suspend fun sendRemoteShell(destNum: Int, frame: org.meshtastic.proto.RemoteShell) = Unit
         }
 
     @Test
@@ -192,7 +202,8 @@ class DefaultActionExecutorTest {
         executor.execute(AutomationAction.SendReaction(emoji = "👍"), event, dryRun = false)
 
         sentReactions.size shouldBe 1
-        sentReactions.first() shouldBe SentReactionRecord(emoji = "👍", replyId = 42, contactKey = "0^all")
+        sentReactions.first() shouldBe
+            SentReactionRecord(emoji = "👍", replyId = 42, contactKey = "0^all", isAutomation = true)
     }
 
     @Test
@@ -208,7 +219,8 @@ class DefaultActionExecutorTest {
         executor.execute(AutomationAction.SendReaction(emoji = "🔥", destNodeId = 0x1234), event, dryRun = false)
 
         sentReactions.size shouldBe 1
-        sentReactions.first() shouldBe SentReactionRecord(emoji = "🔥", replyId = 99, contactKey = "0!00001234")
+        sentReactions.first() shouldBe
+            SentReactionRecord(emoji = "🔥", replyId = 99, contactKey = "0!00001234", isAutomation = true)
     }
 
     @Test
@@ -224,7 +236,29 @@ class DefaultActionExecutorTest {
         executor.execute(AutomationAction.SendReaction(emoji = "{HOP_REACTION}"), event, dryRun = false)
 
         sentReactions.size shouldBe 1
-        sentReactions.first() shouldBe SentReactionRecord(emoji = "2️⃣", replyId = 100, contactKey = "0^all")
+        sentReactions.first() shouldBe
+            SentReactionRecord(emoji = "2️⃣", replyId = 100, contactKey = "0^all", isAutomation = true)
+    }
+
+    @Test
+    fun `automation queries and position broadcasts set is_automation bitfield`() = runTest {
+        val executor =
+            DefaultActionExecutor(
+                fakeSendMessageUseCase,
+                fakeNotificationManager,
+                messagingController = fakeMessagingController,
+            )
+        val event = TriggerEvent(nodeId = 1, latitude = 37.7749, longitude = -122.4194)
+
+        executor.execute(AutomationAction.RequestPosition(destNodeId = 0x1234), event, dryRun = false)
+        executor.execute(AutomationAction.RequestTelemetry(destNodeId = 0x1234), event, dryRun = false)
+        executor.execute(AutomationAction.SendTraceroute(destNodeId = 0x1234), event, dryRun = false)
+        executor.execute(AutomationAction.BroadcastLocation(destNodeId = null), event, dryRun = false)
+
+        sentPackets.size shouldBe 4
+        sentPackets.forEach { packet ->
+            packet.bitfield shouldBe org.meshtastic.core.model.DataPacket.BITFIELD_IS_AUTOMATION
+        }
     }
 
     private data class SentMessageRecord(
@@ -233,7 +267,13 @@ class DefaultActionExecutorTest {
         val replyId: Int?,
         val dataType: Int,
         val bytes: ByteString?,
+        val isAutomation: Boolean = false,
     )
 
-    private data class SentReactionRecord(val emoji: String, val replyId: Int, val contactKey: String)
+    private data class SentReactionRecord(
+        val emoji: String,
+        val replyId: Int,
+        val contactKey: String,
+        val isAutomation: Boolean = false,
+    )
 }

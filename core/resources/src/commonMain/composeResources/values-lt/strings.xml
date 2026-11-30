@@ -121,6 +121,7 @@
     <string name="intro_show">Rodyti įvadą</string>
     <string name="ip_address">IP adresas:</string>
     <!-- KEY -->
+    <!-- LABEL -->
     <!-- LAYER -->
     <!-- LICENSED -->
     <!-- LIVE -->
@@ -134,6 +135,7 @@
     <!-- LOG -->
     <string name="logs">Log`ai</string>
     <!-- LORA -->
+    <string name="lora_value_none">Nėra</string>
     <!-- MAP -->
     <string name="map_cache_manager">Talpyklos valdymas</string>
     <string name="map_cache_size">Dabartinis talpyklos dydis</string>
@@ -230,6 +232,8 @@
     <string name="reboot">Perkrauti</string>
     <!-- REMOTE -->
     <string name="remote_admin">Nuotolinis administravimas</string>
+    <string name="remote_contacts_ignore">Ignoruoti</string>
+    <string name="remote_contacts_remove">Pašalinti</string>
     <string name="remote_shell_modifier_locked">Užrakintas</string>
     <string name="remote_shell_send">Siųsti</string>
     <string name="remote_shell_status_not_connected">Neprijungtas</string>
@@ -289,6 +293,7 @@
     <string name="traceroute_log">Žinutės kelias</string>
     <!-- TRAFFIC -->
     <!-- TRANSLATION -->
+    <!-- TRANSPARENT -->
     <!-- TRANSPORT -->
     <string name="twenty_four_hours">24 val</string>
     <string name="two_days">48 Valandos</string>

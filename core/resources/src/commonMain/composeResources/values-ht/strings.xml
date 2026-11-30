@@ -118,6 +118,7 @@
     <string name="intro_show">Montre entwodiksyon</string>
     <string name="ip_address">Adrès IP:</string>
     <!-- KEY -->
+    <!-- LABEL -->
     <!-- LAYER -->
     <!-- LICENSED -->
     <!-- LIVE -->
@@ -131,6 +132,7 @@
     <!-- LOG -->
     <string name="logs">Jounal</string>
     <!-- LORA -->
+    <string name="lora_value_none">Pa gen</string>
     <!-- MAP -->
     <string name="map_cache_manager">Manadjè Kach</string>
     <string name="map_cache_size">Gwosè Kach aktyèl</string>
@@ -222,6 +224,8 @@
     <string name="reboot">Rekòmanse</string>
     <!-- REMOTE -->
     <string name="remote_admin">Administrasyon Remote</string>
+    <string name="remote_contacts_ignore">Ignoré</string>
+    <string name="remote_contacts_remove">Retire</string>
     <string name="remote_shell_modifier_locked">Loken</string>
     <string name="remote_shell_send">Voye</string>
     <string name="remote_shell_status_not_connected">Pa konekte</string>
@@ -271,6 +275,7 @@
     <string name="traceroute_direct">Direk</string>
     <!-- TRAFFIC -->
     <!-- TRANSLATION -->
+    <!-- TRANSPARENT -->
     <!-- TRANSPORT -->
     <string name="two_days">48 Èdtan</string>
     <!-- UNITS -->

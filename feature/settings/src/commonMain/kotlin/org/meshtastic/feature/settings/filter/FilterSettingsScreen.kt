@@ -50,6 +50,8 @@ import org.meshtastic.core.resources.delete
 import org.meshtastic.core.resources.filter_add_placeholder
 import org.meshtastic.core.resources.filter_enable
 import org.meshtastic.core.resources.filter_enable_summary
+import org.meshtastic.core.resources.filter_hide_bot_messages
+import org.meshtastic.core.resources.filter_hide_bot_messages_summary
 import org.meshtastic.core.resources.filter_no_words
 import org.meshtastic.core.resources.filter_regex_pattern
 import org.meshtastic.core.resources.filter_settings
@@ -64,6 +66,7 @@ import org.meshtastic.core.ui.icon.MeshtasticIcons
 @Composable
 fun FilterSettingsScreen(viewModel: FilterSettingsViewModel, onBack: () -> Unit) {
     val filterEnabled by viewModel.filterEnabled.collectAsStateWithLifecycle()
+    val hideBotMessages by viewModel.hideBotMessages.collectAsStateWithLifecycle()
     val storedWords by viewModel.filterWords.collectAsStateWithLifecycle()
     val filterWords = remember(storedWords) { storedWords.sorted() }
     var newWord by remember { mutableStateOf("") }
@@ -85,7 +88,22 @@ fun FilterSettingsScreen(viewModel: FilterSettingsViewModel, onBack: () -> Unit)
             modifier = Modifier.padding(paddingValues).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item { FilterEnableCard(filterEnabled) { viewModel.setFilterEnabled(it) } }
+            item {
+                FilterToggleCard(
+                    title = stringResource(Res.string.filter_enable),
+                    summary = stringResource(Res.string.filter_enable_summary),
+                    checked = filterEnabled,
+                    onToggle = viewModel::setFilterEnabled,
+                )
+            }
+            item {
+                FilterToggleCard(
+                    title = stringResource(Res.string.filter_hide_bot_messages),
+                    summary = stringResource(Res.string.filter_hide_bot_messages_summary),
+                    checked = hideBotMessages,
+                    onToggle = viewModel::setHideBotMessages,
+                )
+            }
             item {
                 FilterWordsInputCard(
                     newWord = newWord,
@@ -114,7 +132,7 @@ fun FilterSettingsScreen(viewModel: FilterSettingsViewModel, onBack: () -> Unit)
 }
 
 @Composable
-private fun FilterEnableCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
+private fun FilterToggleCard(title: String, summary: String, checked: Boolean, onToggle: (Boolean) -> Unit) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -122,14 +140,14 @@ private fun FilterEnableCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(Res.string.filter_enable), style = MaterialTheme.typography.titleMediumEmphasized)
+                Text(title, style = MaterialTheme.typography.titleMediumEmphasized)
                 Text(
-                    stringResource(Res.string.filter_enable_summary),
+                    summary,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Switch(checked = enabled, onCheckedChange = onToggle)
+            Switch(checked = checked, onCheckedChange = onToggle)
         }
     }
 }

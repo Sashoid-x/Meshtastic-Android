@@ -32,7 +32,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.meshtastic.core.common.di.ApplicationCoroutineScope
 import org.meshtastic.core.model.DataPacket
-import org.meshtastic.core.repository.CommandSender
+import org.meshtastic.core.repository.MessagingController
 import org.meshtastic.core.repository.RadioConfigRepository
 import org.meshtastic.core.repository.ServiceRepository
 import org.meshtastic.proto.LocalConfig
@@ -51,13 +51,13 @@ class FileTransferManagerTest {
         ApplicationCoroutineScope,
         CoroutineScope by scope
 
-    private fun createMocks(): Triple<CommandSender, ServiceRepository, RadioConfigRepository> {
-        val commandSender = mock<CommandSender>(MockMode.autofill)
+    private fun createMocks(): Triple<MessagingController, ServiceRepository, RadioConfigRepository> {
+        val messagingController = mock<MessagingController>(MockMode.autofill)
         val serviceRepository = mock<ServiceRepository>(MockMode.autofill)
         val radioConfigRepository = mock<RadioConfigRepository>(MockMode.autofill)
         every { serviceRepository.meshPacketFlow } returns MutableSharedFlow<MeshPacket>()
         every { radioConfigRepository.localConfigFlow } returns MutableStateFlow(LocalConfig.Builder().build())
-        return Triple(commandSender, serviceRepository, radioConfigRepository)
+        return Triple(messagingController, serviceRepository, radioConfigRepository)
     }
 
     @Test
@@ -69,7 +69,7 @@ class FileTransferManagerTest {
         val manager =
             FileTransferManager(
                 applicationScope = fakeScope,
-                commandSender = commandSender,
+                messagingController = commandSender,
                 serviceRepository = serviceRepository,
                 radioConfigRepository = radioConfigRepository,
             )
@@ -89,7 +89,7 @@ class FileTransferManagerTest {
         val (commandSender, serviceRepository, radioConfigRepository) = createMocks()
 
         val sentPackets = mutableListOf<DataPacket>()
-        everySuspend { commandSender.sendData(any()) } calls
+        everySuspend { commandSender.sendMessage(any()) } calls
             { (packet: DataPacket) ->
                 sentPackets.add(packet)
                 Unit
@@ -101,7 +101,7 @@ class FileTransferManagerTest {
         val manager =
             FileTransferManager(
                 applicationScope = fakeScope,
-                commandSender = commandSender,
+                messagingController = commandSender,
                 serviceRepository = serviceRepository,
                 radioConfigRepository = radioConfigRepository,
                 onFileSaved = { name, bytes ->
@@ -161,7 +161,7 @@ class FileTransferManagerTest {
         val manager =
             FileTransferManager(
                 applicationScope = fakeScope,
-                commandSender = commandSender,
+                messagingController = commandSender,
                 serviceRepository = serviceRepository,
                 radioConfigRepository = radioConfigRepository,
                 onFileSaved = { _, bytes ->
@@ -206,7 +206,7 @@ class FileTransferManagerTest {
         val (commandSender, serviceRepository, radioConfigRepository) = createMocks()
 
         val sentPackets = mutableListOf<DataPacket>()
-        everySuspend { commandSender.sendData(any()) } calls
+        everySuspend { commandSender.sendMessage(any()) } calls
             { (packet: DataPacket) ->
                 sentPackets.add(packet)
                 Unit
@@ -215,7 +215,7 @@ class FileTransferManagerTest {
         val manager =
             FileTransferManager(
                 applicationScope = fakeScope,
-                commandSender = commandSender,
+                messagingController = commandSender,
                 serviceRepository = serviceRepository,
                 radioConfigRepository = radioConfigRepository,
             )
@@ -265,7 +265,7 @@ class FileTransferManagerTest {
         val manager =
             FileTransferManager(
                 applicationScope = fakeScope,
-                commandSender = commandSender,
+                messagingController = commandSender,
                 serviceRepository = serviceRepository,
                 radioConfigRepository = radioConfigRepository,
                 onFileSaved = { _, _ ->
@@ -306,7 +306,7 @@ class FileTransferManagerTest {
         val (commandSender, serviceRepository, radioConfigRepository) = createMocks()
 
         val sentPackets = mutableListOf<DataPacket>()
-        everySuspend { commandSender.sendData(any()) } calls
+        everySuspend { commandSender.sendMessage(any()) } calls
             { (packet: DataPacket) ->
                 sentPackets.add(packet)
                 Unit
@@ -316,7 +316,7 @@ class FileTransferManagerTest {
         val manager =
             FileTransferManager(
                 applicationScope = fakeScope,
-                commandSender = commandSender,
+                messagingController = commandSender,
                 serviceRepository = serviceRepository,
                 radioConfigRepository = radioConfigRepository,
                 onFileSaved = { _, bytes ->
@@ -374,7 +374,7 @@ class FileTransferManagerTest {
         val (commandSender, serviceRepository, radioConfigRepository) = createMocks()
 
         val sentPackets = mutableListOf<DataPacket>()
-        everySuspend { commandSender.sendData(any()) } calls
+        everySuspend { commandSender.sendMessage(any()) } calls
             { (packet: DataPacket) ->
                 sentPackets.add(packet)
                 Unit
@@ -383,7 +383,7 @@ class FileTransferManagerTest {
         val manager =
             FileTransferManager(
                 applicationScope = fakeScope,
-                commandSender = commandSender,
+                messagingController = commandSender,
                 serviceRepository = serviceRepository,
                 radioConfigRepository = radioConfigRepository,
             )
@@ -429,7 +429,7 @@ class FileTransferManagerTest {
         val manager =
             FileTransferManager(
                 applicationScope = fakeScope,
-                commandSender = commandSender,
+                messagingController = commandSender,
                 serviceRepository = serviceRepository,
                 radioConfigRepository = radioConfigRepository,
                 onFileSaved = { _, _ -> "/storage/emulated/0/Download/Meshtastic/doc.pdf" },

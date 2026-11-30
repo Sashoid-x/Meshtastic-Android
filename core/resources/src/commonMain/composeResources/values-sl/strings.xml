@@ -124,6 +124,7 @@
     <string name="intro_show">Pokaži napoved</string>
     <string name="ip_address">IP naslov:</string>
     <!-- KEY -->
+    <!-- LABEL -->
     <!-- LAYER -->
     <!-- LICENSED -->
     <!-- LIVE -->
@@ -137,6 +138,7 @@
     <!-- LOG -->
     <string name="logs">Dnevniki</string>
     <!-- LORA -->
+    <string name="lora_value_none">Brez</string>
     <!-- MAP -->
     <string name="map_cache_manager">Upravitelj predpomnilnika</string>
     <string name="map_cache_size">Trenutna velikost predpomnilnika</string>
@@ -232,6 +234,8 @@
     <string name="reboot">Ponovni zagon</string>
     <!-- REMOTE -->
     <string name="remote_admin">Administracija na daljavo</string>
+    <string name="remote_contacts_ignore">Prezri</string>
+    <string name="remote_contacts_remove">Odstrani</string>
     <string name="remote_shell_modifier_locked">Zaklenjeno</string>
     <string name="remote_shell_send">Pošlji</string>
     <string name="remote_shell_status_not_connected">Ni povezano</string>
@@ -292,6 +296,7 @@
     <string name="traceroute_log">Pot</string>
     <!-- TRAFFIC -->
     <!-- TRANSLATION -->
+    <!-- TRANSPARENT -->
     <!-- TRANSPORT -->
     <string name="twenty_four_hours">24ur</string>
     <string name="two_days">48 Ur</string>

@@ -31,16 +31,15 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.meshtastic.core.database.entity.TopologyEdge
-import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.model.TopologySource
 import org.meshtastic.core.repository.TopologyManager
 import org.meshtastic.core.service.worker.TopologyDiscoveryWorker
-import org.meshtastic.core.testing.FakeCommandSender
 import org.meshtastic.core.testing.FakeNodeRepository
 import org.meshtastic.core.testing.FakeRadioController
 import org.meshtastic.core.testing.FakeUiPrefs
 import org.meshtastic.core.testing.TestDataFactory
 import org.meshtastic.proto.MeshPacket
+import org.meshtastic.sdk.ConnectionState
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
@@ -54,7 +53,6 @@ class TopologyDiscoveryWorkerTest {
     private lateinit var uiPrefs: FakeUiPrefs
     private lateinit var fakeTopologyManager: FakeWorkerTopologyManager
     private lateinit var nodeRepository: FakeNodeRepository
-    private lateinit var commandSender: FakeCommandSender
     private lateinit var radioController: FakeRadioController
 
     private class FakeWorkerTopologyManager : TopologyManager {
@@ -76,7 +74,6 @@ class TopologyDiscoveryWorkerTest {
         uiPrefs = FakeUiPrefs()
         fakeTopologyManager = FakeWorkerTopologyManager()
         nodeRepository = FakeNodeRepository()
-        commandSender = FakeCommandSender()
         radioController = FakeRadioController()
 
         // Defaults
@@ -99,7 +96,6 @@ class TopologyDiscoveryWorkerTest {
                     uiPrefs = uiPrefs,
                     topologyManager = fakeTopologyManager,
                     nodeRepository = nodeRepository,
-                    commandSender = commandSender,
                     radioController = radioController,
                 )
             },
@@ -113,7 +109,7 @@ class TopologyDiscoveryWorkerTest {
         val result = createWorker().doWork()
 
         assertEquals(ListenableWorker.Result.success(), result)
-        assertTrue(commandSender.tracerouteRequests.isEmpty())
+        assertTrue(radioController.tracerouteRequests.isEmpty())
     }
 
     @Test
@@ -123,7 +119,7 @@ class TopologyDiscoveryWorkerTest {
         val result = createWorker().doWork()
 
         assertEquals(ListenableWorker.Result.success(), result)
-        assertTrue(commandSender.tracerouteRequests.isEmpty())
+        assertTrue(radioController.tracerouteRequests.isEmpty())
     }
 
     @Test
@@ -133,7 +129,7 @@ class TopologyDiscoveryWorkerTest {
         val result = createWorker().doWork()
 
         assertEquals(ListenableWorker.Result.retry(), result)
-        assertTrue(commandSender.tracerouteRequests.isEmpty())
+        assertTrue(radioController.tracerouteRequests.isEmpty())
     }
 
     @Test
@@ -156,7 +152,7 @@ class TopologyDiscoveryWorkerTest {
 
         assertEquals(ListenableWorker.Result.success(), result)
         // Top 1 active non-ignored node: 1
-        val sentDests = commandSender.tracerouteRequests.map { it.second }
+        val sentDests = radioController.tracerouteRequests
         assertEquals(listOf(1), sentDests)
     }
 
@@ -174,7 +170,7 @@ class TopologyDiscoveryWorkerTest {
         val result = createWorker().doWork()
 
         assertEquals(ListenableWorker.Result.success(), result)
-        val sentDests = commandSender.tracerouteRequests.map { it.second }
+        val sentDests = radioController.tracerouteRequests
         assertEquals(listOf(2), sentDests)
     }
 
@@ -188,6 +184,6 @@ class TopologyDiscoveryWorkerTest {
         val result = createWorker().doWork()
 
         assertEquals(ListenableWorker.Result.success(), result)
-        assertTrue(commandSender.tracerouteRequests.isEmpty())
+        assertTrue(radioController.tracerouteRequests.isEmpty())
     }
 }

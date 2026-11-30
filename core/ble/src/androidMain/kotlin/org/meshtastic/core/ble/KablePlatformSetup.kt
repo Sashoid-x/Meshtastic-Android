@@ -73,21 +73,15 @@ internal actual fun createPeripheral(address: String, builderAction: PeripheralB
 /** ATT protocol header size (opcode + handle) subtracted from MTU to get the usable payload. */
 private const val ATT_HEADER_SIZE = 3
 
-internal actual fun Peripheral.negotiatedMaxWriteLength(): Int? {
+// Reads the live MTU rather than [atConnect], since Android can renegotiate it after connect.
+internal actual fun Peripheral.negotiatedMaxWriteLength(atConnect: Int?): Int? {
     val mtu = (this as? AndroidPeripheral)?.mtu?.value ?: return null
-    return (mtu - ATT_HEADER_SIZE).takeIf { it > 0 }
+    return (mtu - ATT_HEADER_SIZE).coerceAtMost(MAX_ATTRIBUTE_LENGTH).takeIf { it > 0 }
 }
 
 internal actual fun Peripheral.requestHighConnectionPriority(): Boolean {
     val androidPeripheral = this as? AndroidPeripheral ?: return false
     return runCatching { androidPeripheral.requestConnectionPriority(AndroidPeripheral.Priority.High) }
         .onFailure { Logger.w(it) { "requestConnectionPriority(High) threw" } }
-        .getOrDefault(false)
-}
-
-internal actual fun Peripheral.requestBalancedConnectionPriority(): Boolean {
-    val androidPeripheral = this as? AndroidPeripheral ?: return false
-    return runCatching { androidPeripheral.requestConnectionPriority(AndroidPeripheral.Priority.Balanced) }
-        .onFailure { Logger.w(it) { "requestConnectionPriority(Balanced) threw" } }
         .getOrDefault(false)
 }

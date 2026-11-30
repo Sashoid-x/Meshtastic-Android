@@ -41,7 +41,6 @@ import org.meshtastic.core.domain.usecase.settings.IsOtaCapableUseCase
 import org.meshtastic.core.domain.usecase.settings.SetMeshLogSettingsUseCase
 import org.meshtastic.core.model.AppUpdateCheckState
 import org.meshtastic.core.model.BackupPacketType
-import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.model.ImgbbExpiration
 import org.meshtastic.core.model.MeshpicRetention
 import org.meshtastic.core.model.MessageImportResult
@@ -61,6 +60,7 @@ import org.meshtastic.core.repository.UiPrefs
 import org.meshtastic.core.ui.viewmodel.safeLaunch
 import org.meshtastic.core.ui.viewmodel.stateInWhileSubscribed
 import org.meshtastic.proto.LocalConfig
+import org.meshtastic.sdk.ConnectionState
 
 private const val PEEK_SAMPLE_SIZE_BYTES = 1024L
 private const val UTF8_BOM_SIZE = 3L
@@ -174,20 +174,20 @@ class SettingsViewModel(
     fun setNewWaypointsEnabled(enabled: Boolean) = notificationPrefs.setNewWaypointsEnabled(enabled)
 
     // MeshLog retention period (bounded by MeshLogPrefsImpl constants)
-    private val _meshLogRetentionDays = MutableStateFlow(meshLogPrefs.retentionDays.value)
-    val meshLogRetentionDays: StateFlow<Int> = _meshLogRetentionDays.asStateFlow()
+    val meshLogRetentionDays: StateFlow<Int>
+        field: MutableStateFlow<Int> = MutableStateFlow(meshLogPrefs.retentionDays.value)
 
-    private val _meshLogLoggingEnabled = MutableStateFlow(meshLogPrefs.loggingEnabled.value)
-    val meshLogLoggingEnabled: StateFlow<Boolean> = _meshLogLoggingEnabled.asStateFlow()
+    val meshLogLoggingEnabled: StateFlow<Boolean>
+        field: MutableStateFlow<Boolean> = MutableStateFlow(meshLogPrefs.loggingEnabled.value)
 
     fun setMeshLogRetentionDays(days: Int) {
         setMeshLogSettingsUseCase.setRetentionDays(days)
-        _meshLogRetentionDays.value = days.coerceIn(MeshLogPrefs.MIN_RETENTION_DAYS, MeshLogPrefs.MAX_RETENTION_DAYS)
+        meshLogRetentionDays.value = days.coerceIn(MeshLogPrefs.MIN_RETENTION_DAYS, MeshLogPrefs.MAX_RETENTION_DAYS)
     }
 
     fun setMeshLogLoggingEnabled(enabled: Boolean) {
         setMeshLogSettingsUseCase.setLoggingEnabled(enabled)
-        _meshLogLoggingEnabled.value = enabled
+        meshLogLoggingEnabled.value = enabled
     }
 
     fun setProvideLocation(value: Boolean) {
