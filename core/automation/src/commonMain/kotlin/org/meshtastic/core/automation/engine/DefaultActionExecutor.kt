@@ -17,8 +17,10 @@
 package org.meshtastic.core.automation.engine
 
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.SingleIn
 import okio.ByteString.Companion.toByteString
-import org.koin.core.annotation.Single
 import org.meshtastic.core.automation.model.AutomationAction
 import org.meshtastic.core.automation.util.TemplateResolver
 import org.meshtastic.core.common.BuildConfigProvider
@@ -39,7 +41,8 @@ import org.meshtastic.proto.Position as ProtoPosition
 private const val HEX_RADIX = 16
 private const val HEX_NODE_ID_LENGTH = 8
 
-@Single(binds = [ActionExecutor::class])
+@SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
 class DefaultActionExecutor(
     private val sendMessageUseCase: SendMessageUseCase,
     private val notificationManager: MeshNotificationManager,

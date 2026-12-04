@@ -33,7 +33,9 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.speech.tts.TextToSpeech
 import co.touchlab.kermit.Logger
-import org.koin.core.annotation.Single
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.SingleIn
 import org.meshtastic.core.automation.engine.AutomationAudioSpeaker
 import java.util.Locale
 
@@ -50,7 +52,8 @@ private const val TONE_RELEASE_BUFFER_MS = 200
 private const val MAX_PENDING_TTS_QUEUE_SIZE = 10
 
 @Suppress("TooGenericExceptionCaught")
-@Single(binds = [AutomationAudioSpeaker::class])
+@SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
 class AndroidAutomationAudioSpeaker(private val context: Context) : AutomationAudioSpeaker {
 
     private var activeRingtone: Ringtone? = null

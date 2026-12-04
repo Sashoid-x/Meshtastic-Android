@@ -62,10 +62,10 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.viewmodel.koinViewModel
 import org.meshtastic.core.model.Channel
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.add
@@ -119,7 +119,7 @@ import org.meshtastic.proto.ChannelSet
 fun ScannedQrCodeDialog(
     incoming: ChannelSet,
     onDismiss: () -> Unit,
-    viewModel: ScannedQrCodeViewModel = koinViewModel(),
+    viewModel: ScannedQrCodeViewModel = metroViewModel(),
 ) {
     val channels by viewModel.channels.collectAsStateWithLifecycle()
 
@@ -231,7 +231,6 @@ fun ScannedQrCodeDialog(
             Text(
                 text = stringResource(Res.string.channel_import_title),
                 modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineSmall,
             )
         },
         text = {

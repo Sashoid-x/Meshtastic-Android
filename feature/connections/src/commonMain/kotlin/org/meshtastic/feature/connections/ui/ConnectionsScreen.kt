@@ -17,6 +17,7 @@
 package org.meshtastic.feature.connections.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -42,7 +43,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -64,10 +64,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.ResourceEnvironment
 import org.jetbrains.compose.resources.rememberResourceEnvironment
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.viewmodel.koinViewModel
 import org.meshtastic.core.model.DeviceType
 import org.meshtastic.core.model.FirmwareUpdateDestination
 import org.meshtastic.core.model.FirmwareUpdateNotice
@@ -260,13 +260,12 @@ internal fun ConfigurationWarningCards(
 }
 
 /** Composable screen for managing device connections (BLE, TCP, USB). It displays connection status. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Suppress("CyclomaticComplexMethod", "LongMethod", "MagicNumber", "ModifierMissing", "ComposableParamOrder")
 @Composable
 fun ConnectionsScreen(
-    connectionsViewModel: ConnectionsViewModel = koinViewModel(),
-    scanModel: ScannerViewModel = koinViewModel(),
-    transparentModeViewModel: TransparentModeViewModel = koinViewModel(),
+    connectionsViewModel: ConnectionsViewModel = metroViewModel(),
+    scanModel: ScannerViewModel = metroViewModel(),
+    transparentModeViewModel: TransparentModeViewModel = metroViewModel(),
     onClickNodeChip: (Int) -> Unit,
     onNavigateToNodeDetails: (Int) -> Unit,
     onConfigNavigate: (Route) -> Unit,
@@ -489,6 +488,7 @@ fun ConnectionsScreen(
             address = selectedDevice,
             connectedAddress = connectionAddress,
             bluetooth = localConfig.bluetooth,
+            network = localConfig.network,
             nodeIsThisSession = activeNodeInfoReady,
             configIsThisSession = connectionState is ConnectionState.Connected,
         )
@@ -510,7 +510,12 @@ fun ConnectionsScreen(
         },
         floatingActionButton = {
             onConnectCode?.let {
-                MeshtasticImportFAB(onImport = it, importKind = ImportKind.ConnectCode, testTag = "connect_code_fab")
+                MeshtasticImportFAB(
+                    onImport = it,
+                    importKind = ImportKind.ConnectCode,
+                    testTag = "connect_code_fab",
+                    showOnTv = true,
+                )
             }
         },
     ) { paddingValues ->
@@ -559,11 +564,16 @@ fun ConnectionsScreen(
             // A single Card shell hosts all three states; AnimatedContent animates the size between them and
             // `heightIn(min = CardMinHeight)` keeps a stable floor. No animateContentSize here: under the two-pane
             // scaffold's lookahead it stuck the card at an earlier, narrower width.
+            val motionScheme = MaterialTheme.motionScheme
             Card(modifier = Modifier.fillMaxWidth()) {
                 AnimatedContent(
                     targetState = uiState,
                     label = "connection_state",
-                    transitionSpec = { fadeIn() togetherWith fadeOut() },
+                    transitionSpec = {
+                        fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
+                            fadeOut(motionScheme.fastEffectsSpec()) using
+                            SizeTransform { _, _ -> motionScheme.defaultSpatialSpec() }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 ) { state ->
                     Box(

@@ -60,6 +60,7 @@ class NodeDetailNameUseCaseTest {
             nodeRequestActions = nodeRequestActions,
             localeUnitsProvider = FakeLocaleUnitsProvider(),
             uiPrefs = FakeUiPrefs(),
+            eventFirmwareRepository = FixedEventFirmwareRepository(),
         )
 
     private suspend fun nodeNameFor(longName: String, displayName: String): UiText {

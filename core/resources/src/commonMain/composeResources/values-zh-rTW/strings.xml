@@ -307,7 +307,6 @@ You can find detailed instructions and documentation on the official Meshtastic 
     <string name="debug_filter_add">增加篩選條件</string>
     <string name="debug_filter_add_custom">新增自訂篩選條件</string>
     <string name="debug_filter_clear">清除所有篩選</string>
-    <string name="debug_filter_included">包含篩選器</string>
     <string name="debug_filter_preset_title">預設篩選條件</string>
     <string name="debug_filters">篩選</string>
     <string name="debug_logcat_refresh">重新整理</string>
@@ -372,7 +371,6 @@ You can find detailed instructions and documentation on the official Meshtastic 
     <string name="discovery_stat_direct">直線</string>
     <string name="discovery_stat_mesh">網狀網路 (Mesh)</string>
     <string name="discovery_stat_messages">訊息</string>
-    <string name="discovery_stat_selected">已選取</string>
     <string name="disk_free_indexed">硬碟可用空間：%1$d</string>
     <string name="display">顯示</string>
     <string name="display_config">裝置列表</string>
@@ -428,6 +426,8 @@ You can find detailed instructions and documentation on the official Meshtastic 
     <string name="download">下載</string>
     <string name="duplicated_public_key_title">偵測到重複的公鑰</string>
     <!-- DURATION -->
+    <string name="duration_value_label_milliseconds">毫秒</string>
+    <string name="duration_value_label_seconds">秒</string>
     <string name="dynamic">動態</string>
     <string name="easily_set_up_private_mesh_networks">輕鬆設定私有網狀網絡，以實現偏遠地區安全可靠的通訊。</string>
     <string name="edit">編輯</string>
@@ -1097,6 +1097,7 @@ You can find detailed instructions and documentation on the official Meshtastic 
     <string name="request_local_stats">本機統計資料</string>
     <string name="request_metadata">中繼資料</string>
     <string name="request_pax_metrics">人流計量資料</string>
+    <string name="request_position">請求位置</string>
     <string name="request_power_metrics">電源計量資料</string>
     <string name="request_telemetry">請求遙測資料</string>
     <string name="requesting_from">正在向  %1$s 請求 %2$s</string>
@@ -1170,7 +1171,6 @@ You can find detailed instructions and documentation on the official Meshtastic 
     <string name="select">選擇</string>
     <string name="select_all">選擇全部</string>
     <string name="selected">已選取</string>
-    <string name="selected_map_type">已選擇的地圖類型</string>
     <string name="send">傳送</string>
     <!-- SERIAL -->
     <string name="serial">序列埠</string>

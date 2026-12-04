@@ -158,7 +158,6 @@
     <string name="debug_export_success">%1$d bitácoras exportadas</string>
     <string name="debug_filter_add">Añadir filtro</string>
     <string name="debug_filter_clear">Borrar todos los filtros</string>
-    <string name="debug_filter_included">Filtro incluido</string>
     <string name="debug_filters">Filtros</string>
     <string name="debug_logs_export">Exportar registros</string>
     <string name="debug_panel">Panel de depuración</string>
@@ -203,7 +202,6 @@
     <string name="discovery_stat_date">Fecha</string>
     <string name="discovery_stat_direct">Directo</string>
     <string name="discovery_stat_messages">Mensajes</string>
-    <string name="discovery_stat_selected">Seleccionados</string>
     <string name="disk_free_indexed">Disco libre %1$d</string>
     <string name="display">Pantalla</string>
     <!-- DISTANCE -->
@@ -221,6 +219,8 @@
     <string name="done">Hecho</string>
     <string name="download">Descarga</string>
     <!-- DURATION -->
+    <string name="duration_value_label_milliseconds">Milisegundos</string>
+    <string name="duration_value_label_seconds">Segundos</string>
     <string name="dynamic">Dinámico</string>
     <string name="edit">Editar</string>
     <string name="eight_hours">8 Horas</string>
@@ -610,6 +610,7 @@ Estos datos de ubicación pueden ser utilizados para fines como aparecer en un m
     <string name="request_host_metrics">Métricas del anfitrión</string>
     <string name="request_local_stats">Estadísticas Locales</string>
     <string name="request_metadata">Metadatos</string>
+    <string name="request_position">Solicitar ubicación</string>
     <string name="request_power_metrics">Métricas de Energía</string>
     <string name="request_telemetry">Solicitar Telemetría</string>
     <string name="resend">Reenviar</string>
@@ -663,7 +664,6 @@ Estos datos de ubicación pueden ser utilizados para fines como aparecer en un m
     <string name="security_icon_warning_precise_mqtt">Advertencia: insegura, ubicación precisa &amp; MQTT Uplink</string>
     <string name="select_all">Seleccionar todo</string>
     <string name="selected">Seleccionados</string>
-    <string name="selected_map_type">Tipo de mapa seleccionado</string>
     <string name="send">Enviar</string>
     <!-- SERIAL -->
     <string name="serial">Conexión Serial</string>

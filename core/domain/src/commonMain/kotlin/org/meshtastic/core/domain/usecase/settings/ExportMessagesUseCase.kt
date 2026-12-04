@@ -16,8 +16,10 @@
  */
 package org.meshtastic.core.domain.usecase.settings
 
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import okio.BufferedSink
-import org.koin.core.annotation.Single
 import org.meshtastic.core.model.BackupPacketType
 import org.meshtastic.core.repository.PacketRepository
 
@@ -25,7 +27,8 @@ import org.meshtastic.core.repository.PacketRepository
  * Use case to export message history, reactions, and conversation settings into a schema-independent JSON document
  * stream.
  */
-@Single
+@SingleIn(AppScope::class)
+@Inject
 open class ExportMessagesUseCase(private val packetRepository: PacketRepository) {
     open suspend operator fun invoke(
         sink: BufferedSink,

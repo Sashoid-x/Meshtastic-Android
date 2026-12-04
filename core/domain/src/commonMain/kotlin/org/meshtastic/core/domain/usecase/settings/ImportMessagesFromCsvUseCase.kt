@@ -16,8 +16,10 @@
  */
 package org.meshtastic.core.domain.usecase.settings
 
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import okio.BufferedSource
-import org.koin.core.annotation.Single
 import org.meshtastic.core.model.BackupPacketType
 import org.meshtastic.core.model.MessageImportResult
 import org.meshtastic.core.repository.PacketRepository
@@ -26,7 +28,8 @@ import org.meshtastic.core.repository.PacketRepository
  * Use case to import messages and reactions from an upstream CSV traffic log, deduplicating existing messages and
  * rebuilding the FTS search index.
  */
-@Single
+@SingleIn(AppScope::class)
+@Inject
 open class ImportMessagesFromCsvUseCase(private val packetRepository: PacketRepository) {
     open suspend operator fun invoke(
         source: BufferedSource,

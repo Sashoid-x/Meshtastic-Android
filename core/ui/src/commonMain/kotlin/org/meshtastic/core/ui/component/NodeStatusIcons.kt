@@ -54,7 +54,6 @@ import org.meshtastic.core.ui.util.LocalMeshActivity
 import org.meshtastic.core.ui.util.label
 import org.meshtastic.sdk.ConnectionState
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NodeStatusIcons(
     isThisNode: Boolean,

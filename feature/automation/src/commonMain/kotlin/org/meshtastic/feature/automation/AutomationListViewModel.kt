@@ -18,11 +18,14 @@ package org.meshtastic.feature.automation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import org.koin.core.annotation.KoinViewModel
 import org.meshtastic.core.automation.model.AutomationRule
 import org.meshtastic.core.automation.repository.AutomationRepository
 import org.meshtastic.feature.automation.model.AutomationTemplate
@@ -31,7 +34,9 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalUuidApi::class)
-@KoinViewModel
+@ViewModelKey(AutomationListViewModel::class)
+@ContributesIntoMap(AppScope::class)
+@Inject
 class AutomationListViewModel(private val repository: AutomationRepository) : ViewModel() {
 
     val rules: StateFlow<List<AutomationRule>> =

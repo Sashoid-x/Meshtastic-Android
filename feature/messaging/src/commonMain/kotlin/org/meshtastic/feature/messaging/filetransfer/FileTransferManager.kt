@@ -17,6 +17,9 @@
 package org.meshtastic.feature.messaging.filetransfer
 
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -29,7 +32,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okio.ByteString.Companion.toByteString
-import org.koin.core.annotation.Single
 import org.meshtastic.core.common.di.ApplicationCoroutineScope
 import org.meshtastic.core.common.util.nowMillis
 import org.meshtastic.core.model.DataPacket
@@ -75,16 +77,28 @@ import kotlin.random.Random
  *   decompresses, and saves to Downloads/Meshtastic.
  */
 @Suppress("TooManyFunctions", "MagicNumber", "LargeClass")
-@Single
+@SingleIn(AppScope::class)
 class FileTransferManager(
     applicationScope: ApplicationCoroutineScope,
     private val messagingController: MessagingController,
     serviceRepository: ServiceRepository,
     radioConfigRepository: RadioConfigRepository,
-    private val onFileSaved: suspend (fileName: String, data: ByteArray) -> String? = { name, bytes ->
-        saveFileToDownloads(name, bytes)
-    },
+    private val onFileSaved: suspend (fileName: String, data: ByteArray) -> String?,
 ) {
+    @Inject
+    constructor(
+        applicationScope: ApplicationCoroutineScope,
+        messagingController: MessagingController,
+        serviceRepository: ServiceRepository,
+        radioConfigRepository: RadioConfigRepository,
+    ) : this(
+        applicationScope = applicationScope,
+        messagingController = messagingController,
+        serviceRepository = serviceRepository,
+        radioConfigRepository = radioConfigRepository,
+        onFileSaved = { name, bytes -> saveFileToDownloads(name, bytes) },
+    )
+
     private val scope: CoroutineScope = applicationScope
     private val mutex = Mutex()
     private val logger = Logger.withTag("MFT")

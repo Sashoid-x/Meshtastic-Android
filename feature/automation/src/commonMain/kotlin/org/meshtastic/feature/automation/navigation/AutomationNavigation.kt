@@ -20,8 +20,8 @@ import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
-import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.parameter.parametersOf
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.meshtastic.core.navigation.AutomationRoute
 import org.meshtastic.feature.automation.AutomationBuilderViewModel
 import org.meshtastic.feature.automation.AutomationListViewModel
@@ -33,7 +33,7 @@ import org.meshtastic.feature.automation.ui.AutomationLogsScreen
 /** Registers the automation feature screen entries into the Navigation 3 entry provider. */
 fun EntryProviderScope<NavKey>.automationGraph(backStack: NavBackStack<NavKey>) {
     entry<AutomationRoute.AutomationList> {
-        val viewModel = koinViewModel<AutomationListViewModel>()
+        val viewModel = metroViewModel<AutomationListViewModel>()
         AutomationListScreen(
             viewModel = viewModel,
             onNavigateUp = dropUnlessResumed { backStack.removeLastOrNull() },
@@ -46,8 +46,10 @@ fun EntryProviderScope<NavKey>.automationGraph(backStack: NavBackStack<NavKey>) 
     }
     entry<AutomationRoute.AutomationBuilder> { route ->
         val viewModel =
-            koinViewModel<AutomationBuilderViewModel>(key = "builder_${route.ruleId}_${route.templateId}") {
-                parametersOf(route)
+            assistedMetroViewModel<AutomationBuilderViewModel, AutomationBuilderViewModel.Factory>(
+                key = "builder_${route.ruleId}_${route.templateId}",
+            ) {
+                create(route)
             }
         AutomationBuilderScreen(
             viewModel = viewModel,
@@ -55,7 +57,10 @@ fun EntryProviderScope<NavKey>.automationGraph(backStack: NavBackStack<NavKey>) 
         )
     }
     entry<AutomationRoute.AutomationLogs> { route ->
-        val viewModel = koinViewModel<AutomationLogsViewModel> { parametersOf(route.ruleId) }
+        val viewModel =
+            assistedMetroViewModel<AutomationLogsViewModel, AutomationLogsViewModel.Factory> {
+                create(route.ruleId)
+            }
         AutomationLogsScreen(
             viewModel = viewModel,
             onNavigateUp = dropUnlessResumed { backStack.removeLastOrNull() },

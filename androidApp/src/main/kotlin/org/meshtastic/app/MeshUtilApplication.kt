@@ -34,6 +34,7 @@ import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
+import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -47,25 +48,16 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import org.koin.android.ext.android.get
-import org.koin.android.ext.koin.androidContext
-import org.koin.androidx.workmanager.factory.KoinWorkerFactory
-import org.koin.androidx.workmanager.koin.workManagerFactory
-import org.koin.plugin.module.dsl.startKoin
-import org.meshtastic.app.di.AndroidKoinApp
+import org.meshtastic.app.di.AndroidAppGraph
+import org.meshtastic.app.di.AndroidAppMainAccessors
 import org.meshtastic.core.common.ContextServices
+import org.meshtastic.core.common.di.AppGraphHolder
 import org.meshtastic.core.common.log.RoomPoolTimeoutLog
-import org.meshtastic.core.database.DatabaseManager
-import org.meshtastic.core.repository.AppUpdateService
-import org.meshtastic.core.repository.MeshPrefs
-import org.meshtastic.core.repository.PlatformAnalytics
-import org.meshtastic.core.repository.ServiceRepository
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.discovery_interrupted_scan_restored
 import org.meshtastic.core.resources.getStringSuspend
 import org.meshtastic.core.service.worker.MeshLogCleanupWorker
 import org.meshtastic.core.service.worker.TopologyDiscoveryWorker
-import org.meshtastic.feature.discovery.DiscoveryScanEngine
 import org.meshtastic.feature.widget.LocalStatsWidgetReceiver
 import org.meshtastic.feature.widget.TelemetryWidgetReceiver
 import kotlin.reflect.KClass
@@ -84,7 +76,7 @@ private const val MEMORY_LIMITER_SCAN_DEPTH = 5
 /**
  * The main application class for Meshtastic.
  *
- * This class initializes core application components using Koin for dependency injection.
+ * This class creates the Metro dependency graph and initializes core application components.
  */
 open class MeshUtilApplication :
     Application(),
@@ -97,19 +89,26 @@ open class MeshUtilApplication :
         Logger.e(throwable) { "Background application init failed in $context" }
     }
 
-    @Suppress("InjectDispatcher") // built with the Application, before Koin can inject anything
+    @Suppress("InjectDispatcher") // built with the Application, before the dependency graph exists
     protected val applicationScope =
         CoroutineScope(SupervisorJob() + Dispatchers.Default + applicationScopeExceptionHandler)
 
     /**
-     * False when this device can't load the bundled SQLite that every database open goes through. Koin is then never
-     * started, and MainActivity shows only [UnsupportedDeviceScreen].
+     * False when this device can't load the bundled SQLite that every database open goes through. The graph is then
+     * never created, and MainActivity shows only [UnsupportedDeviceScreen].
      */
     var isSupportedDevice: Boolean = true
         private set
 
+    /** Null until [onCreate] builds it, and always null on an unsupported device. */
+    var graph: AndroidAppGraph? = null
+        private set
+
+    private val accessors: AndroidAppMainAccessors
+        get() = checkNotNull(graph) { "The app graph is not created" }
+
     /** Supplies Coil's process-wide loader without retaining an Activity in its singleton factory. */
-    override fun newImageLoader(context: Context): ImageLoader = get<ImageLoader>()
+    override fun newImageLoader(context: Context): ImageLoader = accessors.imageLoader
 
     override fun onCreate() {
         super.onCreate()
@@ -124,13 +123,17 @@ open class MeshUtilApplication :
             return
         }
 
-        startKoin<AndroidKoinApp> {
-            androidContext(this@MeshUtilApplication)
-            workManagerFactory()
-        }
+        val appGraph = createAppGraph()
+        graph = appGraph
+        AppGraphHolder.graph = appGraph
+        // A test may have installed its own WorkManager before the Application runs.
+        if (!WorkManager.isInitialized()) WorkManager.initialize(this, workManagerConfiguration)
 
         startBackgroundInit()
     }
+
+    /** Open so a test can build the graph with replaced bindings. */
+    protected open fun createAppGraph(): AndroidAppGraph = createGraphFactory<AndroidAppGraph.Factory>().create(this)
 
     /** Open so a test can stand in for the device's linker; the host JVM has no `libsqliteJni.so` to load by name. */
     protected open fun loadBundledSqlite() = System.loadLibrary(BUNDLED_SQLITE_LIBRARY)
@@ -181,7 +184,7 @@ open class MeshUtilApplication :
                 // The Telemetry preview is mock data only, so it is pushed once.
                 pushPreview(TelemetryWidgetReceiver::class)
 
-                val widgetStateProvider: org.meshtastic.feature.widget.LocalStatsWidgetStateProvider = get()
+                val widgetStateProvider = accessors.localStatsWidgetStateProvider
                 try {
                     // Wait for real data for up to 30 seconds before pushing an updated preview
                     withTimeout(30.seconds) {
@@ -198,18 +201,15 @@ open class MeshUtilApplication :
 
         // Initialize DatabaseManager asynchronously with current device address so DAO consumers have an active DB
         applicationScope.launch {
-            val dbManager: DatabaseManager = get()
-            val meshPrefs: MeshPrefs = get()
-            dbManager.init(meshPrefs.deviceAddress.value)
+            accessors.databaseManager.init(accessors.meshPrefs.deviceAddress.value)
         }
 
         // Restore a radio left detuned by a discovery scan that was interrupted (crash, BLE loss, process death)
         // before it could restore the home LoRa config itself. Never returns; watches reconnects for the app's life.
         // The engine stays UI-free — we localize the "restored" notice here and push it through the app-wide alert.
         applicationScope.launch {
-            val scanEngine: DiscoveryScanEngine = get()
-            val serviceRepository: ServiceRepository = get()
-            scanEngine.restoreInterruptedSessionsOnReconnect { homePreset ->
+            val serviceRepository = accessors.serviceRepository
+            accessors.discoveryScanEngine.restoreInterruptedSessionsOnReconnect { homePreset ->
                 serviceRepository.setErrorMessage(
                     getStringSuspend(Res.string.discovery_interrupted_scan_restored, homePreset),
                     Severity.Warn,
@@ -221,7 +221,7 @@ open class MeshUtilApplication :
         applicationScope.launch {
             delay(5.seconds)
             try {
-                val appUpdateService: AppUpdateService = get()
+                val appUpdateService = accessors.appUpdateService
                 appUpdateService.checkForUpdates(isManual = false)
                 while (isActive) {
                     delay(12.hours)
@@ -249,10 +249,10 @@ open class MeshUtilApplication :
         cancelBackgroundInit()
         if (!isSupportedDevice) return super.onTerminate()
         try {
-            runBlocking { get<DatabaseManager>().close() }
+            runBlocking { accessors.databaseManager.close() }
         } finally {
             super.onTerminate()
-            org.koin.core.context.stopKoin()
+            AppGraphHolder.graph = null
         }
     }
 
@@ -278,7 +278,7 @@ open class MeshUtilApplication :
 
         // Force PlatformAnalytics construction so its Kermit log writers (Crashlytics/Datadog) are
         // registered before we log, even though nothing else has injected it yet this early in startup.
-        get<PlatformAnalytics>()
+        requireNotNull(accessors.platformAnalytics)
 
         // Unlike the recoverable, environment-driven states ExpectedCondition.kt guards against (BLE off,
         // a denied permission), a memory-ceiling kill means this process's own footprint was too large —
@@ -305,7 +305,7 @@ open class MeshUtilApplication :
     }
 
     private fun scheduleTopologyDiscovery() {
-        val uiPrefs: org.meshtastic.core.repository.UiPrefs = get()
+        val uiPrefs = accessors.uiPrefs
         applicationScope.launch {
             kotlinx.coroutines.flow
                 .combine(
@@ -325,11 +325,11 @@ open class MeshUtilApplication :
     }
 
     /**
-     * Dead unless WorkManager falls back to on-demand init: [workManagerFactory] initializes it eagerly during
-     * [startKoin]. Constructed rather than resolved because nothing declares a [WorkerFactory] in the graph.
+     * Installs the graph's [org.meshtastic.core.service.worker.MetroWorkerFactory]; WorkManager's default initializer
+     * is removed in the manifest, so [onCreate] initializes it explicitly once the graph exists.
      */
     override val workManagerConfiguration: Configuration
-        get() = Configuration.Builder().setWorkerFactory(KoinWorkerFactory()).build()
+        get() = Configuration.Builder().setWorkerFactory(checkNotNull(graph).workerFactory).build()
 }
 
 /** Logs hidden-API reflection, such as the GATT cache refresh, and implicit URI permission grants. */

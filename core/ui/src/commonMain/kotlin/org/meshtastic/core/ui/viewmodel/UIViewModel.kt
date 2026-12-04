@@ -20,6 +20,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavKey
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
@@ -38,8 +42,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
 import org.jetbrains.compose.resources.StringResource
-import org.koin.core.annotation.KoinViewModel
 import org.meshtastic.core.common.util.CommonUri
+import org.meshtastic.core.common.util.LocaleUnitsProvider
+import org.meshtastic.core.common.util.MeasurementSystem
 import org.meshtastic.core.model.AppUpdateCheckState
 import org.meshtastic.core.model.EventFirmwareEdition
 import org.meshtastic.core.model.MeshActivity
@@ -47,6 +52,7 @@ import org.meshtastic.core.model.MyNodeInfo
 import org.meshtastic.core.model.TracerouteMapAvailability
 import org.meshtastic.core.model.asDeviceVersion
 import org.meshtastic.core.model.evaluateTracerouteMapAvailability
+import org.meshtastic.core.model.noiseFloorOrNull
 import org.meshtastic.core.model.service.TracerouteResponse
 import org.meshtastic.core.model.util.MESHTASTIC_HOST
 import org.meshtastic.core.model.util.dispatchMeshtasticUri
@@ -63,6 +69,7 @@ import org.meshtastic.core.repository.MeshNotificationManager
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.NodeRestartTracker
 import org.meshtastic.core.repository.PacketRepository
+import org.meshtastic.core.repository.RadioConfigRepository
 import org.meshtastic.core.repository.RadioController
 import org.meshtastic.core.repository.RadioInterfaceService
 import org.meshtastic.core.repository.ServiceRepository
@@ -81,6 +88,7 @@ import org.meshtastic.core.ui.util.ComposableContent
 import org.meshtastic.core.ui.util.SnackbarManager
 import org.meshtastic.proto.ChannelSet
 import org.meshtastic.proto.ClientNotification
+import org.meshtastic.proto.Config.LoRaConfig.ModemPreset
 import org.meshtastic.proto.SharedContact
 import org.meshtastic.sdk.ConnectionState
 
@@ -90,7 +98,8 @@ import org.meshtastic.sdk.ConnectionState
  * Contains all platform-independent state and actions (themes, alerts, connection state, firmware checks, traceroute,
  * shared contacts, channel sets, unread counts, etc.).
  */
-@KoinViewModel
+@ViewModelKey
+@ContributesIntoMap(AppScope::class, binding<ViewModel>())
 @OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("LongParameterList", "TooManyFunctions")
 class UIViewModel(
@@ -101,7 +110,7 @@ class UIViewModel(
     radioInterfaceService: RadioInterfaceService,
     meshLogRepository: MeshLogRepository,
     firmwareReleaseRepository: FirmwareReleaseRepository,
-    private val eventFirmwareRepository: EventFirmwareRepository,
+    eventFirmwareRepository: EventFirmwareRepository,
     private val firmwareUpdateStatusRepository: FirmwareUpdateStatusRepository,
     private val uiPrefs: UiPrefs,
     private val serviceNotifications: MeshNotificationManager,
@@ -109,6 +118,8 @@ class UIViewModel(
     val alertManager: AlertManager,
     val snackbarManager: SnackbarManager,
     nodeRestartTracker: NodeRestartTracker,
+    radioConfigRepository: RadioConfigRepository,
+    localeUnitsProvider: LocaleUnitsProvider,
     private val appUpdateService: AppUpdateService? = null,
 ) : ViewModel() {
 
@@ -166,6 +177,21 @@ class UIViewModel(
     val messageBubbleCornerRadius: StateFlow<Int> = uiPrefs.messageBubbleCornerRadius
     val messageFontSizeScale: StateFlow<Float> = uiPrefs.messageFontSizeScale
     val reactionChipSpacing: StateFlow<Int> = uiPrefs.reactionChipSpacing
+
+    val locale: StateFlow<String> = uiPrefs.locale
+
+    val measurementSystem: StateFlow<MeasurementSystem> = localeUnitsProvider.measurementSystem
+
+    /** The connected device's active modem preset; distinct so it only changes when the preset itself does. */
+    val modemPreset: StateFlow<ModemPreset?> =
+        radioConfigRepository.localConfigFlow
+            .map { it.lora?.modem_preset }
+            .distinctUntilChanged()
+            .stateInWhileSubscribed(initialValue = null)
+
+    /** The connected device's own noise floor in dBm, null until it reports one. */
+    val noiseFloor: StateFlow<Int?> =
+        nodeDB.localStats.map { it.noiseFloorOrNull }.distinctUntilChanged().stateInWhileSubscribed(initialValue = null)
 
     /** Opt-out for applying an event edition's ambient theme (accent + typeface) app-wide. */
     val eventThemeEnabled: StateFlow<Boolean> = uiPrefs.eventThemeEnabled

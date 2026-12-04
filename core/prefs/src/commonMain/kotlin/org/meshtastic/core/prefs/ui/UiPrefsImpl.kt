@@ -16,6 +16,9 @@
  */
 package org.meshtastic.core.prefs.ui
 
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.SingleIn
 import kotlinx.atomicfu.atomic
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.CoroutineScope
@@ -27,7 +30,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import org.koin.core.annotation.Single
 import org.meshtastic.core.di.CoroutineDispatchers
 import org.meshtastic.core.model.CustomNodeName
 import org.meshtastic.core.model.DeviceType
@@ -46,7 +48,8 @@ import org.meshtastic.core.prefs.store.stringSetPrefsKey
 import org.meshtastic.core.repository.NodeFilterPrefs
 import org.meshtastic.core.repository.UiPrefs
 
-@Single
+@SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
 @Suppress("TooManyFunctions")
 class UiPrefsImpl(private val dataStore: UiDataStore, dispatchers: CoroutineDispatchers) : UiPrefs {
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.default)

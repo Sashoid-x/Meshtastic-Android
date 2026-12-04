@@ -17,13 +17,15 @@
 package org.meshtastic.core.data.manager
 
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import org.koin.core.annotation.Single
 import org.meshtastic.core.common.di.ServiceScope
 import org.meshtastic.core.common.util.nowMillis
 import org.meshtastic.core.database.dao.TopologyEdgeDao
@@ -47,7 +49,8 @@ private const val MIN_PLAUSIBLE_SNR = -100
 private const val MAX_PLAUSIBLE_SNR = 50.0f
 private const val RETENTION_WINDOW_MS = 604_800_000L // 7 days in ms
 
-@Single(binds = [TopologyManager::class])
+@SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
 class TopologyManagerImpl(
     private val topologyEdgeDao: TopologyEdgeDao,
     private val nodeManager: NodeManager,

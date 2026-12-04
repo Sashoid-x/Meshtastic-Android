@@ -16,7 +16,7 @@
  */
 package org.meshtastic.core.model
 
-import org.meshtastic.core.model.util.isDebug
+import org.meshtastic.core.model.util.IS_DEBUG
 import org.meshtastic.proto.FieldMetadata
 import org.meshtastic.proto.ModuleConfig
 import org.meshtastic.proto.mesh_beacon
@@ -31,7 +31,7 @@ import org.meshtastic.proto.tak
  *
  * Note: Properties are calculated once during initialization for efficiency.
  */
-data class Capabilities(val firmwareVersion: String?, internal val forceEnableAll: Boolean = isDebug) {
+data class Capabilities(val firmwareVersion: String?, internal val forceEnableAll: Boolean = IS_DEBUG) {
     private val version = firmwareVersion?.let { DeviceVersion(it) }
 
     private fun atLeast(min: DeviceVersion): Boolean = forceEnableAll || (version != null && version >= min)
@@ -60,6 +60,9 @@ data class Capabilities(val firmwareVersion: String?, internal val forceEnableAl
      * until a release carries the handler (meshtastic/firmware#12351); firmware without it ignores the request.
      */
     val canPlayRingtone = atLeast(UNRELEASED)
+
+    /** Codec2 700C and 450 bitrates; gated to [UNRELEASED] until firmware#12522 ships the library that has them. */
+    val supportsCodec2Modes700cAnd450 = atLeast(UNRELEASED)
 
     /** Ability to send verified shared contacts. Supported since firmware v2.7.12. */
     val canSendVerifiedContacts = atLeast(V2_7_12)

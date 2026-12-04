@@ -83,6 +83,7 @@ class TracerouteHistoryUseCaseTest {
             nodeRequestActions = nodeRequestActions,
             localeUnitsProvider = FakeLocaleUnitsProvider(),
             uiPrefs = FakeUiPrefs(),
+            eventFirmwareRepository = FixedEventFirmwareRepository(),
         )
 
     /** The first state for [nodeNum] whose logs have landed; earlier ones carry the flows' empty placeholders. */

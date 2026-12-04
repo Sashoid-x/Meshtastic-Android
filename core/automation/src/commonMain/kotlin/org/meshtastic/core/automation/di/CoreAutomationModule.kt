@@ -16,9 +16,11 @@
  */
 package org.meshtastic.core.automation.di
 
-import org.koin.core.annotation.ComponentScan
-import org.koin.core.annotation.Module
-import org.koin.core.annotation.Single
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import org.meshtastic.core.automation.engine.ActionExecutor
 import org.meshtastic.core.automation.engine.AutomationEngine
 import org.meshtastic.core.automation.repository.AutomationRepository
@@ -28,25 +30,18 @@ import org.meshtastic.core.database.dao.AutomationDao
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.ServiceRepository
 
-@Module
-@ComponentScan("org.meshtastic.core.automation")
-class CoreAutomationModule {
+@ContributesTo(AppScope::class)
+@BindingContainer
+object CoreAutomationModule {
 
-    /**
-     * Repository backed by [AutomationDao].
-     *
-     * [AutomationDao] is provided by the host platform module (e.g. `androidApp`'s `MainKoinModule` via
-     * `database.automationDao()`), keeping [core:automation] free of any Room / DatabaseProvider types.
-     */
-    @Single fun provideAutomationRepository(dao: AutomationDao): AutomationRepository = AutomationRepositoryImpl(dao)
+    /** Repository backed by [AutomationDao]. */
+    @Provides
+    @SingleIn(AppScope::class)
+    fun provideAutomationRepository(dao: AutomationDao): AutomationRepository = AutomationRepositoryImpl(dao)
 
-    /**
-     * The engine singleton.
-     *
-     * [TriggerSource] and [ActionExecutor] must be provided by the platform module (e.g. `androidApp`'s
-     * `MainKoinModule`) before this module is loaded.
-     */
-    @Single
+    /** The engine singleton. */
+    @Provides
+    @SingleIn(AppScope::class)
     fun provideAutomationEngine(
         repository: AutomationRepository,
         triggerSource: TriggerSource,

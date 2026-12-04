@@ -18,16 +18,21 @@ package org.meshtastic.feature.automation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
-import org.koin.core.annotation.InjectedParam
-import org.koin.core.annotation.KoinViewModel
 import org.meshtastic.core.automation.model.AutomationLog
 import org.meshtastic.core.automation.repository.AutomationRepository
 
-@KoinViewModel
-class AutomationLogsViewModel(@InjectedParam val ruleId: String, repository: AutomationRepository) : ViewModel() {
+@AssistedInject
+class AutomationLogsViewModel(@Assisted val ruleId: String, repository: AutomationRepository) : ViewModel() {
 
     val logs: StateFlow<List<AutomationLog>> =
         repository
@@ -37,4 +42,11 @@ class AutomationLogsViewModel(@InjectedParam val ruleId: String, repository: Aut
                 started = SharingStarted.WhileSubscribed(5_000L),
                 initialValue = emptyList(),
             )
+
+    @AssistedFactory
+    @ManualViewModelAssistedFactoryKey
+    @ContributesIntoMap(AppScope::class)
+    fun interface Factory : ManualViewModelAssistedFactory {
+        fun create(ruleId: String): AutomationLogsViewModel
+    }
 }

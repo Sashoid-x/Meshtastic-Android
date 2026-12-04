@@ -16,6 +16,9 @@
  */
 package org.meshtastic.core.automation.trigger
 
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -25,7 +28,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.isActive
 import kotlinx.datetime.TimeZone
-import org.koin.core.annotation.Single
 import org.meshtastic.core.automation.engine.TriggerEvent
 import org.meshtastic.core.automation.model.AirQualityMetricType
 import org.meshtastic.core.automation.model.AutomationTrigger
@@ -56,7 +58,8 @@ private const val DEFAULT_SHORT_NAME_LENGTH = 4
 private const val MS_PER_MINUTE = 60_000L
 private const val MS_PER_SECOND = 1000L
 
-@Single(binds = [TriggerSource::class])
+@SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
 @Suppress("TooManyFunctions")
 class DefaultTriggerSource(
     private val nodeRepository: NodeRepository,

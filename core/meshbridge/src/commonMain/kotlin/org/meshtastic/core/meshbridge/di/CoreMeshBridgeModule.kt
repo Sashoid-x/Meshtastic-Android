@@ -16,8 +16,11 @@
  */
 package org.meshtastic.core.meshbridge.di
 
-import org.koin.core.annotation.Module
-import org.koin.core.annotation.Single
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import org.meshtastic.core.di.CoroutineDispatchers
 import org.meshtastic.core.meshbridge.MeshBridgeIntegration
 import org.meshtastic.core.meshbridge.MeshBridgeServer
@@ -29,17 +32,21 @@ import org.meshtastic.core.repository.MessagingController
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.ServiceRepository
 
-@Module
-class CoreMeshBridgeModule {
-    @Single
+@ContributesTo(AppScope::class)
+@BindingContainer
+object CoreMeshBridgeModule {
+    @Provides
+    @SingleIn(AppScope::class)
     fun provideMeshBridgeServer(dispatchers: CoroutineDispatchers): MeshBridgeServer =
         createMeshBridgeServer(dispatchers = dispatchers)
 
-    @Single
+    @Provides
+    @SingleIn(AppScope::class)
     fun provideMeshBridgeServerManager(server: MeshBridgeServer): MeshBridgeServerManager =
         MeshBridgeServerManagerImpl(server)
 
-    @Single
+    @Provides
+    @SingleIn(AppScope::class)
     fun provideMeshBridgeIntegration(
         meshBridgeServerManager: MeshBridgeServerManager,
         messagingController: MessagingController,

@@ -170,10 +170,10 @@ private const val DISCOVERY_INTERVAL_30M = 30
 fun AdvSettingsScreen(
     settingsViewModel: SettingsViewModel,
     onNavigateUp: () -> Unit,
+    modifier: Modifier = Modifier,
     onNavigateToAppearance: () -> Unit = {},
     onNavigateToAutomation: () -> Unit = {},
     onNavigateToMeshBridge: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     val ourNode by settingsViewModel.ourNodeInfo.collectAsStateWithLifecycle()
     val textCompressionEnabled by settingsViewModel.textCompressionEnabled.collectAsStateWithLifecycle()

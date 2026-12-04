@@ -35,9 +35,11 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -57,10 +59,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.viewmodel.koinViewModel
 import org.meshtastic.core.ble.BleDevice
 import org.meshtastic.core.ble.BleScanStartFailureReason
 import org.meshtastic.core.ble.niimbot.NiimbotFault
@@ -127,7 +129,7 @@ private val LABEL_LENGTHS_MM = listOf(30, 40)
 fun LabelPrintSheet(
     spec: LabelSpec,
     onDismiss: () -> Unit,
-    viewModel: LabelPrintViewModel = koinViewModel(),
+    viewModel: LabelPrintViewModel = metroViewModel(),
     permission: PermissionUiState = rememberBluetoothPermissionState(),
     bluetoothOff: Boolean = isBluetoothDisabled(),
 ) {
@@ -144,7 +146,14 @@ fun LabelPrintSheet(
         onDispose { viewModel.stop() }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
+    ) {
         Column(
             modifier =
             Modifier.fillMaxWidth()
@@ -248,7 +257,8 @@ private val LabelPrintState.printLabel: StringResource
 private fun rememberRenderedLabel(spec: LabelSpec, lengthMm: Int): RenderedLabel? {
     val textMeasurer = rememberTextMeasurer()
     val emojiFont = FontFamily(Font(Res.font.NotoEmoji_Regular))
-    val rasterizer = remember(textMeasurer, emojiFont) { LabelRasterizer(textMeasurer, emojiFont) }
+    val rasterizer =
+        remember(textMeasurer, emojiFont) { LabelRasterizer(textMeasurer, emojiFont, bandFont = labelBandFont()) }
     return remember(spec, lengthMm, rasterizer) {
         spec.layout(labelLengthDots(lengthMm), rasterizer)?.let(rasterizer::render)
     }

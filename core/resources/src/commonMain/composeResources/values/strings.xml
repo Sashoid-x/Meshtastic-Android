@@ -74,6 +74,7 @@
     <string name="action_show_message_status">Show message status</string>
     <string name="action_toggle_translation">Toggle between original and translated text</string>
     <string name="action_translate_message">Translate message</string>
+    <string name="action_view_original_message">Go to original message</string>
     <string name="actions">Actions</string>
     <string name="adc_multiplier_override">ADC multiplier override</string>
     <string name="adc_voltage">ADC Voltage</string>
@@ -236,6 +237,8 @@
     <string name="are_you_sure">Are you sure?</string>
     <string name="are_you_sure_change_default">Are you sure you want to change to the default channel?</string>
     <string name="audio">Audio</string>
+    <string name="audio_bitrate_codec2_700">700 bps</string>
+    <string name="audio_bitrate_codec2_700b">700 bps (700B)</string>
     <string name="audio_config">Audio Config</string>
     <!-- AUTO -->
     <string name="auto_topology_discovery_interval_10m">10 minutes</string>
@@ -712,6 +715,7 @@
     <string name="connection_failure_pairing_failed">Pairing failed. The PIN shows on the radio's screen, or is the fixed PIN set in its Bluetooth config.</string>
     <string name="connection_failure_pairing_required">The radio needs pairing. When the system asks for a PIN, enter the one on the radio's screen, or its fixed PIN if one is set.</string>
     <string name="connection_failure_unknown">Connection failed.</string>
+    <string name="connection_failure_unreachable">Could not connect. Make sure the radio is on and reachable.</string>
     <string name="connection_phase_connecting">Connecting to the radio</string>
     <string name="connection_phase_handshake_config">Loading radio config</string>
     <string name="connection_phase_handshake_nodes">Loading node list</string>
@@ -760,9 +764,9 @@
     <string name="debug_filter_add">Add filter</string>
     <string name="debug_filter_add_custom">Add custom filter</string>
     <string name="debug_filter_clear">Clear all filters</string>
-    <string name="debug_filter_included">Filter included</string>
     <string name="debug_filter_preset_title">Preset Filters</string>
     <string name="debug_filters">Filters</string>
+    <string name="debug_log_settings">Log settings</string>
     <string name="debug_logcat_empty">No app logs to show</string>
     <string name="debug_logcat_refresh">Refresh</string>
     <string name="debug_logs_export">Export Logs</string>
@@ -898,7 +902,6 @@
     <string name="discovery_session_detail">Session Detail</string>
     <string name="discovery_shifting_to">Shifting to %1$s</string>
     <string name="discovery_start_scan">Start Scan</string>
-    <string name="discovery_start_scan_disabled">Start scan button disabled. %1$s</string>
     <string name="discovery_start_scan_reason_24ghz_unsupported">radio hardware does not support 2.4 GHz</string>
     <string name="discovery_start_scan_reason_no_presets">no presets selected</string>
     <string name="discovery_start_scan_reason_not_connected">device not connected</string>
@@ -921,7 +924,6 @@
     <string name="discovery_stat_preset_results">Preset Results</string>
     <string name="discovery_stat_presets_scanned">Presets scanned</string>
     <string name="discovery_stat_rf_health">RF Health</string>
-    <string name="discovery_stat_selected">Selected</string>
     <string name="discovery_stat_sensor_pkts">Sensor pkts</string>
     <string name="discovery_stat_session_overview">Session Overview</string>
     <string name="discovery_stat_status">Status</string>
@@ -930,7 +932,6 @@
     <string name="discovery_stat_total_messages">Total messages</string>
     <string name="discovery_stat_total_unique_nodes">Total unique nodes</string>
     <string name="discovery_stat_unique_nodes">Unique nodes</string>
-    <string name="discovery_stat_unselected">Not selected</string>
     <string name="discovery_stop_scan">Stop Scan</string>
     <string name="discovery_summary_not_available">AI analysis not available</string>
     <string name="discovery_time_remaining">%1$s remaining</string>
@@ -1021,10 +1022,19 @@
     <string name="duplicated_public_key_title">Duplicate Public Key Detected</string>
     <!-- DURATION -->
     <string name="duration_ago">%1$s ago</string>
+    <string name="duration_custom_option">Custom…</string>
     <string name="duration_days_short">%1$dd</string>
+    <string name="duration_error_invalid_number">Enter a whole number between 0 and %1$d</string>
+    <string name="duration_hint_max">Maximum: %1$s</string>
+    <string name="duration_hint_min">Minimum: %1$s</string>
+    <string name="duration_hint_min_or_unset">Minimum: %1$s (or 0 for Unset)</string>
+    <string name="duration_hint_range">Allowed range: %1$s – %2$s</string>
+    <string name="duration_hint_range_or_unset">Allowed range: %1$s – %2$s (or 0 for Unset)</string>
     <string name="duration_hours_short">%1$dh</string>
     <string name="duration_minutes_short">%1$dm</string>
     <string name="duration_seconds_short">%1$ds</string>
+    <string name="duration_value_label_milliseconds">Milliseconds</string>
+    <string name="duration_value_label_seconds">Seconds</string>
     <string name="dynamic">Dynamic</string>
     <string name="easily_set_up_private_mesh_networks">Easily set up private mesh networks for secure and reliable communication in remote areas.</string>
     <string name="edit">Edit</string>
@@ -1477,12 +1487,14 @@
     <string name="label_print_error_scan_busy">The phone is limiting Bluetooth searches. Try again in a moment.</string>
     <string name="label_print_error_unsupported">This printer doesn't support printing from Meshtastic.</string>
     <string name="label_print_error_wrong_roll">The printer rejected this label roll.</string>
+    <string name="label_print_ethernet">Ethernet</string>
     <string name="label_print_include_pin">Include the pairing PIN</string>
     <string name="label_print_length">Label length</string>
     <string name="label_print_length_mm">%1$d mm</string>
     <string name="label_print_name_tag_title">Print name tag</string>
     <string name="label_print_none_found">No printer found. Turn the printer on and search again.</string>
     <string name="label_print_permission">Meshtastic needs Bluetooth permission to find the printer.</string>
+    <string name="label_print_pin">PIN</string>
     <string name="label_print_pin_warning">This label's QR code carries the node's pairing PIN. Anyone who scans it can pair with the node.</string>
     <string name="label_print_preview_channel">Channel label preview for %1$s</string>
     <string name="label_print_preview_connect">Connect label preview for %1$s</string>
@@ -1498,6 +1510,7 @@
     <string name="label_print_search_again">Search again</string>
     <string name="label_print_searching">Searching… Turn the printer on and close the Niimbot app.</string>
     <string name="label_print_stock_hint">For 12 mm die-cut labels on a Niimbot D110.</string>
+    <string name="label_print_wifi">Wi-Fi</string>
     <string name="label_with_unit">%1$s (%2$s)</string>
     <string name="last_heard_filter_label">Filter by Last Heard time: %1$s</string>
     <string name="last_position_update">Last position update</string>
@@ -1740,6 +1753,10 @@
     <string name="match_all">Match All | Any</string>
     <string name="match_any">Match Any | All</string>
     <string name="max">Max</string>
+    <string name="media_open_in_browser">Open in browser</string>
+    <string name="media_pause">Pause</string>
+    <string name="media_playback_error">Could not play media</string>
+    <string name="media_video">Video</string>
     <!-- MESH -->
     <string name="mesh_beacon">Mesh Beacon</string>
     <string name="mesh_beacon_broadcast">Broadcast a beacon</string>
@@ -1947,6 +1964,7 @@
     <string name="mirror_key_down">Down</string>
     <string name="mirror_key_left">Left</string>
     <string name="mirror_key_ok">OK</string>
+    <string name="mirror_key_ok_long_press">Send long press</string>
     <string name="mirror_key_right">Right</string>
     <string name="mirror_key_up">Up</string>
     <string name="mirror_keyboard">Keyboard</string>
@@ -1960,6 +1978,8 @@
     <string name="modules_already_unlocked">Modules already unlocked</string>
     <string name="modules_unlocked">Modules unlocked</string>
     <string name="more_reactions">More reactions</string>
+    <string name="move_down">Move down</string>
+    <string name="move_up">Move up</string>
     <string name="mpwrd_os" translatable="false">mPWRD-OS</string>
     <!-- MQTT -->
     <string name="mqtt">MQTT</string>
@@ -2495,6 +2515,7 @@
     <string name="remote_shell_send">Send</string>
     <string name="remote_shell_session_closed">Session closed</string>
     <string name="remote_shell_session_closed_reason">Session closed: %1$s</string>
+    <string name="remote_shell_show_keyboard">Show keyboard</string>
     <string name="remote_shell_status_closed">Session closed</string>
     <string name="remote_shell_status_closing">Closing…</string>
     <string name="remote_shell_status_failed">Session failed</string>
@@ -2527,9 +2548,12 @@
     <string name="request_host_metrics">Host Metrics</string>
     <string name="request_local_stats">Local Stats</string>
     <string name="request_metadata">Metadata</string>
+    <string name="request_neighbor_info">Request Neighbor Info</string>
     <string name="request_pax_metrics">Pax Metrics</string>
+    <string name="request_position">Request Position</string>
     <string name="request_power_metrics">Power Metrics</string>
     <string name="request_telemetry">Request Telemetry</string>
+    <string name="request_traceroute">Request Traceroute</string>
     <string name="request_user_info">Request User Info</string>
     <string name="requesting_from">Requesting %1$s from %2$s</string>
     <string name="requesting_neighbor_info_from">Requesting neighbor info from %1$s. It only answers if its Neighbor Info module is enabled.</string>

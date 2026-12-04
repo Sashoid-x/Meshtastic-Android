@@ -160,6 +160,8 @@
     <string name="doc_title_nodes">Nodelar</string>
     <string name="download">İndir</string>
     <!-- DURATION -->
+    <string name="duration_value_label_milliseconds">Milisaniye</string>
+    <string name="duration_value_label_seconds">Saniye</string>
     <string name="dynamic">Dinamik</string>
     <string name="edit">Düzenle</string>
     <string name="eight_hours">8 Saat</string>
@@ -421,6 +423,7 @@
     <string name="report">Bildir</string>
     <!-- REQUEST -->
     <string name="request_host_metrics">Sunucu Ölçümleri</string>
+    <string name="request_position">Konum İste</string>
     <string name="resend">Tekrar gönder</string>
     <string name="reset">Sıfırla</string>
     <string name="reset_to_defaults">Varsayılana dön</string>

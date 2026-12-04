@@ -39,8 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.viewmodel.koinViewModel
 import org.meshtastic.core.common.util.UnitsOverride
 import org.meshtastic.core.model.AppUpdateCheckState
 import org.meshtastic.core.navigation.DiscoveryRoute
@@ -125,6 +125,7 @@ fun DesktopSettingsScreen(
     val databaseBackup = rememberDatabaseBackupActions()
     val profileTransfer = rememberDeviceProfileTransfer(radioConfigViewModel)
     val destNode by radioConfigViewModel.destNode.collectAsStateWithLifecycle()
+    val connectionIdentity by radioConfigViewModel.connectionIdentity.collectAsStateWithLifecycle()
     val localConfig by settingsViewModel.localConfig.collectAsStateWithLifecycle()
     val homoglyphEnabled by radioConfigViewModel.homoglyphEncodingEnabledFlow.collectAsStateWithLifecycle(false)
     val hiddenFeaturesUnlocked by settingsViewModel.hiddenFeaturesUnlocked.collectAsStateWithLifecycle()
@@ -180,7 +181,7 @@ fun DesktopSettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 SettingsSearchBar(
-                    viewModel = koinViewModel<SettingsSearchViewModel>(),
+                    viewModel = metroViewModel<SettingsSearchViewModel>(),
                     onNavigate = onNavigate,
                     // This phone's own settings are hidden below while administering another node; search hides them
                     // too.
@@ -190,6 +191,7 @@ fun DesktopSettingsScreen(
                 RadioConfigItemList(
                     state = state,
                     isManaged = localConfig.security?.is_managed ?: false,
+                    connectionIdentity = connectionIdentity,
                     isOtaCapable = isOtaCapable,
                     onRouteClick = { route ->
                         val navRoute =

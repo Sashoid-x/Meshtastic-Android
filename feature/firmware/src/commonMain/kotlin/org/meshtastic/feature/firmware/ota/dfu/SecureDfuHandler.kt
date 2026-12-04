@@ -17,67 +17,35 @@
 package org.meshtastic.feature.firmware.ota.dfu
 
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import org.koin.core.annotation.Single
 import org.meshtastic.core.ble.BleConnectionFactory
 import org.meshtastic.core.ble.BleDevice
 import org.meshtastic.core.ble.BleScanStartException
 import org.meshtastic.core.ble.BleScanner
-import org.meshtastic.core.common.util.CommonUri
 import org.meshtastic.core.common.util.ioDispatcher
 import org.meshtastic.core.di.CoroutineDispatchers
-import org.meshtastic.core.model.DeviceHardware
-import org.meshtastic.core.model.FirmwareRelease
-import org.meshtastic.core.repository.RadioController
-import org.meshtastic.core.resources.Res
-import org.meshtastic.core.resources.UiText
-import org.meshtastic.core.resources.firmware_update_bootloader_downloading
-import org.meshtastic.core.resources.firmware_update_bootloader_installing
-import org.meshtastic.core.resources.firmware_update_bootloader_mismatch
-import org.meshtastic.core.resources.firmware_update_bootloader_model_unknown
-import org.meshtastic.core.resources.firmware_update_bootloader_not_back
-import org.meshtastic.core.resources.firmware_update_bootloader_not_upgraded
-import org.meshtastic.core.resources.firmware_update_bootloader_unverified
-import org.meshtastic.core.resources.firmware_update_bootloader_uploading
-import org.meshtastic.core.resources.firmware_update_connecting_attempt
-import org.meshtastic.core.resources.firmware_update_enabling_dfu
-import org.meshtastic.core.resources.firmware_update_not_found_in_release
-import org.meshtastic.core.resources.firmware_update_ota_failed
-import org.meshtastic.core.resources.firmware_update_preparing_flash
-import org.meshtastic.core.resources.firmware_update_retrying_upload
-import org.meshtastic.core.resources.firmware_update_slow_bootloader_hint
-import org.meshtastic.core.resources.firmware_update_start_timed_out
-import org.meshtastic.core.resources.firmware_update_starting_dfu
-import org.meshtastic.core.resources.firmware_update_uploading
-import org.meshtastic.core.resources.firmware_update_uploading_after_bootloader
-import org.meshtastic.core.resources.firmware_update_validating
-import org.meshtastic.core.resources.firmware_update_waiting_reboot
 import org.meshtastic.feature.firmware.BootloaderDfuZip
-import org.meshtastic.feature.firmware.FirmwareArtifact
-import org.meshtastic.feature.firmware.FirmwareFileHandler
-import org.meshtastic.feature.firmware.FirmwareRetriever
-import org.meshtastic.feature.firmware.FirmwareUpdateHandler
-import org.meshtastic.feature.firmware.FirmwareUpdateState
-import org.meshtastic.feature.firmware.ProgressState
-import org.meshtastic.feature.firmware.ota.ThroughputTracker
+import org.meshtastic.feature.firmware.ota.BleScanTimings
+import org.meshtastic.feature.firmware.ota.DfuSessionTimings
+import org.meshtastic.feature.firmware.ota.FirmwareUpdateTimings
+import org.meshtastic.feature.firmware.ota.MeshLink
+import org.meshtastic.feature.firmware.ota.UpdateEvent
+import org.meshtastic.feature.firmware.ota.UpdateFailure
+import org.meshtastic.feature.firmware.ota.UploadImage
 import org.meshtastic.feature.firmware.ota.calculateMacPlusOne
-import org.meshtastic.feature.firmware.ota.downloadWithProgress
-import org.meshtastic.feature.firmware.ota.formatTransferProgress
 import org.meshtastic.feature.firmware.ota.retryWithDelay
 import org.meshtastic.feature.firmware.ota.scanForBleDevice
+import org.meshtastic.feature.firmware.ota.toFailedEvent
 import org.meshtastic.feature.firmware.wireValue
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration
 import kotlin.time.TimeSource
 import kotlin.uuid.Uuid
-
-private const val GATT_RELEASE_DELAY_MS = 1_500L
-private const val DFU_REBOOT_WAIT_MS = 3_000L
-private const val RETRY_DELAY_MS = 2_000L
-private const val CONNECT_ATTEMPTS = 4
 
 /**
  * Real upload attempts a confirmed Legacy primary is allowed before declaring failure. Legacy DFU has no resume, so a
@@ -154,7 +122,10 @@ internal sealed class DfuUploadResult {
  * Owns fallback ordering and retry budget policy. Whether an alternate protocol is tried after a primary failure
  * depends on the [detection] outcome and engagement state — see [shouldTryAlternateAfterFailure].
  */
-internal class DfuFallbackCoordinator(private val detection: BootloaderDetection) {
+internal class DfuFallbackCoordinator(
+    private val detection: BootloaderDetection,
+    private val timings: DfuSessionTimings = DfuSessionTimings(),
+) {
 
     suspend fun execute(uploadWithRetry: suspend (DfuProtocolKind, DfuAttemptBudget) -> DfuUploadResult) {
         val orderedProtocols = detection.orderedProtocols()
@@ -217,21 +188,21 @@ internal class DfuFallbackCoordinator(private val detection: BootloaderDetection
     private fun budgetFor(protocol: DfuProtocolKind, isPrimary: Boolean): DfuAttemptBudget = when {
         protocol == DfuProtocolKind.SECURE ->
             DfuAttemptBudget(
-                preEngagementAttempts = LIMITED_SESSION_ATTEMPTS,
-                engagedAttempts = LIMITED_SESSION_ATTEMPTS,
+                preEngagementAttempts = timings.limitedSessionAttempts,
+                engagedAttempts = timings.limitedSessionAttempts,
             )
 
         protocol == DfuProtocolKind.LEGACY && isPrimary && detection == BootloaderDetection.LegacyObserved ->
             DfuAttemptBudget(
-                preEngagementAttempts = LEGACY_SESSION_ATTEMPTS,
-                engagedAttempts = LEGACY_SESSION_ATTEMPTS,
+                preEngagementAttempts = timings.legacySessionAttempts,
+                engagedAttempts = timings.legacySessionAttempts,
             )
 
         // Unknown Legacy primary and Legacy alternate: speculative probe that promotes on engagement.
         else ->
             DfuAttemptBudget(
-                preEngagementAttempts = LIMITED_SESSION_ATTEMPTS,
-                engagedAttempts = LEGACY_SESSION_ATTEMPTS,
+                preEngagementAttempts = timings.limitedSessionAttempts,
+                engagedAttempts = timings.legacySessionAttempts,
             )
     }
 
@@ -266,181 +237,17 @@ private fun DfuProtocolKind.serviceUuid(): Uuid = when (this) {
 }
 
 /**
- * UI state for a [DfuUploadPhase] reported by the transport during the firmware transfer. PREPARING is a silent wait
- * the user would otherwise read as a hang, so it is a [FirmwareUpdateState.Processing] with its own copy rather than an
- * "Uploading 0%" that never moves.
+ * The event for a [DfuUploadPhase] reported by the transport during the firmware transfer. PREPARING is a silent wait
+ * the user would otherwise read as a hang, so it is its own phase rather than an "Uploading 0%" that never moves.
  */
-internal fun dfuUploadPhaseState(phase: DfuUploadPhase, uploadMsg: UiText, slowHint: UiText?): FirmwareUpdateState =
+internal fun dfuUploadPhaseEvent(phase: DfuUploadPhase, image: UploadImage, lowSpeed: Boolean): UpdateEvent =
     when (phase) {
-        DfuUploadPhase.PREPARING ->
-            FirmwareUpdateState.Processing(ProgressState(UiText.Resource(Res.string.firmware_update_preparing_flash)))
+        DfuUploadPhase.PREPARING -> UpdateEvent.PreparingFlash
 
         DfuUploadPhase.STARTED,
         DfuUploadPhase.STREAMING,
-        -> FirmwareUpdateState.Updating(ProgressState(uploadMsg, 0f, hint = slowHint))
+        -> UpdateEvent.Streaming(image, lowSpeed)
     }
-
-/**
- * Drives the bounded Legacy/Secure DFU upload retry loop. Extracted from [SecureDfuHandler.runDfuUploadWithRetry] so
- * the retry policy can be unit-tested without bringing up the full BLE stack — callers supply a [runUploadSession]
- * lambda that returns the next [DfuUploadResult] and a [resetStaleBootloader] lambda that performs the fresh-connection
- * RESET-prime cycle.
- *
- * Policy:
- * - Active attempt limit starts at [DfuAttemptBudget.preEngagementAttempts]; the first [DfuUploadResult.Failure] whose
- *   `protocolEngaged=true` promotes the active limit to [DfuAttemptBudget.engagedAttempts] BEFORE the budget-exhaustion
- *   check runs, so an engaged Legacy probe receives its full retry budget.
- * - Non-[LegacyDfuException.StaleSessionReset] failures consume one upload attempt.
- * - A [LegacyDfuException.StaleSessionReset] consumes one of [maxStaleResets], NOT an upload attempt — the cleanup
- *   cycle never tried to upload.
- * - After the first [LegacyDfuException.MidStreamDisconnect] on Legacy, every subsequent Legacy attempt uses
- *   [LegacyDfuStreamProfile.RECOVERY]; a stale-session alone never switches the profile.
- * - A mid-stream drop on a bootloader known to predate [BOOTLOADER_RESTARTS_AFTER_DROP] runs a reset-prime cleanup
- *   (from the [maxStaleResets] budget) before the retry instead of the inter-attempt delay, since that START would be
- *   refused with INVALID_STATE. A 2.6.0 or later bootloader, or an unknown version, retries directly.
- * - All exit paths are bounded: the loop stops when the upload-attempt budget is exhausted or the stale-response budget
- *   is exceeded. Up to [maxStaleResets] reset-prime cleanups run; the next stale response terminates without another
- *   cleanup.
- * - [DfuProtocolKind.SECURE] carries pre==engaged budgets, so engagement promotion is a no-op there.
- *
- * If a mid-stream drop preceded the terminal failure, the first [LegacyDfuException.MidStreamDisconnect] is attached as
- * a suppressed exception on the surfaced error so the underlying cause stays visible.
- */
-@Suppress("CyclomaticComplexMethod", "NestedBlockDepth", "LongMethod")
-internal suspend fun runDfuRetryLoop(
-    protocol: DfuProtocolKind,
-    budget: DfuAttemptBudget,
-    maxStaleResets: Int,
-    runUploadSession: suspend (LegacyDfuStreamProfile) -> DfuUploadResult,
-    resetStaleBootloader: suspend () -> Unit,
-    interAttemptDelay: suspend () -> Unit,
-    onRetryScheduled: (nextAttempt: Int, totalAttempts: Int) -> Unit = { _, _ -> },
-): DfuUploadResult {
-    var uploadAttempts = 0
-    var staleResets = 0
-    var midStreamSeen = false
-    var firstMidStreamError: LegacyDfuException.MidStreamDisconnect? = null
-    var lastError: Throwable? = null
-    var protocolEngaged = false
-    var activeAttempts = budget.preEngagementAttempts
-
-    while (uploadAttempts < activeAttempts) {
-        var skipInterAttemptDelay = false
-
-        val profile =
-            if (protocol == DfuProtocolKind.LEGACY && midStreamSeen) {
-                LegacyDfuStreamProfile.RECOVERY
-            } else {
-                LegacyDfuStreamProfile.NORMAL
-            }
-
-        uploadAttempts++
-        Logger.i { "DFU: upload attempt $uploadAttempts/$activeAttempts ($protocol, profile=$profile)" }
-        when (val result = runUploadSession(profile)) {
-            DfuUploadResult.Success -> return result
-
-            is DfuUploadResult.Failure -> {
-                lastError = result.error
-                val wasEngaged = protocolEngaged
-                protocolEngaged = protocolEngaged || result.protocolEngaged
-
-                // Promote the upload budget the moment a session first reports protocolEngaged. Promotion happens
-                // BEFORE the budget-exhaustion check (the while condition on the next iteration) so an engaged
-                // Legacy probe receives its full retry budget. For Secure (pre==engaged) this is a no-op.
-                if (!wasEngaged && protocolEngaged && activeAttempts < budget.engagedAttempts) {
-                    activeAttempts = budget.engagedAttempts
-                    Logger.i {
-                        "DFU: protocol engaged; promoting upload budget " +
-                            "(${budget.preEngagementAttempts} → ${budget.engagedAttempts}) ($protocol)"
-                    }
-                }
-
-                // Legacy-only stale-session handling. StaleSessionReset consumes a stale-reset cycle, NOT an upload
-                // attempt — the cycle never tried to upload.
-                if (protocol == DfuProtocolKind.LEGACY && result.error is LegacyDfuException.StaleSessionReset) {
-                    uploadAttempts--
-                    staleResets++
-                    if (staleResets > maxStaleResets) {
-                        Logger.w {
-                            "DFU: stale cleanup exhausted ($staleResets > $maxStaleResets) — giving up on $protocol"
-                        }
-                        break
-                    }
-                    if (midStreamSeen) {
-                        // Expected: a stale session is the natural residue of a mid-stream drop, so an informational
-                        // log keeps the operator calm.
-                        Logger.i {
-                            "DFU: stale cleanup cycle $staleResets/$maxStaleResets after mid-stream drop " +
-                                "(expected) ($protocol)"
-                        }
-                    } else {
-                        // Unexpected: the very first session came up stale with no preceding drop, which usually
-                        // means the device was stranded in the bootloader before this update began.
-                        Logger.w {
-                            "DFU: stale cleanup cycle $staleResets/$maxStaleResets — unexpected initial stale " +
-                                "session ($protocol)"
-                        }
-                    }
-                    resetStaleBootloader()
-                    skipInterAttemptDelay = true
-                }
-
-                if (!skipInterAttemptDelay) {
-                    // Mid-stream disconnect: switch subsequent Legacy uploads to the recovery profile and surface the
-                    // host in-flight offset in the log so it is not hidden by later cleanup failures.
-                    val error = result.error
-                    if (protocol == DfuProtocolKind.LEGACY && error is LegacyDfuException.MidStreamDisconnect) {
-                        if (!midStreamSeen) {
-                            midStreamSeen = true
-                            firstMidStreamError = error
-                        }
-                        Logger.w(error) {
-                            "DFU: mid-stream disconnect at host in-flight offset " +
-                                "${error.bytesSent}/${error.totalBytes} " +
-                                "(state=${error.connectionState}); subsequent $protocol attempts will use " +
-                                "${LegacyDfuStreamProfile.RECOVERY}"
-                        }
-                    } else {
-                        Logger.w(error) {
-                            "DFU: upload attempt $uploadAttempts/$activeAttempts failed ($protocol): " +
-                                "${error::class.simpleName}"
-                        }
-                    }
-
-                    if (uploadAttempts < activeAttempts) {
-                        onRetryScheduled(uploadAttempts + 1, activeAttempts)
-                        if (error.keepsDroppedSession() && staleResets < maxStaleResets) {
-                            staleResets++
-                            Logger.i {
-                                "DFU: bootloader predates $BOOTLOADER_RESTARTS_AFTER_DROP and keeps a dropped " +
-                                    "session; reset-priming before the retry ($staleResets/$maxStaleResets) ($protocol)"
-                            }
-                            resetStaleBootloader()
-                        } else {
-                            interAttemptDelay()
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    val error = lastError ?: DfuException.TransferFailed("DFU upload failed after $activeAttempts attempts ($protocol)")
-    // Keep the original mid-stream failure visible even when the terminal failure is a later cleanup/transfer error.
-    firstMidStreamError?.let { drop ->
-        if (error !== drop) {
-            error.addSuppressed(drop)
-        }
-    }
-    return DfuUploadResult.Failure(error, protocolEngaged)
-}
-
-/**
- * True for a mid-stream drop on a bootloader known to predate [BOOTLOADER_RESTARTS_AFTER_DROP], which refuses the next
- * START with INVALID_STATE until it is reset. An unknown version is false, so it takes the reactive stale-session path.
- */
-internal fun Throwable.keepsDroppedSession(): Boolean = this is LegacyDfuException.MidStreamDisconnect &&
-    bootloaderVersion?.let { it < BOOTLOADER_RESTARTS_AFTER_DROP } == true
 
 /**
  * Cleanup policy for a DFU upload session's transport. Extracted from [SecureDfuHandler.runUploadSession]'s finally
@@ -490,11 +297,8 @@ internal suspend fun cleanupDfuSessionTransport(
 internal data class UploadSessionOptions(
     val beforeUpload: (suspend (DfuUploadTransport) -> Unit)? = null,
     val reportSuccess: Boolean = true,
-    val uploadMessage: UiText? = null,
+    val image: UploadImage = UploadImage.Application,
 )
-
-/** The bootloader did not re-advertise within the swap bound after activating a new SoftDevice and bootloader. */
-internal class BootloaderSwapTimeout : Exception("Bootloader did not re-advertise after the SoftDevice+bootloader swap")
 
 /**
  * Refuses [asset] unless the bootloader's DIS names the board's `BLEDIS_MODEL` and the SoftDevice the package carries.
@@ -511,33 +315,6 @@ internal fun requireBootloaderMatches(identity: BootloaderIdentity, asset: Bootl
 private suspend fun readIdentity(transport: DfuUploadTransport): BootloaderIdentity =
     (transport as? LegacyDfuTransport)?.readBootloaderIdentity() ?: BootloaderIdentity(null, null)
 
-/** The Error state for a failed DFU run. A refused bootloader package wrote nothing, so it owes no recovery. */
-internal fun Exception.toErrorState(): FirmwareUpdateState.Error = when (this) {
-    is DfuException.StartTimedOut ->
-        FirmwareUpdateState.Error(UiText.Resource(Res.string.firmware_update_start_timed_out))
-
-    is DfuException.BootloaderMismatch ->
-        FirmwareUpdateState.Error(
-            reported.model?.let {
-                UiText.Resource(Res.string.firmware_update_bootloader_mismatch, it, expectedModel)
-            } ?: UiText.Resource(Res.string.firmware_update_bootloader_model_unknown, expectedModel),
-            nothingWritten = true,
-        )
-
-    is DfuException.InvalidPackage,
-    is DfuException.BootloaderNotLegacy,
-    ->
-        FirmwareUpdateState.Error(
-            UiText.Resource(Res.string.firmware_update_ota_failed, message.orEmpty()),
-            nothingWritten = true,
-        )
-
-    is BootloaderSwapTimeout ->
-        FirmwareUpdateState.Error(UiText.Resource(Res.string.firmware_update_bootloader_not_back))
-
-    else -> FirmwareUpdateState.Error(UiText.Resource(Res.string.firmware_update_ota_failed, message.orEmpty()))
-}
-
 /**
  * Unbinds the mesh link and sends the buttonless DFU trigger, then gives the device time to reboot into its bootloader.
  * The trigger always uses [SecureDfuTransport]: it speaks both the Secure (FE59) and Legacy (1530) buttonless triggers.
@@ -547,16 +324,17 @@ internal fun Exception.toErrorState(): FirmwareUpdateState.Error = when (this) {
  */
 private suspend fun enterDfuMode(
     target: String,
-    radioController: RadioController,
+    meshLink: MeshLink,
     bleScanner: BleScanner,
     bleConnectionFactory: BleConnectionFactory,
     dispatchers: CoroutineDispatchers,
-    updateState: (FirmwareUpdateState) -> Unit,
+    timings: FirmwareUpdateTimings,
+    onEvent: (UpdateEvent) -> Unit,
 ): PreStartBudget {
-    updateState(FirmwareUpdateState.Processing(ProgressState(UiText.Resource(Res.string.firmware_update_enabling_dfu))))
-    radioController.setDeviceAddress("n")
-    delay(GATT_RELEASE_DELAY_MS)
-    val triggerTransport = SecureDfuTransport(bleScanner, bleConnectionFactory, target, dispatchers.default)
+    onEvent(UpdateEvent.EnablingDfu)
+    meshLink.release()
+    delay(timings.dfuSession.gattReleaseDelay)
+    val triggerTransport = SecureDfuTransport(bleScanner, bleConnectionFactory, target, dispatchers.default, timings)
     try {
         triggerTransport.triggerButtonlessDfu().onFailure { e ->
             Logger.w(e) { "DFU: buttonless trigger failed; device may already be in DFU mode" }
@@ -564,234 +342,164 @@ private suspend fun enterDfuMode(
     } finally {
         withContext(NonCancellable) { triggerTransport.close() }
     }
-    val preStart = PreStartBudget(PRE_START_BUDGET)
-    delay(DFU_REBOOT_WAIT_MS)
+    val preStart = PreStartBudget(timings.dfuSession.preStartBudget)
+    delay(timings.dfuSession.rebootWait)
     return preStart
 }
-
-/** Unzips [artifact]; a size-limit or corrupt-archive failure surfaces as [DfuException.InvalidPackage]. */
-private suspend fun FirmwareFileHandler.extractPackageEntries(artifact: FirmwareArtifact): Map<String, ByteArray> =
-    try {
-        extractZipEntries(artifact)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-        throw DfuException.InvalidPackage("Could not read the DFU zip: ${e.message}", e)
-    }
 
 private fun DfuUploadResult.throwOnFailure() {
     if (this is DfuUploadResult.Failure) throw error
 }
 
 /**
- * KMP [FirmwareUpdateHandler] for nRF52 devices.
+ * Updates nRF52 devices over BLE from a package the caller has already obtained.
  *
  * Despite its historical name, this handler now drives **both** Nordic Secure DFU (service `FE59`) and Nordic Legacy
  * DFU / Adafruit `BLEDfu` (service `1530`). After triggering the buttonless reboot it sniffs which DFU service the
  * bootloader exposes and dispatches to the matching [DfuUploadTransport] implementation.
- *
- * All platform I/O (zip extraction, file reading) is delegated to [FirmwareFileHandler].
  */
-@Single
+@SingleIn(AppScope::class)
+@Inject
 class SecureDfuHandler(
-    private val firmwareRetriever: FirmwareRetriever,
-    private val firmwareFileHandler: FirmwareFileHandler,
-    private val radioController: RadioController,
+    private val meshLink: MeshLink,
     private val bleScanner: BleScanner,
     private val bleConnectionFactory: BleConnectionFactory,
     private val dispatchers: CoroutineDispatchers,
-) : FirmwareUpdateHandler {
+    private val timings: FirmwareUpdateTimings = FirmwareUpdateTimings(),
+) {
+    private val sessionTimings = timings.dfuSession
 
-    @Suppress("LongMethod")
-    override suspend fun startUpdate(
-        release: FirmwareRelease,
-        hardware: DeviceHardware,
-        target: String,
-        updateState: (FirmwareUpdateState) -> Unit,
-        firmwareUri: CommonUri?,
-    ): FirmwareArtifact? {
-        var cleanupArtifact: FirmwareArtifact? = null
-        return try {
+    /** Installs [job] on the radio at [target]. */
+    internal suspend fun update(job: DfuJob, target: String, onEvent: (UpdateEvent) -> Unit) {
+        try {
             withContext(ioDispatcher) {
-                // ── 1. Obtain the .zip file ──────────────────────────────────────
-                cleanupArtifact = obtainZipFile(release, hardware, firmwareUri, updateState)
-                val zipFile = cleanupArtifact ?: return@withContext null
-
-                // ── 2. Extract .dat and .bin from zip ────────────────────────────
-                updateState(
-                    FirmwareUpdateState.Processing(
-                        ProgressState(UiText.Resource(Res.string.firmware_update_starting_dfu)),
-                    ),
-                )
-                val entries = firmwareFileHandler.extractPackageEntries(zipFile)
-                val pkg = parseDfuZipEntries(entries)
-
-                // ── 3. Disconnect mesh service, trigger buttonless DFU ───────────
                 val preStart =
-                    enterDfuMode(target, radioController, bleScanner, bleConnectionFactory, dispatchers, updateState)
-
-                // ── 4. Service detection: which DFU service does the bootloader advertise? ─
-                val detection = detectBootloaderProtocol(target, updateState)
-                Logger.i { "DFU: Bootloader detection = $detection" }
-
-                // NOTE: do NOT drop the bond for a same-address Legacy bootloader. When Meshtastic triggers
-                // buttonless DFU it hands the app's bond keys to the bootloader (peer_data), and the Adafruit
-                // bootloader then advertises the DFU service on the SAME address using whitelist filtering
-                // (BLE_GAP_ADV_FP_FILTER_BOTH) keyed to the bonded peer. Removing the bond strips the phone's
-                // identity so it no longer matches the whitelist — the phone then can't connect at all. The
-                // shared LTK also lets the DFU link encrypt cleanly (verified on-air: AES-128, keySize 16), so the
-                // bond must be KEPT, mirroring Nordic's DfuServiceInitiator.setKeepBond(true)/setRestoreBond(true).
-                // This applies to BOTH protocols and to the fallback path — the bond is never removed or refreshed
-                // anywhere in this handler.
-
-                // Legacy DFU has no resume, so a confirmed Legacy session is retried whole (fresh transport +
-                // reconnect + re-handshake), mirroring Nordic's DFU library ("the Legacy DFU will start again"). A
-                // stock bootloader that leaves the first session's control-point handshake unanswered often responds
-                // after a clean reconnect. Secure DFU resumes in place, so it runs a single session.
-                // DfuFallbackCoordinator resolves the detection into an ordered protocol list; whether the alternate
-                // is tried depends on detection-specific engagement rules (shouldTryAlternateAfterFailure).
-                DfuFallbackCoordinator(detection).execute { protocol, budget ->
-                    runDfuUploadWithRetry(protocol, target, pkg, budget, preStart, updateState)
+                    enterDfuMode(
+                        target,
+                        meshLink,
+                        bleScanner,
+                        bleConnectionFactory,
+                        dispatchers,
+                        timings,
+                        onEvent,
+                    )
+                val detection = detectBootloaderProtocol(target, onEvent)
+                when (job) {
+                    is DfuJob.Application -> runApplication(detection, job.pkg, target, preStart, onEvent)
+                    is DfuJob.BootloaderUpgrade -> runBootloaderUpgrade(detection, job, target, preStart, onEvent)
                 }
-                zipFile
             }
         } catch (e: CancellationException) {
             throw e
         } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            Logger.e(e) { "DFU: update failed" }
-            updateState(e.toErrorState())
-            cleanupArtifact
+            Logger.e(e) { if (job is DfuJob.BootloaderUpgrade) "Bootloader DFU: failed" else "DFU: update failed" }
+            onEvent(e.toFailedEvent())
+        }
+    }
+
+    private suspend fun runApplication(
+        detection: BootloaderDetection,
+        pkg: DfuZipPackage,
+        target: String,
+        preStart: PreStartBudget,
+        onEvent: (UpdateEvent) -> Unit,
+    ) {
+        Logger.i { "DFU: Bootloader detection = $detection" }
+
+        // NOTE: do NOT drop the bond for a same-address Legacy bootloader. When Meshtastic triggers
+        // buttonless DFU it hands the app's bond keys to the bootloader (peer_data), and the Adafruit
+        // bootloader then advertises the DFU service on the SAME address using whitelist filtering
+        // (BLE_GAP_ADV_FP_FILTER_BOTH) keyed to the bonded peer. Removing the bond strips the phone's
+        // identity so it no longer matches the whitelist — the phone then can't connect at all. The
+        // shared LTK also lets the DFU link encrypt cleanly (verified on-air: AES-128, keySize 16), so the
+        // bond must be KEPT, mirroring Nordic's DfuServiceInitiator.setKeepBond(true)/setRestoreBond(true).
+        // This applies to BOTH protocols and to the fallback path — the bond is never removed or refreshed
+        // anywhere in this handler.
+
+        // Legacy DFU has no resume, so a confirmed Legacy session is retried whole (fresh transport +
+        // reconnect + re-handshake), mirroring Nordic's DFU library ("the Legacy DFU will start again"). A
+        // stock bootloader that leaves the first session's control-point handshake unanswered often responds
+        // after a clean reconnect. Secure DFU resumes in place, so it runs a single session.
+        // DfuFallbackCoordinator resolves the detection into an ordered protocol list; whether the alternate
+        // is tried depends on detection-specific engagement rules (shouldTryAlternateAfterFailure).
+        DfuFallbackCoordinator(detection, sessionTimings).execute { protocol, budget ->
+            runDfuUploadWithRetry(protocol, target, pkg, budget, preStart, onEvent)
         }
     }
 
     /**
-     * Installs [asset]'s SoftDevice and bootloader over Legacy DFU, waits out the bootloader's own swap, then
-     * reinstalls [release]'s application, which staging the new images erased. Both packages are downloaded and checked
-     * before the device leaves its application, and nothing is written unless the bootloader's DIS reports the board
-     * and SoftDevice [asset] was built for.
+     * Installs [job]'s bootloader package over Legacy DFU, waits out the bootloader's own swap, then reinstalls the
+     * application, which staging the new images erased. Nothing is written unless the bootloader's DIS reports the
+     * board and SoftDevice the package was built for.
      */
-    @Suppress("LongMethod", "CyclomaticComplexMethod", "ThrowsCount")
-    suspend fun upgradeBootloader(
-        release: FirmwareRelease,
-        hardware: DeviceHardware,
+    @Suppress("LongMethod", "ThrowsCount")
+    private suspend fun runBootloaderUpgrade(
+        detection: BootloaderDetection,
+        job: DfuJob.BootloaderUpgrade,
         target: String,
-        asset: BootloaderDfuZip,
-        updateState: (FirmwareUpdateState) -> Unit,
-    ): FirmwareArtifact? {
-        var appZip: FirmwareArtifact? = null
-        var bootloaderZip: FirmwareArtifact? = null
-        return try {
-            withContext(ioDispatcher) {
-                appZip = obtainZipFile(release, hardware, null, updateState)
-                val appArtifact = appZip ?: return@withContext null
-                val appPkg = parseDfuZipEntries(firmwareFileHandler.extractPackageEntries(appArtifact))
-
-                bootloaderZip =
-                    downloadWithProgress(
-                        updateState,
-                        UiText.Resource(Res.string.firmware_update_bootloader_downloading),
-                    ) { onProgress ->
-                        firmwareRetriever.retrieveBootloaderDfuZip(asset, onProgress)
-                    }
-                val bootloaderArtifact =
-                    bootloaderZip
-                        ?: run {
-                            updateState(
-                                FirmwareUpdateState.Error(
-                                    UiText.Resource(Res.string.firmware_update_bootloader_unverified, asset.fileName),
-                                    nothingWritten = true,
-                                ),
-                            )
-                            return@withContext appArtifact
-                        }
-                val bootloaderPkg =
-                    parseBootloaderDfuZipEntries(firmwareFileHandler.extractPackageEntries(bootloaderArtifact))
-
-                val preStart =
-                    enterDfuMode(target, radioController, bleScanner, bleConnectionFactory, dispatchers, updateState)
-                if (detectBootloaderProtocol(target, updateState) == BootloaderDetection.SecureObserved) {
-                    // Nothing was written; reset it back to its application instead of leaving it in DFU mode. If the
-                    // reset could not be sent the board may still be in its bootloader, so the failure keeps its
-                    // record.
-                    if (!resetStaleBootloader(DfuProtocolKind.SECURE, target, preStart)) {
-                        throw DfuException.TransferFailed(
-                            "Bootloader speaks Secure DFU and could not be reset back to its application",
-                        )
-                    }
-                    throw DfuException.BootloaderNotLegacy()
-                }
-                val budget = DfuAttemptBudget(LEGACY_SESSION_ATTEMPTS, LEGACY_SESSION_ATTEMPTS)
-                runDfuUploadWithRetry(
-                    protocol = DfuProtocolKind.LEGACY,
-                    target = target,
-                    pkg = bootloaderPkg,
-                    budget = budget,
-                    preStart = preStart,
-                    updateState = updateState,
-                    session =
-                    UploadSessionOptions(
-                        beforeUpload = { transport ->
-                            requireBootloaderMatches(readIdentity(transport), asset)
-                        },
-                        reportSuccess = false,
-                        uploadMessage = UiText.Resource(Res.string.firmware_update_bootloader_uploading),
-                    ),
+        preStart: PreStartBudget,
+        onEvent: (UpdateEvent) -> Unit,
+    ) {
+        if (detection == BootloaderDetection.SecureObserved) {
+            // Nothing was written; reset it back to its application instead of leaving it in DFU mode. If the
+            // reset could not be sent the board may still be in its bootloader, so the failure keeps its
+            // record.
+            if (!resetStaleBootloader(DfuProtocolKind.SECURE, target, preStart)) {
+                throw DfuException.TransferFailed(
+                    "Bootloader speaks Secure DFU and could not be reset back to its application",
                 )
-                    .throwOnFailure()
-
-                updateState(
-                    FirmwareUpdateState.Processing(
-                        ProgressState(UiText.Resource(Res.string.firmware_update_bootloader_installing)),
-                    ),
-                )
-                if (!awaitBootloaderAfterSwap(target)) throw BootloaderSwapTimeout()
-
-                var after: BootloaderIdentity? = null
-                var lowSpeed = false
-                runDfuUploadWithRetry(
-                    protocol = DfuProtocolKind.LEGACY,
-                    target = target,
-                    pkg = appPkg,
-                    budget = budget,
-                    preStart = PreStartBudget(PRE_START_BUDGET),
-                    updateState = updateState,
-                    session =
-                    UploadSessionOptions(
-                        beforeUpload = { transport ->
-                            after = readIdentity(transport)
-                            lowSpeed = transport.isLowSpeedTransfer
-                        },
-                        reportSuccess = false,
-                        uploadMessage = UiText.Resource(Res.string.firmware_update_uploading_after_bootloader),
-                    ),
-                )
-                    .throwOnFailure()
-
-                val installed = after?.version
-                Logger.i { "Bootloader DFU: after upgrade the bootloader reports ${after?.firmwareRevision}" }
-                if (installed != null && installed.toString() != asset.version) {
-                    updateState(
-                        FirmwareUpdateState.Error(
-                            UiText.Resource(
-                                Res.string.firmware_update_bootloader_not_upgraded,
-                                installed.toString(),
-                                asset.version,
-                            ),
-                        ),
-                    )
-                } else {
-                    updateState(FirmwareUpdateState.Success(wasLowSpeedTransfer = lowSpeed))
-                }
-                appArtifact
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            Logger.e(e) { "Bootloader DFU: failed" }
-            updateState(e.toErrorState())
-            appZip
-        } finally {
-            bootloaderZip?.let { withContext(NonCancellable) { firmwareFileHandler.deleteFile(it) } }
+            throw DfuException.BootloaderNotLegacy()
+        }
+        val budget = DfuAttemptBudget(sessionTimings.legacySessionAttempts, sessionTimings.legacySessionAttempts)
+        runDfuUploadWithRetry(
+            protocol = DfuProtocolKind.LEGACY,
+            target = target,
+            pkg = job.images.bootloader,
+            budget = budget,
+            preStart = preStart,
+            onEvent = onEvent,
+            session =
+            UploadSessionOptions(
+                beforeUpload = { transport ->
+                    requireBootloaderMatches(readIdentity(transport), job.asset)
+                },
+                reportSuccess = false,
+                image = UploadImage.Bootloader,
+            ),
+        )
+            .throwOnFailure()
+
+        onEvent(UpdateEvent.BootloaderInstalling)
+        if (!awaitBootloaderAfterSwap(target)) throw DfuException.BootloaderSwapTimeout()
+
+        var after: BootloaderIdentity? = null
+        var lowSpeed = false
+        runDfuUploadWithRetry(
+            protocol = DfuProtocolKind.LEGACY,
+            target = target,
+            pkg = job.images.application,
+            budget = budget,
+            preStart = PreStartBudget(sessionTimings.preStartBudget),
+            onEvent = onEvent,
+            session =
+            UploadSessionOptions(
+                beforeUpload = { transport ->
+                    after = readIdentity(transport)
+                    lowSpeed = transport.isLowSpeedTransfer
+                },
+                reportSuccess = false,
+                image = UploadImage.ApplicationAfterBootloader,
+            ),
+        )
+            .throwOnFailure()
+
+        val installed = after?.version
+        Logger.i { "Bootloader DFU: after upgrade the bootloader reports ${after?.firmwareRevision}" }
+        if (installed != null && installed.toString() != job.asset.version) {
+            onEvent(UpdateEvent.Failed(UpdateFailure.BootloaderNotUpgraded(installed.toString(), job.asset.version)))
+        } else {
+            onEvent(UpdateEvent.Completed(lowSpeed))
         }
     }
 
@@ -801,8 +509,8 @@ class SecureDfuHandler(
      */
     private suspend fun awaitBootloaderAfterSwap(target: String): Boolean {
         val targetAddresses = setOf(target, calculateMacPlusOne(target))
-        val deadline = TimeSource.Monotonic.markNow() + BOOTLOADER_SWAP_TIMEOUT
-        delay(BOOTLOADER_SWAP_FIRST_SCAN_DELAY)
+        val deadline = TimeSource.Monotonic.markNow() + sessionTimings.bootloaderSwapTimeout
+        delay(sessionTimings.bootloaderSwapFirstScanDelay)
         while (deadline.hasNotPassedNow()) {
             val hit =
                 scanForBleDeviceTolerant(
@@ -828,13 +536,8 @@ class SecureDfuHandler(
      * both protocols are tried (Legacy first) before the update is declared failed. `Unknown` means neither service was
      * observed in the detection windows.
      */
-    private suspend fun detectBootloaderProtocol(
-        target: String,
-        updateState: (FirmwareUpdateState) -> Unit,
-    ): BootloaderDetection {
-        updateState(
-            FirmwareUpdateState.Processing(ProgressState(UiText.Resource(Res.string.firmware_update_waiting_reboot))),
-        )
+    private suspend fun detectBootloaderProtocol(target: String, onEvent: (UpdateEvent) -> Unit): BootloaderDetection {
+        onEvent(UpdateEvent.WaitingForReboot)
         val macPlusOne = calculateMacPlusOne(target)
         val targetAddresses = setOf(target, macPlusOne)
         Logger.i { "DFU: detect — predicate matches original MAC and MAC+1" }
@@ -868,8 +571,8 @@ class SecureDfuHandler(
     }
 
     /**
-     * [scanForBleDevice] with `retryCount = 1`, `scanTimeout = DETECT_SCAN_TIMEOUT` — detection's fixed shape — but
-     * tolerant of Android's BLE scan-start quota: with no internal retry budget of its own, a throttled scan here would
+     * [scanForBleDevice] with `retryCount = 1`, `timeout = detectScanTimeout` — detection's fixed shape — but tolerant
+     * of Android's BLE scan-start quota: with no internal retry budget of its own, a throttled scan here would
      * otherwise propagate straight out of [detectBootloaderProtocol] and abort the whole DFU attempt before a single
      * reconnect attempt ran. Waits the reported cooldown (or the same detect timeout, if the failure carried none) and
      * tries once more; if that also can't start a scan, returns null so detection degrades to
@@ -887,14 +590,17 @@ class SecureDfuHandler(
                     scanner = bleScanner,
                     tag = tag,
                     serviceUuid = serviceUuid,
-                    retryCount = 1,
-                    retryDelay = 0.seconds,
-                    scanTimeout = DETECT_SCAN_TIMEOUT,
+                    timings =
+                    BleScanTimings(
+                        retryCount = 1,
+                        retryDelay = Duration.ZERO,
+                        timeout = sessionTimings.detectScanTimeout,
+                    ),
                     predicate = predicate,
                 )
             } catch (e: BleScanStartException) {
                 Logger.w(e) { "$tag: scan could not start (${e.reason}), pass ${pass + 1}/2" }
-                if (pass == 0) delay(e.retryAfter ?: DETECT_SCAN_TIMEOUT)
+                if (pass == 0) delay(e.retryAfter ?: sessionTimings.detectScanTimeout)
             }
         }
         return null
@@ -912,24 +618,18 @@ class SecureDfuHandler(
         pkg: DfuZipPackage,
         budget: DfuAttemptBudget,
         preStart: PreStartBudget,
-        updateState: (FirmwareUpdateState) -> Unit,
+        onEvent: (UpdateEvent) -> Unit,
         session: UploadSessionOptions = UploadSessionOptions(),
     ): DfuUploadResult = runDfuRetryLoop(
         protocol = protocol,
         budget = budget,
-        maxStaleResets = MAX_LEGACY_STALE_RESETS,
+        maxStaleResets = sessionTimings.maxLegacyStaleResets,
         runUploadSession = { profile ->
-            runUploadSession(protocol, target, pkg, profile, preStart, updateState, session)
+            runUploadSession(protocol, target, pkg, profile, preStart, onEvent, session)
         },
         resetStaleBootloader = { resetStaleBootloader(protocol, target, preStart) },
-        interAttemptDelay = { delay(SESSION_RETRY_DELAY_MS) },
-        onRetryScheduled = { next, total ->
-            updateState(
-                FirmwareUpdateState.Processing(
-                    ProgressState(UiText.Resource(Res.string.firmware_update_retrying_upload, next, total)),
-                ),
-            )
-        },
+        interAttemptDelay = { delay(sessionTimings.sessionRetryDelay) },
+        onRetryScheduled = { next, total -> onEvent(UpdateEvent.RetryScheduled(next, total)) },
     )
 
     private fun createTransport(
@@ -941,17 +641,26 @@ class SecureDfuHandler(
         // Legacy transport receives the selected stream profile; default NORMAL keeps prior behavior for any caller
         // that does not pass an explicit profile (e.g. reset-prime, which is a control-point operation only).
         DfuProtocolKind.LEGACY ->
-            LegacyDfuTransport(bleScanner, bleConnectionFactory, target, dispatchers.default, legacyProfile, image)
+            LegacyDfuTransport(
+                bleScanner,
+                bleConnectionFactory,
+                target,
+                dispatchers.default,
+                legacyProfile,
+                image,
+                timings,
+            )
 
-        DfuProtocolKind.SECURE -> SecureDfuTransport(bleScanner, bleConnectionFactory, target, dispatchers.default)
+        DfuProtocolKind.SECURE ->
+            SecureDfuTransport(bleScanner, bleConnectionFactory, target, dispatchers.default, timings)
     }
 
     /**
      * Reboot a bootloader wedged in a stale DFU session. Connects a fresh transport (which is responsive before any
      * START) and issues RESET (0x06) via the bounded [DfuUploadTransport.abort], then closes the connection and waits
-     * for the configured [RESET_PRIME_REBOOT_WAIT_MS] reboot/re-advertisement interval. Operational [Exception]s during
-     * abort are best-effort (swallowed by [DfuUploadTransport.abort]); structured-concurrency cancellation and [Error]
-     * subtypes propagate per the abort contract.
+     * for the configured [DfuSessionTimings.resetPrimeRebootWait] reboot/re-advertisement interval. Operational
+     * [Exception]s during abort are best-effort (swallowed by [DfuUploadTransport.abort]); structured-concurrency
+     * cancellation and [Error] subtypes propagate per the abort contract.
      */
     private suspend fun resetStaleBootloader(
         protocol: DfuProtocolKind,
@@ -980,7 +689,7 @@ class SecureDfuHandler(
         } finally {
             withContext(NonCancellable) { transport.close() }
         }
-        delay(RESET_PRIME_REBOOT_WAIT_MS)
+        delay(sessionTimings.resetPrimeRebootWait)
         return resetSent
     }
 
@@ -992,7 +701,7 @@ class SecureDfuHandler(
         pkg: DfuZipPackage,
         legacyProfile: LegacyDfuStreamProfile,
         preStart: PreStartBudget,
-        updateState: (FirmwareUpdateState) -> Unit,
+        onEvent: (UpdateEvent) -> Unit,
         session: UploadSessionOptions = UploadSessionOptions(),
     ): DfuUploadResult {
         val transport: DfuUploadTransport = createTransport(protocol, target, legacyProfile, pkg.image)
@@ -1000,57 +709,41 @@ class SecureDfuHandler(
         var protocolEngaged = false
         var sessionFailure: Throwable? = null
         try {
-            preStart.bounded { connectWithRetry(transport, protocol, updateState) }
+            preStart.bounded { connectWithRetry(transport, protocol, onEvent) }
             protocolEngaged = true
             session.beforeUpload?.let { check -> preStart.bounded { check(transport) } }
 
-            updateState(
-                FirmwareUpdateState.Processing(ProgressState(UiText.Resource(Res.string.firmware_update_starting_dfu))),
-            )
+            onEvent(UpdateEvent.StartingDfu)
             Logger.i {
                 "DFU: Sending init packet (${pkg.initPacket.size} bytes) and firmware " +
                     "(${pkg.firmware.size} bytes) via $protocol"
             }
             transport.transferInitPacket(pkg.initPacket).getOrThrow()
 
-            val uploadMsg = session.uploadMessage ?: UiText.Resource(Res.string.firmware_update_uploading)
-            val slowHint =
-                if (transport.isLowSpeedTransfer) {
-                    UiText.Resource(Res.string.firmware_update_slow_bootloader_hint)
-                } else {
-                    null
-                }
-            updateState(FirmwareUpdateState.Updating(ProgressState(uploadMsg, 0f, hint = slowHint)))
+            val lowSpeed = transport.isLowSpeedTransfer
+            onEvent(UpdateEvent.Streaming(session.image, lowSpeed))
 
             val firmwareSize = pkg.firmware.size
-            val throughputTracker = ThroughputTracker()
             transport
                 .transferFirmware(
                     pkg.firmware,
                     onPhase = { phase ->
                         if (phase != DfuUploadPhase.PREPARING) preStart.markStarted()
-                        updateState(dfuUploadPhaseState(phase, uploadMsg, slowHint))
+                        onEvent(dfuUploadPhaseEvent(phase, session.image, lowSpeed))
                     },
                 ) { progress ->
                     // Secure DFU reports no phases; its first progress callback comes after the bootloader accepted
                     // the start.
                     preStart.markStarted()
-                    val bytesSent = (progress * firmwareSize).toLong()
-                    throughputTracker.record(bytesSent)
-                    val details = formatTransferProgress(progress, firmwareSize, throughputTracker.bytesPerSecond())
-                    updateState(
-                        FirmwareUpdateState.Updating(ProgressState(uploadMsg, progress, details, hint = slowHint)),
-                    )
+                    onEvent(UpdateEvent.Progress(progress, firmwareSize))
                 }
                 .getOrThrow()
 
-            updateState(
-                FirmwareUpdateState.Processing(ProgressState(UiText.Resource(Res.string.firmware_update_validating))),
-            )
+            onEvent(UpdateEvent.Validating)
 
             completed = true
             if (session.reportSuccess) {
-                updateState(FirmwareUpdateState.Success(wasLowSpeedTransfer = transport.isLowSpeedTransfer))
+                onEvent(UpdateEvent.Completed(transport.isLowSpeedTransfer))
             }
             return DfuUploadResult.Success
         } catch (e: CancellationException) {
@@ -1074,87 +767,30 @@ class SecureDfuHandler(
     private suspend fun connectWithRetry(
         transport: DfuUploadTransport,
         protocol: DfuProtocolKind,
-        updateState: (FirmwareUpdateState) -> Unit,
+        onEvent: (UpdateEvent) -> Unit,
     ) {
         val serviceUuid = protocol.serviceUuid()
+        val attempts = sessionTimings.connectAttempts
         retryWithDelay(
-            attempts = CONNECT_ATTEMPTS,
-            retryDelayMillis = RETRY_DELAY_MS,
-            onAttempt = { attempt ->
-                updateState(
-                    FirmwareUpdateState.Processing(
-                        ProgressState(
-                            UiText.Resource(
-                                Res.string.firmware_update_connecting_attempt,
-                                attempt,
-                                CONNECT_ATTEMPTS,
-                            ),
-                        ),
-                    ),
-                )
-            },
+            attempts = attempts,
+            retryDelayMillis = sessionTimings.connectRetryDelay.inWholeMilliseconds,
+            onAttempt = { attempt -> onEvent(UpdateEvent.Connecting(attempt, attempts)) },
             block = { attempt ->
                 Logger.i {
-                    "DFU: Connect attempt $attempt/$CONNECT_ATTEMPTS via $protocol (scan service=$serviceUuid)"
+                    "DFU: Connect attempt $attempt/$attempts via $protocol (scan service=$serviceUuid)"
                 }
                 transport.connectToDfuMode().onFailure {
                     Logger.w(it) {
-                        "DFU: Connect attempt $attempt/$CONNECT_ATTEMPTS via $protocol failed: ${it.message}"
+                        "DFU: Connect attempt $attempt/$attempts via $protocol failed: ${it.message}"
                     }
                 }
             },
         )
             .getOrElse {
                 throw DfuException.ConnectionFailed(
-                    "Failed to connect to DFU device via $protocol after $CONNECT_ATTEMPTS attempts",
+                    "Failed to connect to DFU device via $protocol after $attempts attempts",
                     it,
                 )
             }
-    }
-
-    private suspend fun obtainZipFile(
-        release: FirmwareRelease,
-        hardware: DeviceHardware,
-        firmwareUri: CommonUri?,
-        updateState: (FirmwareUpdateState) -> Unit,
-    ): FirmwareArtifact? {
-        if (firmwareUri != null) {
-            return FirmwareArtifact(uri = firmwareUri, fileName = firmwareUri.pathSegments.lastOrNull())
-        }
-
-        val path =
-            downloadWithProgress(updateState) { onProgress ->
-                firmwareRetriever.retrieveOtaFirmware(release, hardware, onProgress)
-            }
-
-        if (path == null) {
-            updateState(
-                FirmwareUpdateState.Error(
-                    UiText.Resource(Res.string.firmware_update_not_found_in_release, hardware.displayName),
-                    nothingWritten = true,
-                ),
-            )
-        }
-        return path
-    }
-
-    private companion object {
-        /**
-         * Per-service scan timeout for bootloader protocol detection. Applied to both Legacy (1530) and Secure (FE59)
-         * scans. Sequential, so worst-case detection is 2× this value.
-         */
-        private val DETECT_SCAN_TIMEOUT = 8.seconds
-
-        /** Delay between whole-session retries (lets the bootloader settle / resume advertising). */
-        private const val SESSION_RETRY_DELAY_MS = 2_000L
-
-        /** Wait after a reset-prime RESET for the bootloader to reboot and re-advertise a clean OTA session. */
-        private const val RESET_PRIME_REBOOT_WAIT_MS = 4_000L
-
-        /** Bound on the bootloader's own SoftDevice+bootloader swap after ACTIVATE. */
-        private val BOOTLOADER_SWAP_TIMEOUT = 6.minutes
-
-        /** The swap never finishes this fast, and scanning it out only spends the scan-start quota. */
-        private val BOOTLOADER_SWAP_FIRST_SCAN_DELAY = 30.seconds
     }
 }

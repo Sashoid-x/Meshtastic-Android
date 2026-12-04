@@ -259,7 +259,6 @@
     <string name="debug_filter_add">Добавяне на филтър</string>
     <string name="debug_filter_add_custom">Добавяне на персонализиран филтър</string>
     <string name="debug_filter_clear">Изчистване на всички филтри</string>
-    <string name="debug_filter_included">Филтъра включва</string>
     <string name="debug_filter_preset_title">Предварително зададени филтри</string>
     <string name="debug_filters">Филтри</string>
     <string name="debug_logcat_refresh">Опресняване</string>
@@ -336,7 +335,6 @@
     <string name="discovery_scan_failed">Сканирането не е успешно: %1$s</string>
     <string name="discovery_scan_history">История на сканирането</string>
     <string name="discovery_scan_progress">Напредък на сканирането</string>
-    <string name="discovery_start_scan_disabled">Бутонът за стартиране на сканиране е деактивиран. %1$s</string>
     <string name="discovery_start_scan_reason_24ghz_unsupported">радио хардуерът не поддържа 2.4 GHz</string>
     <string name="discovery_start_scan_reason_not_connected">устройството не е свързано</string>
     <string name="discovery_stat_analysis">Анализ</string>
@@ -350,7 +348,6 @@
     <string name="discovery_stat_online_total_nodes">Онлайн / Общо възли</string>
     <string name="discovery_stat_packets_rx">Пакети RX</string>
     <string name="discovery_stat_packets_tx">Пакети TX</string>
-    <string name="discovery_stat_selected">Избрани</string>
     <string name="discovery_stat_status">Статус</string>
     <string name="discovery_stat_total_messages">Общо съобщения</string>
     <string name="discovery_stat_total_unique_nodes">Общо уникални възли</string>
@@ -413,6 +410,8 @@
     <string name="duration_hours_short">%1$dч</string>
     <string name="duration_minutes_short">%1$dм</string>
     <string name="duration_seconds_short">%1$dс</string>
+    <string name="duration_value_label_milliseconds">Милисекунди</string>
+    <string name="duration_value_label_seconds">Секунди</string>
     <string name="dynamic">Динамична</string>
     <string name="easily_set_up_private_mesh_networks">Настройте лесно частни mesh мрежи за сигурна и надеждна комуникация в отдалечени райони.</string>
     <string name="edit">Редактирай</string>
@@ -1144,6 +1143,7 @@
     <string name="request_device_metrics">Метрики на устройството</string>
     <string name="request_environment_metrics">Показатели на околната среда</string>
     <string name="request_metadata">Метаданни</string>
+    <string name="request_position">Заявка за позиция</string>
     <string name="request_power_metrics">Показатели на мощност</string>
     <string name="request_telemetry">Заявка за телеметрия</string>
     <string name="requesting_from">Заявка за %1$s от %2$s</string>
@@ -1222,7 +1222,6 @@
     <string name="select">Изберете</string>
     <string name="select_all">Избери всички</string>
     <string name="selected">Избрани</string>
-    <string name="selected_map_type">Избран тип на картата</string>
     <string name="send">Изпрати</string>
     <!-- SERIAL -->
     <string name="serial">Серийна</string>

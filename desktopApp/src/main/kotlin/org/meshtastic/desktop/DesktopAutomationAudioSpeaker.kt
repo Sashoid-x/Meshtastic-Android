@@ -17,12 +17,17 @@
 package org.meshtastic.desktop
 
 import co.touchlab.kermit.Logger
-import org.koin.core.annotation.Single
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import org.meshtastic.core.automation.engine.AutomationAudioSpeaker
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 
-@Single(binds = [AutomationAudioSpeaker::class])
+@SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
+@Inject
 class DesktopAutomationAudioSpeaker : AutomationAudioSpeaker {
 
     override fun playAlarm(alarmType: String, durationSeconds: Int) {

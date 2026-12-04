@@ -18,14 +18,19 @@ package org.meshtastic.feature.automation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.koin.core.annotation.InjectedParam
-import org.koin.core.annotation.KoinViewModel
 import org.meshtastic.core.automation.engine.ActionExecutor
 import org.meshtastic.core.automation.engine.TriggerEvent
 import org.meshtastic.core.automation.model.AutomationAction
@@ -68,9 +73,9 @@ private const val MAX_HOUR_OF_DAY = 23
 
 @OptIn(ExperimentalUuidApi::class)
 @Suppress("TooManyFunctions")
-@KoinViewModel
+@AssistedInject
 class AutomationBuilderViewModel(
-    @InjectedParam val route: AutomationRoute.AutomationBuilder? = null,
+    @Assisted val route: AutomationRoute.AutomationBuilder? = null,
     private val repository: AutomationRepository,
     nodeRepository: NodeRepository? = null,
     private val actionExecutor: ActionExecutor? = null,
@@ -368,5 +373,12 @@ class AutomationBuilderViewModel(
             _uiState.update { it.copy(isSaved = true, isDirty = false, validationErrors = emptyList()) }
             onSaved()
         }
+    }
+
+    @AssistedFactory
+    @ManualViewModelAssistedFactoryKey
+    @ContributesIntoMap(AppScope::class)
+    fun interface Factory : ManualViewModelAssistedFactory {
+        fun create(route: AutomationRoute.AutomationBuilder?): AutomationBuilderViewModel
     }
 }

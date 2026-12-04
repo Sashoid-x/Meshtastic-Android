@@ -18,6 +18,10 @@ package org.meshtastic.feature.settings
 
 import androidx.lifecycle.ViewModel
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,7 +30,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import okio.BufferedSink
-import org.koin.core.annotation.KoinViewModel
 import org.meshtastic.core.common.BuildConfigProvider
 import org.meshtastic.core.common.database.DatabaseManager
 import org.meshtastic.core.common.state.HiddenFeaturesUnlock
@@ -66,12 +69,13 @@ private const val PEEK_SAMPLE_SIZE_BYTES = 1024L
 private const val UTF8_BOM_SIZE = 3L
 private val UTF8_BOM = okio.ByteString.of(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())
 
-@KoinViewModel
+@ViewModelKey
+@ContributesIntoMap(AppScope::class, binding<ViewModel>())
 @Suppress("LongParameterList", "TooManyFunctions")
 class SettingsViewModel(
     radioConfigRepository: RadioConfigRepository,
     private val radioController: RadioController,
-    private val nodeRepository: NodeRepository,
+    nodeRepository: NodeRepository,
     private val uiPrefs: UiPrefs,
     private val buildConfigProvider: BuildConfigProvider,
     private val databaseManager: DatabaseManager,
@@ -83,7 +87,7 @@ class SettingsViewModel(
     private val exportMessagesUseCase: ExportMessagesUseCase,
     private val importMessagesUseCase: ImportMessagesUseCase,
     private val importMessagesFromCsvUseCase: ImportMessagesFromCsvUseCase,
-    private val isOtaCapableUseCase: IsOtaCapableUseCase,
+    isOtaCapableUseCase: IsOtaCapableUseCase,
     private val fileService: FileService,
     private val hiddenFeaturesUnlock: HiddenFeaturesUnlock,
     private val appUpdateService: AppUpdateService,

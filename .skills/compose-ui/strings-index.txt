@@ -53,6 +53,7 @@ action_set_ringtone
 action_show_message_status
 action_toggle_translation
 action_translate_message
+action_view_original_message
 actions
 adc_multiplier_override
 adc_voltage
@@ -215,6 +216,8 @@ archived_channel_read_only
 are_you_sure
 are_you_sure_change_default
 audio
+audio_bitrate_codec2_700
+audio_bitrate_codec2_700b
 audio_config
 ### AUTO ###
 auto_topology_discovery_interval_10m
@@ -673,6 +676,7 @@ connection_failure_out_of_range
 connection_failure_pairing_failed
 connection_failure_pairing_required
 connection_failure_unknown
+connection_failure_unreachable
 connection_phase_connecting
 connection_phase_handshake_config
 connection_phase_handshake_nodes
@@ -715,9 +719,9 @@ debug_export_success
 debug_filter_add
 debug_filter_add_custom
 debug_filter_clear
-debug_filter_included
 debug_filter_preset_title
 debug_filters
+debug_log_settings
 debug_logcat_empty
 debug_logcat_refresh
 debug_logs_export
@@ -850,7 +854,6 @@ discovery_scan_summary
 discovery_session_detail
 discovery_shifting_to
 discovery_start_scan
-discovery_start_scan_disabled
 discovery_start_scan_reason_24ghz_unsupported
 discovery_start_scan_reason_no_presets
 discovery_start_scan_reason_not_connected
@@ -873,7 +876,6 @@ discovery_stat_packets_tx
 discovery_stat_preset_results
 discovery_stat_presets_scanned
 discovery_stat_rf_health
-discovery_stat_selected
 discovery_stat_sensor_pkts
 discovery_stat_session_overview
 discovery_stat_status
@@ -882,7 +884,6 @@ discovery_stat_total_dwell_time
 discovery_stat_total_messages
 discovery_stat_total_unique_nodes
 discovery_stat_unique_nodes
-discovery_stat_unselected
 discovery_stop_scan
 discovery_summary_not_available
 discovery_time_remaining
@@ -970,10 +971,19 @@ download_this_area
 duplicated_public_key_title
 ### DURATION ###
 duration_ago
+duration_custom_option
 duration_days_short
+duration_error_invalid_number
+duration_hint_max
+duration_hint_min
+duration_hint_min_or_unset
+duration_hint_range
+duration_hint_range_or_unset
 duration_hours_short
 duration_minutes_short
 duration_seconds_short
+duration_value_label_milliseconds
+duration_value_label_seconds
 dynamic
 easily_set_up_private_mesh_networks
 edit
@@ -1423,12 +1433,14 @@ label_print_error_rejected
 label_print_error_scan_busy
 label_print_error_unsupported
 label_print_error_wrong_roll
+label_print_ethernet
 label_print_include_pin
 label_print_length
 label_print_length_mm
 label_print_name_tag_title
 label_print_none_found
 label_print_permission
+label_print_pin
 label_print_pin_warning
 label_print_preview_channel
 label_print_preview_connect
@@ -1444,6 +1456,7 @@ label_print_replaces_channels
 label_print_search_again
 label_print_searching
 label_print_stock_hint
+label_print_wifi
 label_with_unit
 last_heard_filter_label
 last_position_update
@@ -1680,6 +1693,10 @@ mark_unread_selected
 match_all
 match_any
 max
+media_open_in_browser
+media_pause
+media_playback_error
+media_video
 ### MESH ###
 mesh_beacon
 mesh_beacon_broadcast
@@ -1881,6 +1898,7 @@ mirror_hint_tap_touch
 mirror_key_down
 mirror_key_left
 mirror_key_ok
+mirror_key_ok_long_press
 mirror_key_right
 mirror_key_up
 mirror_keyboard
@@ -1894,6 +1912,8 @@ module_settings
 modules_already_unlocked
 modules_unlocked
 more_reactions
+move_down
+move_up
 mpwrd_os
 ### MQTT ###
 mqtt
@@ -2411,6 +2431,7 @@ remote_shell_reconnect
 remote_shell_send
 remote_shell_session_closed
 remote_shell_session_closed_reason
+remote_shell_show_keyboard
 remote_shell_status_closed
 remote_shell_status_closing
 remote_shell_status_failed
@@ -2440,9 +2461,12 @@ request_failed_from
 request_host_metrics
 request_local_stats
 request_metadata
+request_neighbor_info
 request_pax_metrics
+request_position
 request_power_metrics
 request_telemetry
+request_traceroute
 request_user_info
 requesting_from
 requesting_neighbor_info_from

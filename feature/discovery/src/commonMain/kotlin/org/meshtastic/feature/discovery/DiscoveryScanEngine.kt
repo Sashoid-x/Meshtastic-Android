@@ -19,6 +19,9 @@
 package org.meshtastic.feature.discovery
 
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -34,7 +37,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
-import org.koin.core.annotation.Single
 import org.meshtastic.core.common.di.ApplicationCoroutineScope
 import org.meshtastic.core.common.state.OperationLease
 import org.meshtastic.core.common.state.RadioOperation
@@ -80,7 +82,8 @@ import org.meshtastic.core.model.Channel as ChannelModel
  * persists aggregated results via [DiscoveryDao]. Public presets are scanned on the public mesh: the default slot with
  * the default public channel, with the user's own primary channel and LoRa config restored afterward.
  */
-@Single
+@SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
 @Suppress("LargeClass", "LongParameterList")
 class DiscoveryScanEngine(
     private val radioController: RadioController,
@@ -90,7 +93,7 @@ class DiscoveryScanEngine(
     private val collectorRegistry: DiscoveryPacketCollectorRegistry,
     private val discoveryDao: DiscoveryDao,
     private val aiProvider: DiscoverySummaryAiProvider,
-    private val applicationScope: ApplicationCoroutineScope,
+    applicationScope: ApplicationCoroutineScope,
     private val dispatchers: CoroutineDispatchers,
     private val meshPrefs: MeshPrefs,
     private val radioOperationLock: RadioOperationLock,
@@ -778,7 +781,9 @@ class DiscoveryScanEngine(
         for (neighbor in ni.neighbors) {
             val neighborNum = neighbor.node_id.toLong()
             // Only a node not yet heard is added as mesh; one already heard directly keeps its type.
-            collectedNodes.getOrPut(neighborNum) { CollectedNodeData(nodeNum = neighborNum, neighborType = "mesh") }
+            if (neighborNum !in collectedNodes) {
+                collectedNodes[neighborNum] = CollectedNodeData(nodeNum = neighborNum, neighborType = "mesh")
+            }
         }
     }
 

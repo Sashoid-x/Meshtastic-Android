@@ -746,7 +746,7 @@ actual fun saveFileToDownloads(fileName: String, data: ByteArray): String? {
     // 2. Fallback: app's external files dir (fully writable on Android 10+ without permissions, accessible to
     // FileProvider)
     try {
-        val context = org.koin.mp.KoinPlatform.getKoin().getOrNull<Context>()
+        val context = org.meshtastic.core.common.ContextServices.app
         val baseDir =
             context?.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)
                 ?: context?.filesDir

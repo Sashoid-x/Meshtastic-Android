@@ -16,8 +16,6 @@
  */
 package org.meshtastic.feature.settings
 
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,7 +44,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -99,10 +96,8 @@ import org.meshtastic.core.ui.theme.AppTheme
 import org.meshtastic.feature.settings.component.ExpressiveSection
 import kotlin.time.Duration.Companion.seconds
 
-private const val CAROUSEL_INTERVAL_MS = 3000L
-private const val CROSSFADE_DURATION_MS = 500
-private val CAROUSEL_IMAGE_WIDTH = 110.dp
-private val CAROUSEL_IMAGE_HEIGHT = 130.dp
+private val DEVICE_IMAGE_WIDTH = 110.dp
+private val DEVICE_IMAGE_HEIGHT = 130.dp
 private const val TESTERS_CLICK_COUNT = 5
 private const val TESTERS_TIMEOUT_SECONDS = 1
 
@@ -402,14 +397,8 @@ private fun CopyrightFooter(modifier: Modifier = Modifier) {
 
 @Composable
 private fun NeedHardwareRow(onOpenHardwareLink: () -> Unit, modifier: Modifier = Modifier) {
-    var currentDeviceIndex by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(CAROUSEL_INTERVAL_MS)
-            currentDeviceIndex = (currentDeviceIndex + 1) % POPULAR_DEVICES.size
-        }
-    }
+    // One device per visit: an image that changes on its own needs a pause control (WCAG 2.2.2).
+    val device = remember { POPULAR_DEVICES.random() }
 
     Row(
         modifier = modifier.fillMaxWidth().clickable(onClick = onOpenHardwareLink).padding(16.dp),
@@ -417,28 +406,22 @@ private fun NeedHardwareRow(onOpenHardwareLink: () -> Unit, modifier: Modifier =
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Box(
-            modifier = Modifier.width(CAROUSEL_IMAGE_WIDTH).height(CAROUSEL_IMAGE_HEIGHT),
+            modifier = Modifier.width(DEVICE_IMAGE_WIDTH).height(DEVICE_IMAGE_HEIGHT),
             contentAlignment = Alignment.Center,
         ) {
-            Crossfade(
-                targetState = POPULAR_DEVICES[currentDeviceIndex],
-                animationSpec = tween(durationMillis = CROSSFADE_DURATION_MS),
-            ) { device ->
-                val imageUri = remember(device.svgFileName) { Res.getUri("files/${device.svgFileName}") }
-                AsyncImage(
-                    model = ImageRequest.Builder(LocalPlatformContext.current).data(imageUri).build(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
+            val imageUri = remember(device.svgFileName) { Res.getUri("files/${device.svgFileName}") }
+            AsyncImage(
+                model = ImageRequest.Builder(LocalPlatformContext.current).data(imageUri).build(),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
 
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 text = stringResource(Res.string.need_hardware),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleMediumEmphasized,
                 color = MaterialTheme.colorScheme.primary,
             )
             Text(

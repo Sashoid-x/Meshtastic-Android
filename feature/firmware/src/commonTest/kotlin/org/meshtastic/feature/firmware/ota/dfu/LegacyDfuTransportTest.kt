@@ -18,6 +18,7 @@
 
 package org.meshtastic.feature.firmware.ota.dfu
 
+import com.juul.kable.NotConnectedException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -467,7 +468,7 @@ class LegacyDfuTransportTest {
         /**
          * When `true`, the next `write()` to the Legacy Control Point characteristic suspends forever (via
          * [awaitCancellation]) instead of completing. Used to prove the bounded abort returns within
-         * [LegacyDfuTransport.RESET_WRITE_TIMEOUT] when the device never ACKs the RESET.
+         * `LegacyDfuTimings.resetWriteTimeout` when the device never ACKs the RESET.
          */
         var hangOnControlPointWrites: Boolean = false
 
@@ -902,7 +903,7 @@ class LegacyDfuTransportTest {
         // First NORMAL PRN boundary = prnInterval (10) × default packet size (20B, MTU not negotiated) = byte 200.
         // The responder fires this hook synchronously after accounting the 10th packet write, so completing the
         // deferred proves the stream has written bytes 0..200 and is about to enter awaitPacketReceiptDuringStream —
-        // long before virtual time can reach the 30s COMMAND_TIMEOUT that would otherwise mask the tripwire path.
+        // long before virtual time can reach the 30s commandTimeout that would otherwise mask the tripwire path.
         val reachedPrnBoundary = CompletableDeferred<Unit>()
         env.responder.onFirmwarePacketWrite = { bytes -> if (bytes >= 200L) reachedPrnBoundary.complete(Unit) }
 
@@ -964,6 +965,24 @@ class LegacyDfuTransportTest {
         assertSame(writeFailure, error.cause)
     }
 
+    @Test
+    fun `a link loss that beats the disconnected state classifies as MidStreamDisconnect`() = runTest {
+        val env = createConnectedTransport()
+        env.responder.scheme = LegacyResponderScheme.HappyPath
+
+        // KableBleConnection.profile() throws this when its connection scope dies, before connectionState flips.
+        val linkLoss = NotConnectedException("Connection lost during BLE profile execution")
+        env.responder.onFirmwarePacketWrite = { bytes -> if (bytes >= 20L) throw linkLoss }
+
+        env.transport.transferInitPacket(ByteArray(14)).getOrThrow()
+        val result = env.transport.transferFirmware(ByteArray(200)) {}
+
+        val error = assertIs<LegacyDfuException.MidStreamDisconnect>(result.exceptionOrNull())
+        assertEquals(20, error.bytesSent)
+        assertEquals(-1, error.lastConfirmedBytes)
+        assertSame(linkLoss, error.cause)
+    }
+
     /**
      * When the link is still Connected, a failed write must NOT be reclassified as
      * [LegacyDfuException.MidStreamDisconnect] — the original exception must escape unchanged so the caller can react
@@ -1021,11 +1040,11 @@ class LegacyDfuTransportTest {
     }
 
     @Test
-    fun `abort returns within RESET_WRITE_TIMEOUT when the RESET write hangs`() = runTest {
+    fun `abort returns within resetWriteTimeout when the RESET write hangs`() = runTest {
         val env = createConnectedTransport()
         env.service.hangOnControlPointWrites = true
 
-        // Run abort on the test dispatcher so virtual time advances past RESET_WRITE_TIMEOUT. The hanging write
+        // Run abort on the test dispatcher so virtual time advances past resetWriteTimeout. The hanging write
         // never completes; withTimeoutOrNull inside abort must return null and abort must return normally.
         val abortJob = async { env.transport.abort() }
         advanceUntilIdle()

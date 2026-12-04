@@ -19,7 +19,6 @@
 package org.meshtastic.feature.messaging
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +50,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -77,6 +77,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
@@ -129,6 +130,7 @@ import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.icon.Send
 import org.meshtastic.core.ui.icon.Warning
 import org.meshtastic.core.ui.theme.AppTheme
+import org.meshtastic.core.ui.util.LocalTvMode
 import org.meshtastic.core.ui.util.createClipEntry
 import org.meshtastic.core.ui.util.isFromSoftKeyboard
 import org.meshtastic.core.ui.util.rememberGetFileInfo
@@ -170,6 +172,9 @@ private const val FORMATTING_TOOLBAR_MIN_CHARS = 3
 // Byte counter appears only once the draft is within this much of the limit.
 private const val COUNTER_VISIBLE_WITHIN_BYTES = 20
 
+// The field's 4dp outer padding plus half of (56dp field - 48dp button) centres the button on a one-line field.
+private val SEND_BUTTON_TOP_PADDING = 8.dp
+
 /**
  * The main screen for displaying and sending messages to a contact or channel.
  *
@@ -182,7 +187,6 @@ private const val COUNTER_VISIBLE_WITHIN_BYTES = 20
  * @param onNavigateBack Callback to navigate back from this screen.
  */
 @Suppress("LongMethod", "CyclomaticComplexMethod")
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MessageScreen(
     contactKey: String,
@@ -192,6 +196,7 @@ fun MessageScreen(
     navigateToQuickChatOptions: () -> Unit,
     navigateToFilterSettings: () -> Unit,
     onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
     onForwardMessage: (String) -> Unit = {},
     navigateToExtNotification: () -> Unit = {},
 ) {
@@ -542,7 +547,7 @@ fun MessageScreen(
         }
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             if (inSelectionMode) {
@@ -780,7 +785,9 @@ fun MessageScreen(
             FullScreenImageViewer(images = images, initialIndex = initialIndex, onDismiss = { fullScreenImage = null })
         }
 
-        Box(Modifier.fillMaxSize().padding(paddingValues).focusable()) {
+        // On a TV this catch-all focus target would swallow the D-pad before it reaches a message.
+        val listFocus = if (LocalTvMode.current) Modifier else Modifier.focusable()
+        Box(Modifier.fillMaxSize().padding(paddingValues).then(listFocus)) {
             Column(Modifier.fillMaxSize()) {
                 val activeMinimizedState =
                     when {
@@ -868,12 +875,19 @@ fun MessageScreen(
                             },
                             onForwardMessage = onForwardMessage,
                             navigateToExtNotification = navigateToExtNotification,
+                            linkPreviewService = viewModel.linkPreviewService,
+                            onShowSnackbar = { viewModel.showSnackbar(it) },
                         ),
                         quickEmojis = viewModel.frequentEmojis,
                     )
                     // Show FAB if we can scroll towards the newest messages (index 0).
                     if (listState.canScrollBackward) {
-                        ScrollToBottomFab(coroutineScope, listState, unreadCount, newestUnreadSender)
+                        ScrollToBottomFab(
+                            coroutineScope = coroutineScope,
+                            listState = listState,
+                            unreadCount = unreadCount,
+                            newestUnreadSender = newestUnreadSender,
+                        )
                     }
                 }
             }
@@ -1064,7 +1078,6 @@ private fun remapBoundary(
  * it the latest node names. A fresh instance while the field is focused restarts the IME session, which on Android
  * hides and re-shows the keyboard.
  */
-@OptIn(ExperimentalFoundationApi::class)
 private fun mentionOutputTransformation(candidatesById: () -> Map<String, MentionCandidate>) = OutputTransformation {
     val source = toString()
     // Fast path: plain text with no mention tokens or markdown delimiters — skip all scanning.
@@ -1251,100 +1264,112 @@ internal fun MessageInput(
 
     var isFocused by remember { mutableStateOf(false) }
 
+    val sendButton: @Composable () -> Unit = {
+        // Colour, not just enablement, carries "this will send" — a greyed-out icon reads as broken rather
+        // than as waiting for input.
+        val sendEnabled = isEnabled && (canSend || mentionActive)
+        IconButton(onClick = onSendAction, enabled = sendEnabled) {
+            Icon(
+                imageVector = MeshtasticIcons.Send,
+                contentDescription = stringResource(Res.string.send),
+                tint =
+                if (sendEnabled) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
+        }
+    }
+    // D-pad focus search looks beyond the focused field's edge, so a trailing icon inside the field is unreachable.
+    val tvMode = LocalTvMode.current
+
     Column(modifier = modifier.fillMaxWidth()) {
         if (mentionActive) {
             MentionSuggestions(suggestions = suggestions, onPick = ::insertMention)
         }
-        OutlinedTextField(
-            modifier =
-            Modifier.fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp)
-                .onFocusChanged { isFocused = it.isFocused }
-                // Tunnel phase, not bubble: a multi-line field consumes Enter to insert its newline, so an
-                // Enter-to-send shortcut has to claim the event before the field ever sees it.
-                .onPreviewKeyEvent { keyEvent ->
-                    // Enter-to-send is a physical-keyboard shortcut, reached past with Shift. An on-screen keyboard
-                    // has no Shift, so its Enter is left alone to insert the newline it is labelled with.
-                    val isEnterNoShift =
-                        keyEvent.key == Key.Enter && !keyEvent.isShiftPressed && !keyEvent.isFromSoftKeyboard()
-                    if (isEnterNoShift) {
-                        if (keyEvent.type == KeyEventType.KeyUp) onSendAction()
-                        true // consume both KeyDown and KeyUp to prevent newline insertion
-                    } else {
-                        false
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            OutlinedTextField(
+                modifier =
+                Modifier.weight(1f)
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .onFocusChanged { isFocused = it.isFocused }
+                    // Tunnel phase, not bubble: a multi-line field consumes Enter to insert its newline, so an
+                    // Enter-to-send shortcut has to claim the event before the field ever sees it.
+                    .onPreviewKeyEvent { keyEvent ->
+                        // Enter-to-send is a physical-keyboard shortcut, reached past with Shift. An on-screen
+                        // keyboard
+                        // has no Shift, so its Enter is left alone to insert the newline it is labelled with.
+                        val isEnterNoShift =
+                            keyEvent.key == Key.Enter && !keyEvent.isShiftPressed && !keyEvent.isFromSoftKeyboard()
+                        if (isEnterNoShift) {
+                            if (keyEvent.type == KeyEventType.KeyUp) onSendAction()
+                            true // consume both KeyDown and KeyUp to prevent newline insertion
+                        } else {
+                            false
+                        }
+                    },
+                state = textFieldState,
+                outputTransformation = mentionOutput,
+                lineLimits = TextFieldLineLimits.MultiLine(1, MAX_LINES),
+                enabled = isEnabled,
+                shape = RoundedCornerShape(ROUNDED_CORNER_PERCENT.toFloat()),
+                isError = isOverLimit,
+                placeholder = { Text(stringResource(Res.string.type_a_message)) },
+                // A multi-line field must keep its Enter key: Compose only sets IME_FLAG_NO_ENTER_ACTION for
+                // ImeAction.Default, and without it an IME may swap Enter for the action, leaving no way to type a
+                // newline.
+                keyboardOptions =
+                KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Default),
+                supportingText = {
+                    // The counter is only useful as the limit approaches or when compression is active and saving space
+                    val isCompressedEffective =
+                        textCompressionEnabled &&
+                            isCompressionActive &&
+                            currentText.isNotEmpty() &&
+                            compressedByteLength < currentByteLength
+                    if (
+                        isEnabled &&
+                        (
+                            isCompressedEffective ||
+                                isCompressionActive ||
+                                effectiveByteLength >= maxByteSize - COUNTER_VISIBLE_WITHIN_BYTES
+                            )
+                    ) {
+                        val counterText =
+                            if (isCompressedEffective) {
+                                val bUnit = stringResource(Res.string.byte_unit_symbol)
+                                "\uD83D\uDDDC\uFE0F $compressedByteLength/$maxByteSize ($currentByteLength $bUnit)"
+                            } else if (isCompressionActive && textCompressionEnabled && currentText.isNotEmpty()) {
+                                "\uD83D\uDDDC\uFE0F $effectiveByteLength/$maxByteSize"
+                            } else {
+                                "$effectiveByteLength/$maxByteSize"
+                            }
+                        Text(
+                            text = counterText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color =
+                            if (isOverLimit) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.End,
+                        )
                     }
                 },
-            state = textFieldState,
-            outputTransformation = mentionOutput,
-            lineLimits = TextFieldLineLimits.MultiLine(1, MAX_LINES),
-            enabled = isEnabled,
-            shape = RoundedCornerShape(ROUNDED_CORNER_PERCENT.toFloat()),
-            isError = isOverLimit,
-            placeholder = { Text(stringResource(Res.string.type_a_message)) },
-            // A multi-line field must keep its Enter key: Compose only sets IME_FLAG_NO_ENTER_ACTION for
-            // ImeAction.Default, and without it an IME may swap Enter for the action, leaving no way to type a newline.
-            keyboardOptions =
-            KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Default),
-            supportingText = {
-                // The counter is only useful as the limit approaches or when compression is active and saving space
-                val isCompressedEffective =
-                    textCompressionEnabled &&
-                        isCompressionActive &&
-                        currentText.isNotEmpty() &&
-                        compressedByteLength < currentByteLength
-                if (
-                    isEnabled &&
-                    (
-                        isCompressedEffective ||
-                            isCompressionActive ||
-                            effectiveByteLength >= maxByteSize - COUNTER_VISIBLE_WITHIN_BYTES
-                        )
-                ) {
-                    val counterText =
-                        if (isCompressedEffective) {
-                            val bUnit = stringResource(Res.string.byte_unit_symbol)
-                            "\uD83D\uDDDC\uFE0F $compressedByteLength/$maxByteSize ($currentByteLength $bUnit)"
-                        } else if (isCompressionActive && textCompressionEnabled && currentText.isNotEmpty()) {
-                            "\uD83D\uDDDC\uFE0F $effectiveByteLength/$maxByteSize"
-                        } else {
-                            "$effectiveByteLength/$maxByteSize"
-                        }
-                    Text(
-                        text = counterText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color =
-                        if (isOverLimit) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.End,
-                    )
-                }
-            },
-            // Direct byte limiting via inputTransformation in TextFieldState is complex.
-            // The current approach (show error, disable send) is generally preferred for UX.
-            // If strict real-time byte trimming is required, it needs careful handling of
-            // cursor position and multi-byte characters, likely outside simple inputTransformation.
-            trailingIcon = {
-                // Colour, not just enablement, carries "this will send" — a greyed-out icon reads as broken rather
-                // than as waiting for input.
-                val sendEnabled = isEnabled && (canSend || mentionActive)
-                IconButton(onClick = onSendAction, enabled = sendEnabled) {
-                    Icon(
-                        imageVector = MeshtasticIcons.Send,
-                        contentDescription = stringResource(Res.string.send),
-                        tint =
-                        if (sendEnabled) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
-                }
-            },
-        )
+                // Direct byte limiting via inputTransformation in TextFieldState is complex.
+                // The current approach (show error, disable send) is generally preferred for UX.
+                // If strict real-time byte trimming is required, it needs careful handling of
+                // cursor position and multi-byte characters, likely outside simple inputTransformation.
+                trailingIcon = sendButton.takeUnless { tvMode },
+            )
+            if (tvMode) {
+                // Level with the field's single line, not the field plus its byte counter.
+                Box(modifier = Modifier.padding(top = SEND_BUTTON_TOP_PADDING, end = 8.dp)) { sendButton() }
+            }
+        }
         // Markdown formatting toolbar — shown once the field is focused and holds enough text to format (iOS parity).
         if (isEnabled && isFocused && currentText.length >= FORMATTING_TOOLBAR_MIN_CHARS) {
             FormattingToolbar(
@@ -1368,22 +1393,22 @@ private fun MentionSuggestions(suggestions: List<MentionCandidate>, onPick: (Men
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         tonalElevation = 3.dp,
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
     ) {
         Column {
             suggestions.forEach { candidate ->
                 Row(
                     modifier =
                     Modifier.fillMaxWidth()
-                        .clickable { onPick(candidate) }
+                        .clickable(role = Role.Button) { onPick(candidate) }
+                        .minimumInteractiveComponentSize()
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
                         text = candidate.shortName,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelLargeEmphasized,
                     )
                     Text(
                         text = candidate.longName,

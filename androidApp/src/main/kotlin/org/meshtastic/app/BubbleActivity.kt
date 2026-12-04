@@ -19,6 +19,7 @@ package org.meshtastic.app
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -35,9 +36,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.koin.androidx.viewmodel.ext.android.viewModel
+import org.meshtastic.app.di.AndroidAppGraph
 import org.meshtastic.core.navigation.DEEP_LINK_BASE_URI
+import org.meshtastic.core.ui.di.MeshtasticDiRoot
 import org.meshtastic.core.ui.theme.AppTheme
 import org.meshtastic.core.ui.theme.MODE_DYNAMIC
 import org.meshtastic.core.ui.viewmodel.UIViewModel
@@ -57,8 +60,14 @@ import org.meshtastic.feature.messaging.MessageViewModel
  */
 class BubbleActivity : AppCompatActivity() {
 
-    private val model: UIViewModel by viewModel()
-    private val messageViewModel: MessageViewModel by viewModel()
+    override val defaultViewModelProviderFactory: ViewModelProvider.Factory
+        get() = graph.metroViewModelFactory
+
+    private val graph: AndroidAppGraph
+        get() = checkNotNull((application as MeshUtilApplication).graph) { "The app graph is not created" }
+
+    private val model: UIViewModel by viewModels()
+    private val messageViewModel: MessageViewModel by viewModels()
 
     @Suppress("LongMethod")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -88,7 +97,6 @@ class BubbleActivity : AppCompatActivity() {
                     isAppearanceLightNavigationBars = !dark
                 }
             }
-
             val bubbleSpacing by model.messageBubbleSpacing.collectAsStateWithLifecycle()
             val bubblePadding by model.messageBubblePadding.collectAsStateWithLifecycle()
             val bubbleCornerRadius by model.messageBubbleCornerRadius.collectAsStateWithLifecycle()
@@ -112,28 +120,31 @@ class BubbleActivity : AppCompatActivity() {
                     )
                 }
 
-            androidx.compose.runtime.CompositionLocalProvider(
-                org.meshtastic.core.ui.theme.LocalMessageBubbleStyle provides bubbleStyle,
-            ) {
-                AppTheme(dynamicColor = theme == MODE_DYNAMIC, darkTheme = dark) {
-                    // Edge to edge, only this padding keeps the composer clear of the keyboard and the navigation bar.
-                    Box(
-                        Modifier.fillMaxSize()
-                            .recalculateWindowInsets()
-                            .safeDrawingPadding()
-                            .consumeWindowInsets(WindowInsets.safeDrawing),
-                    ) {
-                        MessageScreen(
-                            contactKey = contactKey,
-                            message = "",
-                            viewModel = messageViewModel,
-                            navigateToNodeDetails = { nodeNum -> openInApp("nodes/$nodeNum") },
-                            // Quick chat and message filters have no deep link of their own, so the full app opens on
-                            // this conversation, the screen those menu items live on.
-                            navigateToQuickChatOptions = { openInApp("messages/$contactKey") },
-                            navigateToFilterSettings = { openInApp("messages/$contactKey") },
-                            onNavigateBack = { finish() },
-                        )
+            MeshtasticDiRoot(graph.metroViewModelFactory) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    org.meshtastic.core.ui.theme.LocalMessageBubbleStyle provides bubbleStyle,
+                ) {
+                    AppTheme(dynamicColor = theme == MODE_DYNAMIC, darkTheme = dark) {
+                        // Edge to edge, only this padding keeps the composer clear of the keyboard and the navigation
+                        // bar.
+                        Box(
+                            Modifier.fillMaxSize()
+                                .recalculateWindowInsets()
+                                .safeDrawingPadding()
+                                .consumeWindowInsets(WindowInsets.safeDrawing),
+                        ) {
+                            MessageScreen(
+                                contactKey = contactKey,
+                                message = "",
+                                viewModel = messageViewModel,
+                                navigateToNodeDetails = { nodeNum -> openInApp("nodes/$nodeNum") },
+                                // Quick chat and message filters have no deep link of their own, so the full app opens
+                                // on this conversation, the screen those menu items live on.
+                                navigateToQuickChatOptions = { openInApp("messages/$contactKey") },
+                                navigateToFilterSettings = { openInApp("messages/$contactKey") },
+                                onNavigateBack = { finish() },
+                            )
+                        }
                     }
                 }
             }

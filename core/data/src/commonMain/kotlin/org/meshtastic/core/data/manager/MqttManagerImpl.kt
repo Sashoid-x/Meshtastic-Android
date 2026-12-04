@@ -18,6 +18,9 @@ package org.meshtastic.core.data.manager
 
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,7 +38,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.jetbrains.compose.resources.StringResource
-import org.koin.core.annotation.Single
 import org.meshtastic.core.common.di.ServiceScope
 import org.meshtastic.core.common.util.isValidDeviceAddress
 import org.meshtastic.core.common.util.nowMillis
@@ -78,8 +80,9 @@ import kotlin.uuid.Uuid
 private const val RATE_WINDOW_MS = 5_000L
 private const val RATE_WINDOW_SECONDS = 5.0f
 
-@Single
 @Suppress("TooManyFunctions")
+@SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
 class MqttManagerImpl(
     private val mqttRepository: MQTTRepository,
     private val radioInterfaceService: RadioInterfaceService,

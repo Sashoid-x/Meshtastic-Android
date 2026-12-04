@@ -18,11 +18,20 @@ package org.meshtastic.feature.messaging
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.filter
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.FlowPreview
@@ -46,7 +55,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.koin.core.annotation.KoinViewModel
 import org.meshtastic.core.common.util.currentLocaleCode
 import org.meshtastic.core.common.util.ioDispatcher
 import org.meshtastic.core.common.util.nowMillis
@@ -61,6 +69,7 @@ import org.meshtastic.core.network.service.ImgbbApiKeyMissingException
 import org.meshtastic.core.network.service.ImgbbInvalidApiKeyException
 import org.meshtastic.core.network.service.JunkDataService
 import org.meshtastic.core.network.service.JunkDataServiceImpl
+import org.meshtastic.core.network.service.LinkPreviewService
 import org.meshtastic.core.network.service.MeshFilesService
 import org.meshtastic.core.network.service.MeshFilesServiceImpl
 import org.meshtastic.core.network.service.MeshPicService
@@ -124,13 +133,13 @@ sealed interface TranslationDialogState {
 }
 
 @Suppress("LongParameterList", "TooManyFunctions")
-@KoinViewModel
+@AssistedInject
 class MessageViewModel(
-    private val savedStateHandle: SavedStateHandle,
+    @Assisted private val savedStateHandle: SavedStateHandle,
     private val nodeRepository: NodeRepository,
     private val radioConfigRepository: RadioConfigRepository,
     quickChatActionRepository: QuickChatActionRepository,
-    private val connectionStateProvider: ConnectionStateProvider,
+    connectionStateProvider: ConnectionStateProvider,
     private val messagingController: MessagingController,
     private val packetRepository: PacketRepository,
     private val uiPrefs: UiPrefs,
@@ -149,12 +158,26 @@ class MessageViewModel(
     private val meshFilesService: MeshFilesService,
     private val imgbbService: ImgBBService,
     private val transparentModeController: TransparentModeController,
+    val linkPreviewService: LinkPreviewService? = null,
 ) : ViewModel() {
+    @AssistedFactory
+    @ViewModelAssistedFactoryKey(MessageViewModel::class)
+    @ContributesIntoMap(AppScope::class)
+    fun interface Factory : ViewModelAssistedFactory {
+        override fun create(extras: CreationExtras): MessageViewModel = create(extras.createSavedStateHandle())
+
+        fun create(savedStateHandle: SavedStateHandle): MessageViewModel
+    }
+
     val fileTransferOutgoingState: StateFlow<TransferState> =
         fileTransferManager?.outgoingState ?: MutableStateFlow(TransferState.Idle)
 
     val fileTransferIncomingState: StateFlow<TransferState> =
         fileTransferManager?.incomingState ?: MutableStateFlow(TransferState.Idle)
+
+    suspend fun showSnackbar(message: String) {
+        snackbarManager.showSnackbar(message)
+    }
 
     fun startFileTransfer(destAddress: String, fileName: String, fileBytes: ByteArray) {
         fileTransferManager?.startSending(destAddress, fileName, fileBytes)

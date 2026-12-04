@@ -67,6 +67,7 @@ import org.meshtastic.core.model.Node
 import org.meshtastic.core.model.NodeAddress
 import org.meshtastic.core.model.Reaction
 import org.meshtastic.core.model.hasDisplayName
+import org.meshtastic.core.network.service.LinkPreviewService
 import org.meshtastic.core.ui.component.ListScrollbar
 import org.meshtastic.feature.messaging.component.DateSeparator
 import org.meshtastic.feature.messaging.component.MessageItem
@@ -105,6 +106,8 @@ internal data class MessageListHandlers(
     val onTogglePin: (Message) -> Unit = {},
     val onForwardMessage: (String) -> Unit = {},
     val navigateToExtNotification: () -> Unit = {},
+    val linkPreviewService: LinkPreviewService? = null,
+    val onShowSnackbar: suspend (String) -> Unit = {},
 )
 
 internal data class MessageListPagedState(
@@ -491,6 +494,8 @@ private fun RenderPagedChatMessageRow(
         onTogglePin = { handlers.onTogglePin(message) },
         onForwardMessage = handlers.onForwardMessage,
         navigateToExtNotification = handlers.navigateToExtNotification,
+        linkPreviewService = handlers.linkPreviewService,
+        onShowSnackbar = handlers.onShowSnackbar,
     )
 }
 

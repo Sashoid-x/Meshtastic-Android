@@ -17,6 +17,9 @@
 package org.meshtastic.core.data.manager
 
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.SingleIn
 import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -33,7 +36,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import org.koin.core.annotation.Single
 import org.meshtastic.core.common.di.ServiceScope
 import org.meshtastic.core.common.util.handledLaunch
 import org.meshtastic.core.common.util.nowMillis
@@ -79,7 +81,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
 @Suppress("LongParameterList", "TooManyFunctions")
-@Single
+@SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
 class MeshConnectionManagerImpl(
     private val radioInterfaceService: RadioInterfaceService,
     private val serviceRepository: ServiceRepository,
@@ -371,7 +374,10 @@ class MeshConnectionManagerImpl(
                 throw RadioRequestRejectedException(operation).apply { addSuppressed(e) }
             }
         // An unanswered request retries like a refused one, within the same attempt cap.
-        if (result !is AdminResult.Success) throw RadioRequestRejectedException(operation)
+        if (result !is AdminResult.Success) {
+            Logger.d { "$operation answered $result" }
+            throw RadioRequestRejectedException(operation)
+        }
     }
 
     private fun ownsPostHandshakeRequests(myNodeNum: Int, session: RadioSessionContext): Boolean =
@@ -397,7 +403,9 @@ class MeshConnectionManagerImpl(
                     Logger.w(e) { "$label abandoned after $rejectionCount radio rejections" }
                 } else {
                     if (!rejectionLogged) {
-                        Logger.w(e) { "$label rejected; waiting for the radio session to accept it" }
+                        Logger.w(e.suppressedExceptions.firstOrNull()) {
+                            "$label rejected; waiting for the radio session to accept it"
+                        }
                         rejectionLogged = true
                     } else {
                         Logger.d { "$label still waiting for the radio session to accept it" }

@@ -20,8 +20,13 @@ import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.binding
 import kotlinx.coroutines.CancellationException
-import org.koin.android.annotation.KoinWorker
 import org.meshtastic.core.common.util.nowMillis
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.RadioController
@@ -35,15 +40,20 @@ import org.meshtastic.sdk.ConnectionState
  * If Auto-Topology Discovery is enabled and MQTT is inactive, this worker selects the top active nodes that have not
  * recently been tracerouted and initiates a quiet [RouteDiscovery] request to each.
  */
-@KoinWorker
+@AssistedInject
 class TopologyDiscoveryWorker(
     appContext: Context,
-    workerParams: WorkerParameters,
+    @Assisted params: WorkerParameters,
     private val uiPrefs: UiPrefs,
     private val topologyManager: TopologyManager,
     private val nodeRepository: NodeRepository,
     private val radioController: RadioController,
-) : CoroutineWorker(appContext, workerParams) {
+) : CoroutineWorker(appContext, params) {
+
+    @WorkerKey(TopologyDiscoveryWorker::class)
+    @ContributesIntoMap(AppScope::class, binding = binding<MetroWorkerFactory.WorkerInstanceFactory<*>>())
+    @AssistedFactory
+    interface Factory : MetroWorkerFactory.WorkerInstanceFactory<TopologyDiscoveryWorker>
 
     private val logger = Logger.withTag(WORK_NAME)
 

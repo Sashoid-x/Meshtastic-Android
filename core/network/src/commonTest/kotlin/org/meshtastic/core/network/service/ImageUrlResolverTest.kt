@@ -184,4 +184,80 @@ class ImageUrlResolverTest {
         val result = ImageUrlResolver.resolveImageUrl(pageUrl, client)
         assertNull(result)
     }
+
+    @Test
+    fun testDirectAudioAndVideoFastPathMedia() {
+        val audio = ImageUrlResolver.getFastPathMedia("https://example.com/voice.mp3")
+        assertEquals(ResolvedMediaType.AUDIO, audio?.type)
+        assertEquals("https://example.com/voice.mp3", audio?.mediaUrl)
+
+        val video = ImageUrlResolver.getFastPathMedia("https://example.com/clip.mp4?t=1")
+        assertEquals(ResolvedMediaType.VIDEO, video?.type)
+        assertEquals("https://example.com/clip.mp4?t=1", video?.mediaUrl)
+
+        assertNull(ImageUrlResolver.getFastPathMedia("https://junkdata.ru/v/abc123"))
+    }
+
+    @Test
+    fun testJunkDataAudioByContentType() = runTest {
+        val pageUrl = "https://junkdata.ru/v/aud123"
+        val directUrl = "https://junkdata.ru/i/aud123"
+        val engine = MockEngine { request ->
+            when (request.url.toString()) {
+                directUrl -> {
+                    respond(
+                        content = byteArrayOf(1, 2, 3),
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, "audio/mpeg"),
+                    )
+                }
+
+                else -> error("Unexpected: ${request.url}")
+            }
+        }
+        val client = HttpClient(engine)
+        val result = ImageUrlResolver.resolveMedia(pageUrl, client)
+        assertEquals(ResolvedMediaType.AUDIO, result?.type)
+        assertEquals(directUrl, result?.mediaUrl)
+    }
+
+    @Test
+    fun testJunkDataVideoByHtmlFallback() = runTest {
+        val pageUrl = "https://junkdata.ru/v/vid456"
+        val directUrl = "https://junkdata.ru/i/vid456"
+        val videoSrc = "https://junkdata.ru/i/vid456.mp4"
+        val engine = MockEngine { request ->
+            when (request.url.toString()) {
+                directUrl -> {
+                    respond(
+                        content = "<html></html>",
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, ContentType.Text.Html.toString()),
+                    )
+                }
+
+                pageUrl -> {
+                    respond(
+                        content =
+                        """
+                            <html>
+                            <head><meta property="og:title" content="Demo clip"></head>
+                            <body><video controls src="/i/vid456.mp4"></video></body>
+                            </html>
+                            """
+                            .trimIndent(),
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, ContentType.Text.Html.toString()),
+                    )
+                }
+
+                else -> error("Unexpected: ${request.url}")
+            }
+        }
+        val client = HttpClient(engine)
+        val result = ImageUrlResolver.resolveMedia(pageUrl, client)
+        assertEquals(ResolvedMediaType.VIDEO, result?.type)
+        assertEquals(videoSrc, result?.mediaUrl)
+        assertEquals("Demo clip", result?.title)
+    }
 }

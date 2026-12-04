@@ -19,6 +19,10 @@ package org.meshtastic.feature.firmware
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -39,10 +43,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.StringResource
-import org.koin.core.annotation.KoinViewModel
 import org.meshtastic.core.ble.BluetoothRepository
 import org.meshtastic.core.common.di.ApplicationCoroutineScope
-import org.meshtastic.core.common.state.HiddenFeaturesUnlock
 import org.meshtastic.core.common.state.OperationLease
 import org.meshtastic.core.common.state.RadioOperation
 import org.meshtastic.core.common.state.RadioOperationLock
@@ -121,7 +123,8 @@ private val BLUETOOTH_ADDRESS_REGEX = Regex("([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}"
  * execution, and post-update device verification.
  */
 @Suppress("LongParameterList", "TooManyFunctions", "LargeClass")
-@KoinViewModel
+@ViewModelKey
+@ContributesIntoMap(AppScope::class, binding<ViewModel>())
 class FirmwareUpdateViewModel(
     private val firmwareReleaseRepository: FirmwareReleaseRepository,
     private val deviceHardwareRepository: DeviceHardwareRepository,
@@ -137,7 +140,6 @@ class FirmwareUpdateViewModel(
     private val firmwareRetriever: FirmwareRetriever,
     private val radioOperationLock: RadioOperationLock,
     private val applicationScope: ApplicationCoroutineScope,
-    private val hiddenFeaturesUnlock: HiddenFeaturesUnlock,
     private val analytics: PlatformAnalytics,
     private val nodeRestartTracker: NodeRestartTracker,
     private val bluetoothRepository: BluetoothRepository,
@@ -152,9 +154,6 @@ class FirmwareUpdateViewModel(
         field: MutableStateFlow<FirmwareUpdateState> = MutableStateFlow(FirmwareUpdateState.Idle)
 
     val connectionState = radioController.connectionState
-
-    /** The version-row easter egg also unlocks the nightly preview channel, like the web flasher's konami code. */
-    val nightlyUnlocked: StateFlow<Boolean> = hiddenFeaturesUnlock.unlocked
 
     val chirpyHopBestScore: StateFlow<Int> = uiPrefs.chirpyHopBestScore
 
@@ -462,12 +461,6 @@ class FirmwareUpdateViewModel(
             FirmwareReleaseType.valueOf(recovery.releaseType)
         }
             .getOrDefault(FirmwareReleaseType.STABLE)
-        // A nightly recovery record can only exist if the user had unlocked the hidden channel and deliberately
-        // flashed nightly before the interruption; re-assert the (process-scoped) unlock so the recovery UI can
-        // show and re-fetch that channel instead of leaving the stranded device unrecoverable.
-        if (type == FirmwareReleaseType.NIGHTLY) {
-            hiddenFeaturesUnlock.unlock()
-        }
         selectedReleaseType.value = type
 
         firmwareReleaseRepository.getReleaseFlow(type).collectLatest { release ->

@@ -17,7 +17,9 @@
 package org.meshtastic.core.data.manager
 
 import co.touchlab.kermit.Logger
-import org.koin.core.annotation.Single
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.SingleIn
 import org.meshtastic.core.common.util.MetricFormatter
 import org.meshtastic.core.repository.NeighborInfoHandler
 import org.meshtastic.core.repository.NodeRepository
@@ -25,7 +27,8 @@ import org.meshtastic.core.repository.ServiceStateWriter
 import org.meshtastic.proto.MeshPacket
 import org.meshtastic.proto.NeighborInfo
 
-@Single
+@SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
 class NeighborInfoHandlerImpl(
     private val serviceStateWriter: ServiceStateWriter,
     private val nodeRepository: NodeRepository,

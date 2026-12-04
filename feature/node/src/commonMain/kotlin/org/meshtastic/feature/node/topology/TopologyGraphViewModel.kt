@@ -18,6 +18,10 @@ package org.meshtastic.feature.node.topology
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,7 +30,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
-import org.koin.core.annotation.KoinViewModel
 import org.meshtastic.core.common.util.nowMillis
 import org.meshtastic.core.database.entity.TopologyEdge
 import org.meshtastic.core.model.MqttConnectionState
@@ -116,7 +119,9 @@ data class TopologyGraphUiState(
         get() = selectedNodeEdges.firstOrNull()?.source
 }
 
-@KoinViewModel
+@ViewModelKey(TopologyGraphViewModel::class)
+@ContributesIntoMap(AppScope::class)
+@Inject
 class TopologyGraphViewModel(
     private val topologyManager: TopologyManager,
     private val nodeRepository: NodeRepository,

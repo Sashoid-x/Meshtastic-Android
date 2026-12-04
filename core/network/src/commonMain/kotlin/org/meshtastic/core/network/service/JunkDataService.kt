@@ -17,6 +17,10 @@
 package org.meshtastic.core.network.service
 
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import io.ktor.client.HttpClient
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.forms.submitFormWithBinaryData
@@ -28,7 +32,6 @@ import io.ktor.http.isSuccess
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import org.koin.core.annotation.Single
 
 @Serializable
 data class JunkDataItem(
@@ -53,7 +56,9 @@ interface JunkDataService {
     ): Result<String>
 }
 
-@Single
+@SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
+@Inject
 class JunkDataServiceImpl(private val httpClient: HttpClient) : JunkDataService {
 
     private val json = Json {

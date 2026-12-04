@@ -17,6 +17,10 @@
 package org.meshtastic.core.network.service
 
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -28,7 +32,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import org.koin.core.annotation.Single
 import org.meshtastic.core.common.BuildConfigProvider
 import org.meshtastic.core.model.AppUpdateCheckState
 import org.meshtastic.core.model.AppUpdateInfo
@@ -47,16 +50,19 @@ internal data class GitHubReleaseDto(
     @SerialName("published_at") val publishedAt: String? = null,
 )
 
-@Single(binds = [AppUpdateService::class])
+@SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
+@Inject
 class AppUpdateServiceImpl(
     private val buildConfigProvider: BuildConfigProvider,
     private val httpClient: HttpClient,
     private val uiPrefs: UiPrefs,
-    private val json: Json = Json {
+) : AppUpdateService {
+
+    private val json = Json {
         ignoreUnknownKeys = true
         isLenient = true
-    },
-) : AppUpdateService {
+    }
 
     private val logger = Logger.withTag("AppUpdateService")
     private val _updateState = MutableStateFlow<AppUpdateCheckState>(AppUpdateCheckState.Idle)

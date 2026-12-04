@@ -110,9 +110,9 @@ fun AutomationListScreen(
     viewModel: AutomationListViewModel,
     onNavigateUp: () -> Unit,
     onNavigateToBuilder: (ruleId: String?) -> Unit,
-    onNavigateToBuilderWithTemplate: (templateId: String) -> Unit = {},
     onNavigateToLogs: (ruleId: String) -> Unit,
     modifier: Modifier = Modifier,
+    onNavigateToBuilderWithTemplate: (templateId: String) -> Unit = {},
 ) {
     val rules by viewModel.rules.collectAsStateWithLifecycle()
     var ruleToDeleteId by rememberSaveable { mutableStateOf<String?>(null) }

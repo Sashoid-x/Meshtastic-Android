@@ -43,13 +43,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
-import org.meshtastic.core.meshbridge.MeshBridgeServerManager
 import org.meshtastic.core.model.Channel
-import org.meshtastic.core.repository.MeshBridgePrefs
-import org.meshtastic.core.repository.RadioConfigRepository
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.back
 import org.meshtastic.core.resources.mesh_bridge
@@ -108,20 +105,15 @@ internal enum class MeshBridgeStatus {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MeshBridgeScreen(onBack: () -> Unit) {
-    val meshBridgePrefs: MeshBridgePrefs = koinInject()
-    val meshBridgeManager: MeshBridgeServerManager = koinInject()
-    val radioConfigRepository: RadioConfigRepository = koinInject()
+fun MeshBridgeScreen(onBack: () -> Unit, viewModel: MeshBridgeViewModel = metroViewModel()) {
+    val isMeshBridgeEnabled by viewModel.isMeshBridgeEnabled.collectAsStateWithLifecycle()
+    val meshBridgeChannel by viewModel.meshBridgeChannel.collectAsStateWithLifecycle()
+    val isRunning by viewModel.isRunning.collectAsStateWithLifecycle()
+    val isStarting by viewModel.isStarting.collectAsStateWithLifecycle()
+    val connectionCount by viewModel.connectionCount.collectAsStateWithLifecycle()
+    val hasError by viewModel.hasError.collectAsStateWithLifecycle()
 
-    val isMeshBridgeEnabled by meshBridgePrefs.isMeshBridgeEnabled.collectAsStateWithLifecycle()
-    val meshBridgeChannel by meshBridgePrefs.meshBridgeChannel.collectAsStateWithLifecycle()
-    val isRunning by meshBridgeManager.isRunning.collectAsStateWithLifecycle()
-    val isStarting by meshBridgeManager.isStarting.collectAsStateWithLifecycle()
-    val connectionCount by meshBridgeManager.connectionCount.collectAsStateWithLifecycle()
-    val hasError by meshBridgeManager.hasError.collectAsStateWithLifecycle()
-
-    val channelSet by
-        radioConfigRepository.channelSetFlow.collectAsStateWithLifecycle(initialValue = ChannelSet.Builder().build())
+    val channelSet by viewModel.channelSetFlow.collectAsStateWithLifecycle(initialValue = ChannelSet.Builder().build())
 
     val channelOptions =
         channelSet.settings
@@ -139,7 +131,7 @@ fun MeshBridgeScreen(onBack: () -> Unit) {
 
     val status =
         MeshBridgeStatus.resolve(
-            isSupported = meshBridgeManager.isSupported,
+            isSupported = viewModel.isSupported,
             isEnabled = isMeshBridgeEnabled,
             isRunning = isRunning,
             isStarting = isStarting,
@@ -169,7 +161,7 @@ fun MeshBridgeScreen(onBack: () -> Unit) {
                     summary = stringResource(Res.string.mesh_bridge_enabled_desc),
                     checked = isMeshBridgeEnabled,
                     enabled = true,
-                    onCheckedChange = { meshBridgePrefs.setMeshBridgeEnabled(it) },
+                    onCheckedChange = { viewModel.setMeshBridgeEnabled(it) },
                 )
                 HorizontalDivider()
                 MeshBridgeStatusRow(status = status, clientCount = connectionCount)
@@ -182,7 +174,7 @@ fun MeshBridgeScreen(onBack: () -> Unit) {
                         enabled = true,
                         items = channelOptions,
                         selectedItem = meshBridgeChannel,
-                        onItemSelected = { meshBridgePrefs.setMeshBridgeChannel(it) },
+                        onItemSelected = { viewModel.setMeshBridgeChannel(it) },
                     )
                     HorizontalDivider()
                     Text(

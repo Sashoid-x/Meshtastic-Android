@@ -37,9 +37,23 @@ import io.ktor.http.HttpHeaders
 import kotlinx.atomicfu.atomic
 import kotlinx.atomicfu.update
 
+enum class ResolvedMediaType {
+    IMAGE,
+    AUDIO,
+    VIDEO,
+}
+
+data class ResolvedMedia(
+    val originalUrl: String,
+    val mediaUrl: String,
+    val type: ResolvedMediaType,
+    val title: String? = null,
+)
+
 object ImageUrlResolver {
     private val logger = Logger.withTag("ImageUrlResolver")
     private val cache = atomic(mapOf<String, String?>())
+    private val mediaCache = atomic(mapOf<String, ResolvedMedia?>())
     private const val MAX_CACHE_SIZE = 500
     private const val EVICTION_COUNT = 50
     private const val MAX_REDIRECT_HOPS = 5
@@ -47,6 +61,8 @@ object ImageUrlResolver {
     private const val TIMEOUT_MS = 15_000L
 
     private val KNOWN_IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "svg", "avif")
+    private val KNOWN_AUDIO_EXTENSIONS = setOf("mp3", "m4a", "wav", "ogg", "opus", "aac", "flac")
+    private val KNOWN_VIDEO_EXTENSIONS = setOf("mp4", "webm", "mov", "mkv", "m4v")
     private val KNOWN_SHORTENER_DOMAINS =
         setOf("clck.ru", "bit.ly", "tinyurl.com", "t.co", "is.gd", "cutt.ly", "rb.gy", "shorturl.at", "vk.cc")
 
@@ -73,6 +89,38 @@ object ImageUrlResolver {
             """<meta\s+[^>]*?content=["']([^"']+)["'][^>]*?(?:property|name)=["'](?:og:image|twitter:image)["']""",
             RegexOption.IGNORE_CASE,
         )
+    private val OG_VIDEO_REGEX =
+        Regex(
+            """<meta\s+[^>]*?(?:property|name)=["']""" +
+                """(?:og:video(?::url|:secure_url)?|twitter:player:stream)["'][^>]*?content=["']([^"']+)["']""",
+            RegexOption.IGNORE_CASE,
+        )
+    private val OG_VIDEO_REVERSE_REGEX =
+        Regex(
+            """<meta\s+[^>]*?content=["']([^"']+)["'][^>]*?""" +
+                """(?:property|name)=["'](?:og:video(?::url|:secure_url)?|twitter:player:stream)["']""",
+            RegexOption.IGNORE_CASE,
+        )
+    private val OG_AUDIO_REGEX =
+        Regex(
+            """<meta\s+[^>]*?(?:property|name)=["']og:audio(?::url|:secure_url)?["'][^>]*?content=["']([^"']+)["']""",
+            RegexOption.IGNORE_CASE,
+        )
+    private val OG_AUDIO_REVERSE_REGEX =
+        Regex(
+            """<meta\s+[^>]*?content=["']([^"']+)["'][^>]*?(?:property|name)=["']og:audio(?::url|:secure_url)?["']""",
+            RegexOption.IGNORE_CASE,
+        )
+    private val OG_TITLE_REGEX =
+        Regex(
+            """<meta\s+[^>]*?(?:property|name)=["'](?:og:title|twitter:title)["'][^>]*?content=["']([^"']+)["']""",
+            RegexOption.IGNORE_CASE,
+        )
+    private val VIDEO_TAG_SRC_REGEX = Regex("""<video[^>]*?\ssrc=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+    private val AUDIO_TAG_SRC_REGEX = Regex("""<audio[^>]*?\ssrc=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+    private val SOURCE_TAG_REGEX = Regex("""<source[^>]*?\ssrc=["']([^"']+)["']([^>]*)>""", RegexOption.IGNORE_CASE)
+    private val CONTENT_DISPOSITION_FILENAME_REGEX =
+        Regex("""filename\*?=(?:UTF-8'')?["']?([^"';\r\n]+)["']?""", RegexOption.IGNORE_CASE)
     private val EXCLUDED_KEYWORDS = setOf("upload", "static", "privacy", "terms", "favicon", "about", "api")
     private const val USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
@@ -104,7 +152,7 @@ object ImageUrlResolver {
         if (isKnownPhotoHost(url) || isKnownShortener(url)) return true
         val cleanUrl = url.substringBefore('?').substringBefore('#')
         val ext = cleanUrl.substringAfterLast('.', "").lowercase()
-        return ext in KNOWN_IMAGE_EXTENSIONS
+        return ext in KNOWN_IMAGE_EXTENSIONS || ext in KNOWN_AUDIO_EXTENSIONS || ext in KNOWN_VIDEO_EXTENSIONS
     }
 
     fun isKnownShortener(url: String): Boolean {
@@ -123,6 +171,25 @@ object ImageUrlResolver {
         val isKnownId =
             (meshpicId ?: junkdataId ?: meshfilesId ?: imgbbViewerId)?.let { it !in EXCLUDED_KEYWORDS } ?: false
         return isImgbbDirect || isKnownId
+    }
+
+    @Suppress("ReturnCount")
+    fun getFastPathMedia(url: String): ResolvedMedia? {
+        if (JUNKDATA_REGEX.matchEntire(url) != null) {
+            return null
+        }
+
+        val cleanUrl = url.substringBefore('?').substringBefore('#')
+        val ext = cleanUrl.substringAfterLast('.', "").lowercase()
+        if (ext in KNOWN_AUDIO_EXTENSIONS) {
+            return ResolvedMedia(originalUrl = url, mediaUrl = url, type = ResolvedMediaType.AUDIO)
+        }
+        if (ext in KNOWN_VIDEO_EXTENSIONS) {
+            return ResolvedMedia(originalUrl = url, mediaUrl = url, type = ResolvedMediaType.VIDEO)
+        }
+
+        val fastImage = getFastPathImageUrl(url) ?: return null
+        return ResolvedMedia(originalUrl = url, mediaUrl = fastImage, type = ResolvedMediaType.IMAGE)
     }
 
     @Suppress("ReturnCount")
@@ -283,6 +350,235 @@ object ImageUrlResolver {
             }
         }
         return null
+    }
+
+    suspend fun resolveMedia(url: String, httpClient: HttpClient = sharedHttpClient): ResolvedMedia? {
+        getFastPathMedia(url)?.let {
+            return it
+        }
+        if (mediaCache.value.containsKey(url)) return mediaCache.value[url]
+
+        if (!SafeUrlValidator.isSafeUrl(url)) {
+            putMediaInCache(url, null)
+            return null
+        }
+
+        val junkdataMatch = JUNKDATA_REGEX.matchEntire(url)
+        val junkdataId = junkdataMatch?.groupValues?.getOrNull(1)?.takeIf { it.lowercase() !in EXCLUDED_KEYWORDS }
+        val initialProbeUrl = if (junkdataId != null) "https://junkdata.ru/i/$junkdataId" else url
+        val fallbackViewerUrl = if (junkdataId != null) "https://junkdata.ru/v/$junkdataId" else null
+
+        val client = httpClient.config {
+            followRedirects = false
+        }
+
+        return try {
+            var currentUrl = initialProbeUrl
+            var hops = 0
+
+            while (hops < MAX_REDIRECT_HOPS) {
+                if (!SafeUrlValidator.isSafeUrl(currentUrl)) {
+                    putMediaInCache(url, null)
+                    return null
+                }
+
+                val headResponse = runCatching {
+                    client.head(currentUrl) { header(HttpHeaders.UserAgent, USER_AGENT) }
+                }
+                    .getOrNull()
+
+                if (headResponse != null && headResponse.status.value in 300..399) {
+                    val location = headResponse.headers[HttpHeaders.Location]
+                    if (location.isNullOrBlank()) {
+                        putMediaInCache(url, null)
+                        return null
+                    }
+                    currentUrl = SafeUrlValidator.resolveRelativeUrl(currentUrl, location)
+                    hops++
+                    continue
+                }
+
+                detectDirectMediaFromResponse(url, currentUrl, headResponse)?.let { resolved ->
+                    putMediaInCache(url, resolved)
+                    return resolved
+                }
+
+                val headContentType = headResponse?.headers?.get(HttpHeaders.ContentType)?.lowercase()
+                val shouldInspectHtml =
+                    isKnownPhotoHost(url) ||
+                        isKnownPhotoHost(currentUrl) ||
+                        isKnownShortener(url) ||
+                        (headContentType != null && headContentType.contains("text/html"))
+
+                if (shouldInspectHtml) {
+                    val htmlProbeUrl = fallbackViewerUrl ?: currentUrl
+                    if (SafeUrlValidator.isSafeUrl(htmlProbeUrl)) {
+                        val getResponse = runCatching {
+                            client.get(htmlProbeUrl) {
+                                header(HttpHeaders.UserAgent, USER_AGENT)
+                                header(HttpHeaders.Range, "bytes=0-$MAX_HTML_BYTES")
+                            }
+                        }
+                            .getOrNull()
+
+                        if (getResponse != null && getResponse.status.value in 300..399) {
+                            val location = getResponse.headers[HttpHeaders.Location]
+                            if (!location.isNullOrBlank()) {
+                                currentUrl = SafeUrlValidator.resolveRelativeUrl(htmlProbeUrl, location)
+                                hops++
+                                continue
+                            }
+                        }
+
+                        detectDirectMediaFromResponse(url, htmlProbeUrl, getResponse)?.let { resolved ->
+                            putMediaInCache(url, resolved)
+                            return resolved
+                        }
+
+                        inspectHtmlForMedia(url, htmlProbeUrl, getResponse)?.let { resolved ->
+                            putMediaInCache(url, resolved)
+                            return resolved
+                        }
+                    }
+                }
+
+                break
+            }
+
+            putMediaInCache(url, null)
+            null
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            logger.w(e) { "Failed to resolve media URL for $url" }
+            putMediaInCache(url, null)
+            null
+        }
+    }
+
+    private fun detectDirectMediaFromResponse(
+        originalUrl: String,
+        currentUrl: String,
+        response: HttpResponse?,
+    ): ResolvedMedia? {
+        if (response == null) return null
+        val contentType = response.headers[HttpHeaders.ContentType]?.lowercase()
+        val disposition = response.headers[HttpHeaders.ContentDisposition]
+        val dispositionFilename = disposition?.let {
+            CONTENT_DISPOSITION_FILENAME_REGEX.find(it)?.groupValues?.getOrNull(1)
+        }
+        val ext = dispositionFilename?.substringAfterLast('.', "")?.lowercase()
+
+        val mediaType =
+            when {
+                contentType?.startsWith("image/") == true -> ResolvedMediaType.IMAGE
+                contentType?.startsWith("audio/") == true -> ResolvedMediaType.AUDIO
+                contentType?.startsWith("video/") == true -> ResolvedMediaType.VIDEO
+                ext in KNOWN_IMAGE_EXTENSIONS -> ResolvedMediaType.IMAGE
+                ext in KNOWN_AUDIO_EXTENSIONS -> ResolvedMediaType.AUDIO
+                ext in KNOWN_VIDEO_EXTENSIONS -> ResolvedMediaType.VIDEO
+                else -> null
+            } ?: return null
+
+        return ResolvedMedia(
+            originalUrl = originalUrl,
+            mediaUrl = currentUrl,
+            type = mediaType,
+            title = dispositionFilename,
+        )
+    }
+
+    private suspend fun inspectHtmlForMedia(
+        originalUrl: String,
+        currentUrl: String,
+        response: HttpResponse?,
+    ): ResolvedMedia? {
+        if (response == null) return null
+        val getContentType = response.headers[HttpHeaders.ContentType]?.lowercase() ?: return null
+        if (!getContentType.contains("text/html")) return null
+
+        val body = runCatching { response.readBoundedText(MAX_HTML_BYTES) }.getOrDefault("")
+        val title = OG_TITLE_REGEX.find(body)?.groupValues?.getOrNull(1)
+
+        val videoUrl =
+            OG_VIDEO_REGEX.find(body)?.groupValues?.getOrNull(1)
+                ?: OG_VIDEO_REVERSE_REGEX.find(body)?.groupValues?.getOrNull(1)
+                ?: VIDEO_TAG_SRC_REGEX.find(body)?.groupValues?.getOrNull(1)
+                ?: SOURCE_TAG_REGEX.findAll(body)
+                    .firstOrNull { match ->
+                        val src = match.groupValues[1].lowercase()
+                        val attrs = match.groupValues[2].lowercase()
+                        attrs.contains("video/") ||
+                            src.substringBefore('?').substringAfterLast('.', "") in KNOWN_VIDEO_EXTENSIONS
+                    }
+                    ?.groupValues
+                    ?.getOrNull(1)
+
+        if (!videoUrl.isNullOrBlank()) {
+            val resolved = SafeUrlValidator.resolveRelativeUrl(currentUrl, videoUrl)
+            if (SafeUrlValidator.isSafeUrl(resolved)) {
+                return ResolvedMedia(
+                    originalUrl = originalUrl,
+                    mediaUrl = resolved,
+                    type = ResolvedMediaType.VIDEO,
+                    title = title,
+                )
+            }
+        }
+
+        val audioUrl =
+            OG_AUDIO_REGEX.find(body)?.groupValues?.getOrNull(1)
+                ?: OG_AUDIO_REVERSE_REGEX.find(body)?.groupValues?.getOrNull(1)
+                ?: AUDIO_TAG_SRC_REGEX.find(body)?.groupValues?.getOrNull(1)
+                ?: SOURCE_TAG_REGEX.findAll(body)
+                    .firstOrNull { match ->
+                        val src = match.groupValues[1].lowercase()
+                        val attrs = match.groupValues[2].lowercase()
+                        attrs.contains("audio/") ||
+                            src.substringBefore('?').substringAfterLast('.', "") in KNOWN_AUDIO_EXTENSIONS
+                    }
+                    ?.groupValues
+                    ?.getOrNull(1)
+
+        if (!audioUrl.isNullOrBlank()) {
+            val resolved = SafeUrlValidator.resolveRelativeUrl(currentUrl, audioUrl)
+            if (SafeUrlValidator.isSafeUrl(resolved)) {
+                return ResolvedMedia(
+                    originalUrl = originalUrl,
+                    mediaUrl = resolved,
+                    type = ResolvedMediaType.AUDIO,
+                    title = title,
+                )
+            }
+        }
+
+        val ogMatch = OG_IMAGE_REGEX.find(body) ?: OG_IMAGE_REVERSE_REGEX.find(body)
+        val ogImage = ogMatch?.groupValues?.getOrNull(1)
+        if (!ogImage.isNullOrBlank()) {
+            val resolved = SafeUrlValidator.resolveRelativeUrl(currentUrl, ogImage)
+            if (SafeUrlValidator.isSafeUrl(resolved)) {
+                return ResolvedMedia(
+                    originalUrl = originalUrl,
+                    mediaUrl = resolved,
+                    type = ResolvedMediaType.IMAGE,
+                    title = title,
+                )
+            }
+        }
+
+        return null
+    }
+
+    private fun putMediaInCache(url: String, result: ResolvedMedia?) {
+        mediaCache.update { current ->
+            if (current.size >= MAX_CACHE_SIZE) {
+                val pruned =
+                    current.entries.drop(current.size - MAX_CACHE_SIZE + EVICTION_COUNT).associate {
+                        it.key to it.value
+                    }
+                pruned + (url to result)
+            } else {
+                current + (url to result)
+            }
+        }
     }
 
     private fun putInCache(url: String, result: String?) {
