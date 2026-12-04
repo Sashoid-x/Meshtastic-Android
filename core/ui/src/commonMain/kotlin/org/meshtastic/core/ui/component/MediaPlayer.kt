@@ -19,11 +19,15 @@ package org.meshtastic.core.ui.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledIconButton
@@ -40,6 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,10 +60,10 @@ import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.icon.PlayArrow
 
 private const val VIDEO_CARD_CORNER_DP = 12
-private const val VIDEO_CARD_MIN_WIDTH_DP = 220
-private const val VIDEO_CARD_MAX_WIDTH_DP = 280
-private const val VIDEO_PLAY_BUTTON_DP = 36
-private const val VIDEO_PLAY_ICON_DP = 20
+private const val VIDEO_CARD_WIDTH_DP = 240
+private const val VIDEO_CARD_HEIGHT_DP = 140
+private const val VIDEO_PLAY_BUTTON_DP = 44
+private const val VIDEO_PLAY_ICON_DP = 24
 private const val VIDEO_ACTION_BUTTON_DP = 32
 private const val VIDEO_ACTION_ICON_DP = 18
 
@@ -69,9 +75,18 @@ expect fun PlatformAudioPlayer(url: String, title: String?, originalUrl: String,
 @Composable
 expect fun PlatformVideoPlayerDialog(url: String, title: String?, originalUrl: String, onDismiss: () -> Unit)
 
+/** Renders a video thumbnail from [previewUrl] or a sampled video frame from [url]. */
+@Composable expect fun PlatformVideoThumbnail(url: String, previewUrl: String?, modifier: Modifier = Modifier)
+
 /** Compact in-chat card for remote video URLs that opens [PlatformVideoPlayerDialog] on tap. */
 @Composable
-fun PlatformVideoPlayerCard(url: String, title: String?, originalUrl: String, modifier: Modifier = Modifier) {
+fun PlatformVideoPlayerCard(
+    url: String,
+    title: String?,
+    originalUrl: String,
+    modifier: Modifier = Modifier,
+    previewUrl: String? = null,
+) {
     var showPlayer by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
     val shape = RoundedCornerShape(VIDEO_CARD_CORNER_DP.dp)
@@ -86,25 +101,29 @@ fun PlatformVideoPlayerCard(url: String, title: String?, originalUrl: String, mo
         )
     }
 
-    Row(
+    Box(
         modifier =
         modifier
-            .widthIn(min = VIDEO_CARD_MIN_WIDTH_DP.dp, max = VIDEO_CARD_MAX_WIDTH_DP.dp)
+            .width(VIDEO_CARD_WIDTH_DP.dp)
+            .height(VIDEO_CARD_HEIGHT_DP.dp)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-            .clickable { showPlayer = true }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .background(Color.Black.copy(alpha = 0.85f))
+            .clickable { showPlayer = true },
     ) {
+        PlatformVideoThumbnail(
+            url = url,
+            previewUrl = previewUrl,
+            modifier = Modifier.fillMaxSize(),
+        )
+
         FilledIconButton(
             onClick = { showPlayer = true },
-            modifier = Modifier.size(VIDEO_PLAY_BUTTON_DP.dp),
+            modifier = Modifier.align(Alignment.Center).size(VIDEO_PLAY_BUTTON_DP.dp),
             shape = CircleShape,
             colors =
             IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
+                containerColor = Color.Black.copy(alpha = 0.6f),
+                contentColor = Color.White,
             ),
         ) {
             Icon(
@@ -114,33 +133,58 @@ fun PlatformVideoPlayerCard(url: String, title: String?, originalUrl: String, mo
             )
         }
 
+        VideoCardBottomBar(
+            displayTitle = displayTitle,
+            originalUrl = originalUrl,
+            onOpenInBrowser = { runCatching { uriHandler.openUri(originalUrl) } },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+}
+
+@Composable
+private fun VideoCardBottomBar(
+    displayTitle: String,
+    originalUrl: String,
+    onOpenInBrowser: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier =
+        modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f))))
+            .padding(start = 10.dp, end = 4.dp, top = 16.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = displayTitle,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = originalUrl.removePrefix("https://").removePrefix("http://"),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = Color.White.copy(alpha = 0.75f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
 
         IconButton(
-            onClick = { runCatching { uriHandler.openUri(originalUrl) } },
+            onClick = onOpenInBrowser,
             modifier = Modifier.size(VIDEO_ACTION_BUTTON_DP.dp),
         ) {
             Icon(
                 imageVector = MeshtasticIcons.Download,
                 contentDescription = stringResource(Res.string.media_open_in_browser),
                 modifier = Modifier.size(VIDEO_ACTION_ICON_DP.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = Color.White,
             )
         }
     }

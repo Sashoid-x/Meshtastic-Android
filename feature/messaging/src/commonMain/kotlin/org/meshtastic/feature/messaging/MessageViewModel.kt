@@ -307,6 +307,8 @@ class MessageViewModel(
 
     val photoHostingEnabled: StateFlow<Boolean> = uiPrefs.photoHostingEnabled
 
+    val photoHostingProvider: StateFlow<PhotoHostingProvider> = uiPrefs.photoHostingProvider
+
     val linkPreviewEnabled: StateFlow<Boolean> = uiPrefs.linkPreviewEnabled
 
     val showBellButton: StateFlow<Boolean> = uiPrefs.showBellButton

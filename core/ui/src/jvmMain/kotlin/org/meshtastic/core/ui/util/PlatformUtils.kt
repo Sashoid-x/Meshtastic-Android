@@ -107,6 +107,14 @@ actual fun rememberOpenMultipleFilesLauncher(onUrisSelect: (List<CommonUri>) -> 
         }
     }
 
+@Composable
+actual fun rememberOpenMultipleDocumentsLauncher(
+    onUrisSelect: (List<CommonUri>) -> Unit,
+): (mimeTypes: List<String>) -> Unit {
+    val fallback = rememberOpenMultipleFilesLauncher(onUrisSelect)
+    return { mimeTypes -> fallback(mimeTypes.firstOrNull() ?: "*/*") }
+}
+
 /** JVM — Opens a native dialog to pick a directory. */
 @Composable
 actual fun rememberOpenDocumentTreeLauncher(onTreeUriSelect: (CommonUri?) -> Unit): () -> Unit = {

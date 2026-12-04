@@ -109,6 +109,7 @@ import org.meshtastic.core.model.MENTION_TOKEN_REGEX
 import org.meshtastic.core.model.Message
 import org.meshtastic.core.model.Node
 import org.meshtastic.core.model.NodeAddress
+import org.meshtastic.core.model.PhotoHostingProvider
 import org.meshtastic.core.model.QuickChatAction
 import org.meshtastic.core.model.effectiveLongName
 import org.meshtastic.core.model.util.getChannel
@@ -136,6 +137,7 @@ import org.meshtastic.core.ui.util.isFromSoftKeyboard
 import org.meshtastic.core.ui.util.rememberGetFileInfo
 import org.meshtastic.core.ui.util.rememberOpenFile
 import org.meshtastic.core.ui.util.rememberOpenFileLauncher
+import org.meshtastic.core.ui.util.rememberOpenMultipleDocumentsLauncher
 import org.meshtastic.core.ui.util.rememberOpenMultipleFilesLauncher
 import org.meshtastic.core.ui.util.rememberReadBytesFromUri
 import org.meshtastic.feature.messaging.component.ActionModeTopBar
@@ -275,25 +277,28 @@ fun MessageScreen(
         }
     }
 
-    val openPhotoHostingLauncher = rememberOpenMultipleFilesLauncher { uris ->
+    val handleSelectedMediaUris: (List<org.meshtastic.core.common.util.CommonUri>) -> Unit = { uris ->
         if (uris.isNotEmpty()) {
             val validUris = uris.take(6) // Limit to 6
             coroutineScope.launch {
-                val images = mutableListOf<Pair<ByteArray, String>>()
+                val files = mutableListOf<Pair<ByteArray, String>>()
                 for (uri in validUris) {
                     val bytes = readFileBytes(uri)
                     val info = getFileInfo(uri)
                     val fileName = info?.name ?: "photo.jpg"
                     if (bytes != null && bytes.isNotEmpty()) {
-                        images.add(Pair(bytes, fileName))
+                        files.add(Pair(bytes, fileName))
                     }
                 }
-                if (images.isNotEmpty()) {
-                    viewModel.uploadAndSendPhotos(images = images, contactKey = contactKey)
+                if (files.isNotEmpty()) {
+                    viewModel.uploadAndSendPhotos(images = files, contactKey = contactKey)
                 }
             }
         }
     }
+
+    val openPhotoHostingLauncher = rememberOpenMultipleFilesLauncher(handleSelectedMediaUris)
+    val openJunkDataMediaLauncher = rememberOpenMultipleDocumentsLauncher(handleSelectedMediaUris)
 
     var sharedContact by rememberSaveable { mutableStateOf<Node?>(null) }
     val selectedMessageIds = rememberSaveable { mutableStateOf(emptySet<Long>()) }
@@ -304,6 +309,7 @@ fun MessageScreen(
     val pixelArtEnabled by viewModel.pixelArtEnabled.collectAsStateWithLifecycle()
     val fileTransferEnabled by viewModel.fileTransferEnabled.collectAsStateWithLifecycle()
     val photoHostingEnabled by viewModel.photoHostingEnabled.collectAsStateWithLifecycle()
+    val photoHostingProvider by viewModel.photoHostingProvider.collectAsStateWithLifecycle()
     val linkPreviewEnabled by viewModel.linkPreviewEnabled.collectAsStateWithLifecycle()
     val showBellButton by viewModel.showBellButton.collectAsStateWithLifecycle()
     val insertPhotoLinkEnabled by viewModel.insertPhotoLinkEnabled.collectAsStateWithLifecycle()
@@ -633,7 +639,13 @@ fun MessageScreen(
                         selectedImageUri = null
                         showImageEditor = true
                     },
-                    onPhotoHostingClick = { openPhotoHostingLauncher("image/*") },
+                    onPhotoHostingClick = {
+                        if (photoHostingProvider == PhotoHostingProvider.JUNKDATA) {
+                            openJunkDataMediaLauncher(listOf("image/*", "video/*", "audio/*"))
+                        } else {
+                            openPhotoHostingLauncher("image/*")
+                        }
+                    },
                 )
             }
         },

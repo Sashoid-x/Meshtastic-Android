@@ -205,6 +205,17 @@ actual fun rememberOpenMultipleFilesLauncher(onUrisSelect: (List<CommonUri>) -> 
 }
 
 @Composable
+actual fun rememberOpenMultipleDocumentsLauncher(
+    onUrisSelect: (List<CommonUri>) -> Unit,
+): (mimeTypes: List<String>) -> Unit {
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+            onUrisSelect(uris.map { it.toKmpUri() })
+        }
+    return remember(launcher) { { mimeTypes -> launcher.launch(mimeTypes.toTypedArray()) } }
+}
+
+@Composable
 actual fun KeepScreenOn(enabled: Boolean) {
     val view = LocalView.current
     DisposableEffect(enabled) {

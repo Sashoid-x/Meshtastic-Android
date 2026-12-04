@@ -851,6 +851,7 @@ fun MessageItem(
                                     url = video.mediaUrl,
                                     title = video.title,
                                     originalUrl = video.originalUrl,
+                                    previewUrl = video.previewUrl,
                                 )
                             }
                             val remainingText =

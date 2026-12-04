@@ -72,7 +72,7 @@ class JunkDataServiceImpl(private val httpClient: HttpClient) : JunkDataService 
         runCatching {
             logger.i { "Starting upload to junkdata.ru (${imageBytes.size} bytes)..." }
 
-            val contentType = if (filename.endsWith(".png", ignoreCase = true)) "image/png" else "image/jpeg"
+            val contentType = resolveContentType(filename)
             val response =
                 httpClient.submitFormWithBinaryData(
                     url = JUNKDATA_UPLOAD_URL,
@@ -107,6 +107,40 @@ class JunkDataServiceImpl(private val httpClient: HttpClient) : JunkDataService 
             val item = uploadResponse.items.firstOrNull() ?: error("No items returned from junkdata.ru")
             item.code
         }
+
+    private fun resolveContentType(filename: String): String = when (filename.substringAfterLast('.', "").lowercase()) {
+        "png" -> "image/png"
+
+        "gif" -> "image/gif"
+
+        "webp" -> "image/webp"
+
+        "mp4",
+        "m4v",
+        -> "video/mp4"
+
+        "webm" -> "video/webm"
+
+        "mov" -> "video/quicktime"
+
+        "mkv" -> "video/x-matroska"
+
+        "mp3" -> "audio/mpeg"
+
+        "m4a" -> "audio/mp4"
+
+        "wav" -> "audio/wav"
+
+        "ogg" -> "audio/ogg"
+
+        "opus" -> "audio/opus"
+
+        "aac" -> "audio/aac"
+
+        "flac" -> "audio/flac"
+
+        else -> "image/jpeg"
+    }
 
     companion object {
         const val JUNKDATA_BASE_URL = "https://junkdata.ru"

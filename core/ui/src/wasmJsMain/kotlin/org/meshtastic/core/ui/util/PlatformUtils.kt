@@ -92,6 +92,20 @@ actual fun rememberOpenFileLauncher(onUriReceived: (CommonUri?) -> Unit): (mimeT
     return remember { { mimeType -> launchOpenFile(mimeType) { currentOnUriReceived(it) } } }
 }
 
+@Composable
+actual fun rememberOpenMultipleDocumentsLauncher(
+    onUrisSelect: (List<CommonUri>) -> Unit,
+): (mimeTypes: List<String>) -> Unit {
+    val currentOnUrisSelect by rememberUpdatedState(onUrisSelect)
+    return remember {
+        { mimeTypes ->
+            launchOpenFile(mimeTypes.joinToString(",")) { uri ->
+                currentOnUrisSelect(listOfNotNull(uri))
+            }
+        }
+    }
+}
+
 /** Only Chromium can pick a directory, and the UF2 volume flow it serves needs USB mass storage a page cannot reach. */
 @Composable actual fun rememberOpenDocumentTreeLauncher(onTreeUriSelect: (CommonUri?) -> Unit): () -> Unit = {}
 

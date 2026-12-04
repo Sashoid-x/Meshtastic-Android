@@ -48,6 +48,7 @@ data class ResolvedMedia(
     val mediaUrl: String,
     val type: ResolvedMediaType,
     val title: String? = null,
+    val previewUrl: String? = null,
 )
 
 object ImageUrlResolver {
@@ -117,6 +118,7 @@ object ImageUrlResolver {
             RegexOption.IGNORE_CASE,
         )
     private val VIDEO_TAG_SRC_REGEX = Regex("""<video[^>]*?\ssrc=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+    private val VIDEO_POSTER_REGEX = Regex("""<video[^>]*?\sposter=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
     private val AUDIO_TAG_SRC_REGEX = Regex("""<audio[^>]*?\ssrc=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
     private val SOURCE_TAG_REGEX = Regex("""<source[^>]*?\ssrc=["']([^"']+)["']([^>]*)>""", RegexOption.IGNORE_CASE)
     private val CONTENT_DISPOSITION_FILENAME_REGEX =
@@ -515,11 +517,20 @@ object ImageUrlResolver {
         if (!videoUrl.isNullOrBlank()) {
             val resolved = SafeUrlValidator.resolveRelativeUrl(currentUrl, videoUrl)
             if (SafeUrlValidator.isSafeUrl(resolved)) {
+                val posterOrOgImage =
+                    VIDEO_POSTER_REGEX.find(body)?.groupValues?.getOrNull(1)
+                        ?: OG_IMAGE_REGEX.find(body)?.groupValues?.getOrNull(1)
+                        ?: OG_IMAGE_REVERSE_REGEX.find(body)?.groupValues?.getOrNull(1)
+                val resolvedPreview =
+                    posterOrOgImage
+                        ?.let { SafeUrlValidator.resolveRelativeUrl(currentUrl, it) }
+                        ?.takeIf { SafeUrlValidator.isSafeUrl(it) }
                 return ResolvedMedia(
                     originalUrl = originalUrl,
                     mediaUrl = resolved,
                     type = ResolvedMediaType.VIDEO,
                     title = title,
+                    previewUrl = resolvedPreview,
                 )
             }
         }

@@ -63,6 +63,14 @@ expect fun rememberSaveFileLauncher(
 expect fun rememberOpenMultipleFilesLauncher(onUrisSelect: (List<CommonUri>) -> Unit): (mimeType: String) -> Unit
 
 /**
+ * Returns a launcher function to prompt the user to open/pick multiple documents matching any of the given [mimeTypes].
+ */
+@Composable
+expect fun rememberOpenMultipleDocumentsLauncher(
+    onUrisSelect: (List<CommonUri>) -> Unit,
+): (mimeTypes: List<String>) -> Unit
+
+/**
  * Returns a launcher that prompts the user to pick a *directory*. The callback receives a tree URI, or `null` if the
  * user cancelled.
  *

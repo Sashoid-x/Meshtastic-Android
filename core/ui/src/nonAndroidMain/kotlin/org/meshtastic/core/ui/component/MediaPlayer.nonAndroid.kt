@@ -19,6 +19,7 @@ package org.meshtastic.core.ui.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -37,10 +38,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.audio
@@ -141,4 +145,18 @@ actual fun PlatformVideoPlayerDialog(url: String, title: String?, originalUrl: S
             }
         },
     )
+}
+
+@Composable
+actual fun PlatformVideoThumbnail(url: String, previewUrl: String?, modifier: Modifier) {
+    if (!previewUrl.isNullOrBlank()) {
+        AsyncImage(
+            model = previewUrl,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = modifier,
+        )
+    } else {
+        Box(modifier = modifier.background(Color.Black.copy(alpha = 0.85f)))
+    }
 }

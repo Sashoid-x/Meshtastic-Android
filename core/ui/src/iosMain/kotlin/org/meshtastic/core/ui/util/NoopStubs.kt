@@ -57,6 +57,11 @@ actual fun rememberOpenMultipleFilesLauncher(onUrisSelect: (List<CommonUri>) -> 
     { _ ->
     }
 
+@Composable
+actual fun rememberOpenMultipleDocumentsLauncher(
+    onUrisSelect: (List<CommonUri>) -> Unit,
+): (mimeTypes: List<String>) -> Unit = { _ -> }
+
 @Composable actual fun rememberOpenDocumentTreeLauncher(onTreeUriSelect: (CommonUri?) -> Unit): () -> Unit = {}
 
 @Composable
