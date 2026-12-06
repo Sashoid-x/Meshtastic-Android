@@ -24,11 +24,13 @@ package org.meshtastic.feature.map.maplibre
  * engine in behind it, so one load answers for both. **Re-check this name when maplibre-compose is bumped** — a rename
  * upstream would make the probe fail closed and hide the map on every device.
  */
-private const val MAPLIBRE_JNI_LIBRARY = "jniMaplibreNativeC"
+private val MAPLIBRE_JNI_LIBRARIES = listOf("maplibre-native-ffi-jni", "maplibre-native-c", "jniMaplibreNativeC")
 
 private val runtimeAvailable: Boolean by lazy {
     // System.loadLibrary is process-wide and idempotent, so MapLibre's own load later finds this one already done.
-    probeNativeRuntime { System.loadLibrary(MAPLIBRE_JNI_LIBRARY) }
+    MAPLIBRE_JNI_LIBRARIES.any { libraryName ->
+        probeNativeRuntime { System.loadLibrary(libraryName) }
+    }
 }
 
 internal actual fun isMapLibreRuntimeAvailable(): Boolean = runtimeAvailable
