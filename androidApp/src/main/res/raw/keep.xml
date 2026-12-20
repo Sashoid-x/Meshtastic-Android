@@ -1,3 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@raw/aboutlibraries,@xml/file_paths" />
+    tools:keep="@raw/aboutlibraries,@xml/file_paths,@raw/meshtastic_alert,@drawable/meshtastic_ic_notification" />

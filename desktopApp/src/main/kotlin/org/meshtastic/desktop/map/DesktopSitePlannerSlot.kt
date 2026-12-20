@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.maplibre.spatialk.geojson.Position
-import org.meshtastic.feature.coverage.RegionTerrain
 import org.meshtastic.feature.coverage.rememberCoverageEstimate
 import org.meshtastic.feature.map.SharedMapViewModel
 import org.meshtastic.feature.map.component.SitePlannerHost
@@ -31,6 +30,7 @@ import org.meshtastic.feature.map.component.toSitePlannerParams
 import org.meshtastic.feature.map.layers.MapLayersViewModel
 import org.meshtastic.feature.map.maplibre.SitePlannerSession
 import org.meshtastic.feature.map.maplibre.terrain.OfflineTerrainRepository
+import org.meshtastic.feature.map.terrain.RegionTerrain
 
 /** Runs the Site Planner for the desktop map; the estimate becomes a GeoJSON map layer and the map moves to it. */
 @Composable
@@ -56,8 +56,8 @@ fun DesktopSitePlannerSlot(
         initialParams = subject.toSitePlannerParams(channelSet),
         estimate = rememberCoverageEstimate(offlineTerrain),
         onDismiss = session.onDismiss,
-        onImport = { name, geoJson, latitude, longitude ->
-            layersViewModel.addGeoJsonLayer(name, geoJson)
+        onImport = { name, geoJson, latitude, longitude, nodeNum ->
+            layersViewModel.addGeoJsonLayer(name, geoJson, nodeNum)
             session.moveTo(Position(longitude = longitude, latitude = latitude))
         },
         onUseNodeLocation =

@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
-  "otafixReleaseTag": "2.6.1",
-  "otafixBase": "https://github.com/meshtastic/nRF52_Bootloader/releases/download/2.6.1",
+  "otafixReleaseTag": "2.6.3",
+  "otafixBase": "https://github.com/meshtastic/nRF52_Bootloader/releases/download/2.6.3",
   "erase": {
     "nrf52": {
       "6.1.1": {
@@ -28,105 +28,116 @@
   "otafixByBoardId": {
     "HT-n5262": {
       "otafixBoardSlug": "heltec_t114",
-      "sha256": "fa8e7efbccba744b1a4b3d4e91bffe88e41c105996b1808b84d6e24bf601f7d8"
+      "sha256": "c91f0aa0f9f1008e6464fb1a9f35a6f2dda36d31b45a6d08e1f8ec9b6000afeb"
     },
     "Heltec-T096-v1": {
       "otafixBoardSlug": "heltec_t096",
-      "sha256": "527bc37852690686b6497e1065899148d8afcc2f8cdcd518f3f8dbd8f26584eb"
+      "sha256": "78de0051d817cc9d64d7f7cda0fede689c14f2b7f52441574da566c68c2facda"
     },
     "Heltec-T1": {
       "otafixBoardSlug": "heltec_t1",
-      "sha256": "407ae61720d6007d967a74e747ac31a1c96802d6effed811f9b4695f7ed49dce"
+      "sha256": "7c26b1f8ea6de0981e54e0bbd4b1657ac408f56e8b1df308ea01ced3b20b4bc8"
     },
     "MinewSemi-MX25LE01": {
       "otafixBoardSlug": "minewsemi_mx25le01",
-      "sha256": "9a94b7d894b71c670cebd706d3a644ae4b5096c0e9289eb656d2d36e7298e84a"
+      "sha256": "ca919e0dbb4a0bd7a2857d350ba779654a4b0b5f0d872afda0d4feea3708cf07"
     },
     "TRACKER L1": {
       "otafixBoardSlug": "wio_tracker_l1",
-      "sha256": "14328aa2af2ede884d99e89b7a446bdd922c9d1b69b0f6c265f4e1f1fe1d4bc2",
+      "sha256": "60fb89a07b8f29b82e9acec2f12d6b8f08ed428b28b83b7faabbbfd6f49f6991",
       "targetOverrides": {
         "seeed_wio_tracker_L1_Pro_1W": {
           "otafixBoardSlug": "wio_tracker_l1_pro_1w",
-          "sha256": "cc34b8d2177a3049e71b1ee84586dbc0ab7ecac58c7625e334fca6e750529a47"
+          "sha256": "7741b0ceb13399c6db72b48334a42e6eb6aef8f2af7f1ab210bf61af66557fb4"
         }
       }
     },
     "WisBlock-RAK3401-Board": {
       "otafixBoardSlug": "wiscore_rak3401",
-      "sha256": "097de52d21f8b74a3a0faba1721655e801c532073880a4e00b71bed676bfef04"
+      "sha256": "e23896ed3f8af049387998185444e3dc7b7a2370783ee16786a389e04f16f1f1"
     },
     "WisBlock-RAK4631-Board": {
       "otafixBoardSlug": "wiscore_rak4631_board",
-      "sha256": "7df05403183a13bad75c216be956509566e427d84a5dbf157ab2f407ad76f61b"
+      "sha256": "0a66100f86bad9de1ce6e1003de5c14430158d2d38acab9b9fc17e0036b65cd9",
+      "targetOverrides": {
+        "rak_wismeshtag": {
+          "otafixBoardSlug": "wismesh_tag",
+          "sha256": "0908e3241da2e2c5b5424d274ddf81647ddbc51fbb6d58c34f1948e8ef10ec58"
+        }
+      }
     },
     "WisMesh-Tag": {
       "otafixBoardSlug": "wismesh_tag",
-      "sha256": "0c5ae06d6672f4b9cfbcb7af92c58c13e7d51c872ab540b087297e1bd2a7d5fc"
+      "sha256": "0908e3241da2e2c5b5424d274ddf81647ddbc51fbb6d58c34f1948e8ef10ec58"
+    },
+    "mesh-node-t1": {
+      "otafixBoardSlug": "heltec_t1",
+      "sha256": "7c26b1f8ea6de0981e54e0bbd4b1657ac408f56e8b1df308ea01ced3b20b4bc8"
     },
     "muzi-Base-Board": {
       "otafixBoardSlug": "muzi_base",
-      "sha256": "2d9b63183a14b13b20bfb43d2fff5ed33632dae769e5e31b6884927505b379e6"
+      "sha256": "6fcb33cf2eade8b706c756d0e0e758429c768823c6a0009819fd5dfe17d6d3f1"
     },
     "nRF52840-MeshTracker-X1": {
       "otafixBoardSlug": "mesh_tracker_x1",
-      "sha256": "1f42d23eb5b9f6152200e074c2be91a4b1e668de6da3090c8104874561ebf064"
+      "sha256": "ea7e5b9d736ca9bb8e4b11579a0a79d37202962b4a7018e2e9545be0781855a9"
     },
     "nRF52840-MeshTracker-X1-v1": {
       "otafixBoardSlug": "mesh_tracker_x1",
-      "sha256": "1f42d23eb5b9f6152200e074c2be91a4b1e668de6da3090c8104874561ebf064"
+      "sha256": "ea7e5b9d736ca9bb8e4b11579a0a79d37202962b4a7018e2e9545be0781855a9"
     },
     "nRF52840-Meshtastic-Generic-S140v6": {
       "otafixBoardSlug": "meshtastic_6.1.1",
-      "sha256": "20009bd55cde06f4d8f413eb83554db8182a5494a995ca4ff2856fddc4d25a20"
+      "sha256": "80226a2d2bd4d3b3f9fdec03eb1e0e4d07f3aed5e4b78af52defb1f40a40dce0"
     },
     "nRF52840-Meshtastic-Generic-S140v7": {
       "otafixBoardSlug": "meshtastic_7.3.0",
-      "sha256": "28d926742b47342a7c87bcc3cbb27c7eeb0eec9b983fd979f86c06061b8a6f30"
+      "sha256": "e96deac0ac908790414d56c607290c5f3c77dfb0ce9bfe651ef69bf1c193b89c"
     },
     "nRF52840-SeeedSenseCAPSolarP1-v1": {
       "otafixBoardSlug": "sensecap_solar_p1",
-      "sha256": "74ad71fbdc532fc070bc786c1338c4b8adbc8ae3c0baa5a91ae51250b412d95f"
+      "sha256": "127fdb1a5d65d0a33fc357aa3ded4b7faf81c3cadc89e8d69ea7c65c2178ae09"
     },
     "nRF52840-SeeedXiao-v1": {
       "otafixBoardSlug": "xiao_nrf52840_ble",
-      "sha256": "2f6b164099ef0858a88d8f6432b70a76306cc6e6cd68788d62727a825f94f5ad"
+      "sha256": "ba0e83f191d9df96229ef4ea0008ccb7de31f7538c4ae1019dccc95065c03ca6"
     },
     "nRF52840-SeeedXiaoSense-v1": {
       "otafixBoardSlug": "xiao_nrf52840_ble_sense",
-      "sha256": "188360565da4c2cab3f72de4508a9b8df21cfbe33ceda66c754d0f13ceacd292"
+      "sha256": "5d7c7abeea3d298c1639ae50ad6ec69b79f5307f145322f73f13a185a4181a3f"
     },
     "nRF52840-T1000-E-v1": {
       "otafixBoardSlug": "t1000_e",
-      "sha256": "54997a4fbd7b8560415e4fac54602d19abc23b717e92a405ba849f5db37b589c"
+      "sha256": "7b32018bcde3880f3173ec5d728d2ba1d64ed04b8c07eb71cd5b1f3e8f45375e"
     },
     "nRF52840-TEcho-v1": {
       "otafixBoardSlug": "lilygo_techo",
-      "sha256": "e8b6f1387000636dc694c63eef3f4de93c8f1f3845f1138bc96b3c4921eb26a3"
+      "sha256": "3bb131d01e6e52c17b483b0091859e39296b1a5a6a798a3bf827bd3e62a3ae79"
     },
     "nRF52840-ThinkNode-M3-v1": {
       "otafixBoardSlug": "thinknode_m3",
-      "sha256": "8123f035ee12803679db37b331e714d8ebd0a8af57c9546a2dd47ea8aec05773"
+      "sha256": "b9285672107918d356bf00100ebb94f3c7593610f55adfb191e25eae06c3add5"
     },
     "nRF52840-ThinkNodeM1-v1": {
       "otafixBoardSlug": "thinknode_m1",
-      "sha256": "1e0c509b17689f3458676100201e277c74e18dd4bb47d44a738bb1e2a3dfc2c2"
+      "sha256": "ca454c32241629dcc928c7e3d7cad01247c3ab852ba3521a27f1ad3374768ada"
     },
     "nRF52840-ThinkNodeM6-v1": {
       "otafixBoardSlug": "thinknode_m6",
-      "sha256": "3fc3c5fcc0c7132e9e345477237aebc812e2e436e2daff006d2c0067b2df340d"
+      "sha256": "629d6ba4e302ac92ff5840a2fc76fc82be4792782f202f5cb7b895cb91f54489"
     },
     "nRF52840-WioTracker-L1-Pro-1W": {
       "otafixBoardSlug": "wio_tracker_l1_pro_1w",
-      "sha256": "cc34b8d2177a3049e71b1ee84586dbc0ab7ecac58c7625e334fca6e750529a47"
+      "sha256": "7741b0ceb13399c6db72b48334a42e6eb6aef8f2af7f1ab210bf61af66557fb4"
     },
     "nRF52840-promicro": {
       "otafixBoardSlug": "promicro_nrf52840",
-      "sha256": "d6d358cf84dc4ebd50e22d1ee505e5532d0c1b2b4a0de243d4f622a880d5a035"
+      "sha256": "f86dc6ebf987581d08a0955c2b03b5c1cbbd0389ac82112a68a89f64bb50afa7"
     }
   },
   "otafixSupportedTargets": [
     "rak4631",
+    "rak_wismesh_pocket",
     "rak_wismeshtag",
     "t-echo",
     "heltec-mesh-node-t114",
@@ -150,97 +161,109 @@
       "otafixBoardSlug": "wiscore_rak4631_board",
       "softDevice": "6.1.1",
       "bleModel": "WisBlock RAK4631",
-      "sha256": "1701b3610b774edf87e2a2630315fd50bddfac9fef4fcfc014ba9a1c2684464b"
+      "sha256": "72341fd280aab680d78007df1717e0e3e676e3fc12074e0da415374d244e5a9e"
+    },
+    "rak_wismesh_pocket": {
+      "otafixBoardSlug": "wiscore_rak4631_board",
+      "softDevice": "6.1.1",
+      "bleModel": "WisBlock RAK4631",
+      "sha256": "72341fd280aab680d78007df1717e0e3e676e3fc12074e0da415374d244e5a9e"
     },
     "rak_wismeshtag": {
       "otafixBoardSlug": "wismesh_tag",
       "softDevice": "6.1.1",
       "bleModel": "WisMesh Tag",
-      "sha256": "16799695b3ec1774da679b81c606b81f7cdaa049e7b4db53c21cf59bb94e56c7"
+      "stockBleModels": [
+        "WisBlock RAK4631"
+      ],
+      "sha256": "36e8286f657a265f756e913e09c103d397cd146fdeda751c52b10ef6b663b89a"
     },
     "t-echo": {
       "otafixBoardSlug": "lilygo_techo",
       "softDevice": "6.1.1",
       "bleModel": "T-Echo v1.0",
-      "sha256": "8c94b8917b7924671bf4c29a8c12a995b9bd39d1a81a5c5add10ceea9a806283"
+      "sha256": "d2ee1fca74d7e65b61befff6390fdbe524ad4addc4775c55ae980408dc93db90"
     },
     "heltec-mesh-node-t114": {
       "otafixBoardSlug": "heltec_t114",
       "softDevice": "6.1.1",
       "bleModel": "HT-n5262",
-      "sha256": "067bd37998770e99fd8c00b671877ccfb4019c870335996eae9020378d468d6e"
+      "sha256": "023a9e6bf17d2563a03fd06786a16505200ef24f8a6eb684db686edd56a0d24d"
     },
     "nrf52_promicro_diy_tcxo": {
       "otafixBoardSlug": "promicro_nrf52840",
       "softDevice": "6.1.1",
       "bleModel": "ProMicro NRF52840",
-      "sha256": "e36e3b7bbd9dee9ac7fa22afd422a04a739dd85693f87fdc5f0a1edbd02dd988"
+      "sha256": "5ef7f4420f707695e555d05bfa558ffea786be16a0ff889fe1fb731c34c7d295"
     },
     "thinknode_m1": {
       "otafixBoardSlug": "thinknode_m1",
       "softDevice": "6.1.1",
       "bleModel": "ThinkNodeM1",
-      "sha256": "990b36bc61e2d2cfb5747893e935024954e4b5fd6f59f79ed4fbe179f9371951"
+      "sha256": "e06b39905c07028cbe7ccc9f0389f52afad1de975ec08becc5a275262087877b"
     },
     "thinknode_m3": {
       "otafixBoardSlug": "thinknode_m3",
       "softDevice": "6.1.1",
       "bleModel": "ThinkNode-M3",
-      "sha256": "3288a08da2ce2c687f331c5e7c1fc414a780a37a7301d7bcf582a9d59b079a33"
+      "sha256": "a25b4cb5b8062717d733a1b6c61ce75bde18485031b29ef314df5cb4b176ed73"
     },
     "thinknode_m6": {
       "otafixBoardSlug": "thinknode_m6",
       "softDevice": "6.1.1",
       "bleModel": "ThinkNodeM6",
-      "sha256": "d08db62a43e2070ba98808d4a69e396cea013818737b9f31649263b6ea7c97da"
+      "sha256": "dba1b4696e597faadcafcfc223b00ac7f1d336e5bc77830ce7c03c6a0e9ccc4d"
     },
     "tracker-t1000-e": {
       "otafixBoardSlug": "t1000_e",
       "softDevice": "7.3.0",
       "bleModel": "T1000-E",
-      "sha256": "9ca0eec0b420ad381c41eee4007eb7d505f4159f711566133062cbc946eedfcb"
+      "sha256": "535d6ba1da378c9fe2501822520add50ba157ae60ef9e55781683443add933a5"
     },
     "seeed_wio_tracker_L1": {
       "otafixBoardSlug": "wio_tracker_l1",
       "softDevice": "7.3.0",
       "bleModel": "Wio Tracker L1",
-      "sha256": "54100a282acc6e7783bb8c36aa9fca8876a6218c57a65a7645384e64414325d4"
+      "sha256": "240b2780310e5c7847f9c3a87f71dead85b6b165dfbec260e3a0c64e6d9caa2e"
     },
     "seeed_wio_tracker_L1_Pro_1W": {
       "otafixBoardSlug": "wio_tracker_l1_pro_1w",
       "softDevice": "7.3.0",
       "bleModel": "Wio Tracker L1 Pro 1W",
-      "sha256": "8f17b2dad79e861f600d8cc627781968de0c91acb4f1435f21debdd704b869f3"
+      "sha256": "502d398b50c02acd96f9985c1f21e92b6845caf7f76f576993002ab5593fbcef"
     },
     "seeed_solar_node": {
       "otafixBoardSlug": "sensecap_solar_p1",
       "softDevice": "7.3.0",
       "bleModel": "SenseCAP Solar Node P1",
-      "sha256": "3beb0338d74f954904b5ee6f0ba95d9a308056df3459449036c1f3858b6072dd"
+      "stockBleModels": [
+        "XIAO nRF52840"
+      ],
+      "sha256": "bf57999d2a9b51d3d668d23c25d0a8018f54e3dc2d5e75aa1516294d8fd1c05f"
     },
     "seeed_mesh_tracker_X1": {
       "otafixBoardSlug": "mesh_tracker_x1",
       "softDevice": "7.3.0",
       "bleModel": "MeshTracker-X1",
-      "sha256": "aa7e2d7d5daade53c1cfd4239563dbaf636e9e3f5053c6c7870e164e2c538565"
+      "sha256": "a928d5ed67e5298e43140f95a7db6668ce752e496de11e749a9c4910d8e8ec04"
     },
     "muzi-base": {
       "otafixBoardSlug": "muzi_base",
       "softDevice": "6.1.1",
       "bleModel": "muzi Base",
-      "sha256": "5130041efdcfc1bac69c27bbdf161fa688c585cb5fe83f043f8c84ebb0c6e43f"
+      "sha256": "381efe5fd68f65143eda8476a86b87d2f7eaabfa4daa3ca97f569cff1dddf38c"
     },
     "heltec-mesh-node-t096": {
       "otafixBoardSlug": "heltec_t096",
       "softDevice": "6.1.1",
       "bleModel": "Tracker",
-      "sha256": "e9747c5b29eb9999747be6981d66dd4c35e4437d0d0778fd40dacb67d374f81b"
+      "sha256": "68aee14b4fefa60412cef059d993a6a87ca6e9a048d75c655a9a9bdb99f5c80b"
     },
     "heltec-mesh-node-t1": {
       "otafixBoardSlug": "heltec_t1",
       "softDevice": "6.1.1",
       "bleModel": "T1",
-      "sha256": "76eebab4e5a5cb8168097048dbfe4033ced6a91973d82d52d85a5911e1431155"
+      "sha256": "3c49d9d0a718ac4a0c846c0271e460dfe1db9513b95f3805c643032397a598b2"
     }
   }
 }

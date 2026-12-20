@@ -1,7 +1,8 @@
 ---
 title: Radion mittarit
+parent: Käyttöopas
 nav_order: 5
-last_updated: 2026-11-20
+last_updated: 2026-12-03
 description: Telemetrianäkymät jokaiselle verkon radiolle — laitteen kunto, ympäristöanturit, ilmanlaatu, signaalin laatu, virta, reitinselvitys ja sijaintihistoria.
 aliases:
   - mittarit
@@ -71,7 +72,7 @@ The BME680 **IAQ (Indoor Air Quality)** index is a single 0–500+ value derived
 | 251–350    | Severely Polluted   |
 | 351 and up | Extremely Polluted  |
 
-On a node's detail screen the **IAQ** tile shows the value with its band label, such as **120 (Lightly Polluted)**, in the band's color.
+On a node's detail screen the **IAQ** tile leads the environment readings. It shows the value with its band label, such as **120 (Lightly Polluted)**, in the band's color, with a gradient bar marking where the value falls on the scale. Tap it to open the legend.
 
 ![IAQ legend listing the seven bands with their colors](../../assets/screenshots/node-metrics_iaq_scale.png)
 
@@ -79,17 +80,21 @@ On a node's detail screen the **IAQ** tile shows the value with its band label, 
 
 ## Ilmanlaatumittarit
 
-Ilmanlaatu on erillinen mittarinäkymä radioille, joissa on hiukkas- ja/tai CO₂-anturi. Se on **erillinen BME680:n IAQ-lukemasta**, joka on lueteltu ympäristömittareissa — IAQ on yksittäinen kaasuvastukseen perustuva indeksi, kun taas ilmanlaatunäkymä esittää varsinaiset hiukkas- ja CO₂-mittaukset kaavioina.
+Air Quality is a dedicated metrics view for nodes equipped with a particulate-matter, gas index or CO₂ sensor. It is **separate from the BME680 IAQ reading** listed under Environment Metrics — IAQ is a single gas-resistance-derived index, while the Air Quality view charts the particulate, VOC, NOx and CO₂ measurements.
 
-| Metrijärjestelmä      | Yksikkö     | Kuvaus                                                                                                                                                                                                                                                                                              |
-| --------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PM1.0 | µg/m³       | Enintään 1,0 mikrometrin kokoiset hiukkaset                                                                                                                                                                                                                                                         |
-| PM2.5 | µg/m³       | Enintään 2,5 mikrometrin kokoiset hiukkaset                                                                                                                                                                                                                                                         |
-| PM10                  | µg/m³       | Enintään 10 mikrometrin kokoiset hiukkaset                                                                                                                                                                                                                                                          |
-| AQI                   | EPA-indeksi | EPA:n **NowCast**-ilmanlaatuindeksi lasketaan radion viimeaikaisen PM2.5-historian perusteella, ja sen vakavuus näytetään värikoodattuna. Näytetään PM2.5-arvon yhteydessä, kun mittauksia on kertynyt riittävästi. |
-| CO₂                   | ppm         | Hiilidioksidipitoisuus                                                                                                                                                                                                                                                                              |
-| CO₂ lämpötila         | °C / °F     | CO₂ anturin ilmoittama lämpötila (esim. SCD4x)                                                                                                                                                                                                                   |
-| CO₂ kosteus           | %           | CO₂ anturin ilmoittama suhteellinen ilmankosteus                                                                                                                                                                                                                                                    |
+The indexes come first, then CO₂, then the raw particulate readings: AQI, VOC Index, NOx Index, CO₂, PM2.5, PM1.0, PM10.
+
+| Metrijärjestelmä      | Yksikkö     | Kuvaus                                                                                                                                                                                                                                                                                          |
+| --------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AQI                   | EPA-indeksi | EPA **NowCast** AQI computed from the node's recent PM2.5 history, with a color-coded severity label and a gradient bar. Readings are averaged per clock hour, as EPA does, and the AQI shows while 2 of the last 3 clock hours have a reading. |
+| VOC Index             | 1–500       | Sensirion VOC index (SGP40, SGP41, SEN5x): **Normal** up to 100, **Moderate** up to 250, **High** up to 400, **Very High** above, with a gradient bar                                                                                                        |
+| NOx Index             | 1–500       | Sensirion NOx index (SGP41, SEN5x): **Normal** up to 20, **Moderate** up to 150, **High** up to 300, **Very High** above, with a gradient bar                                                                                                                |
+| CO₂                   | ppm         | Hiilidioksidipitoisuus                                                                                                                                                                                                                                                                          |
+| PM2.5 | µg/m³       | Enintään 2,5 mikrometrin kokoiset hiukkaset                                                                                                                                                                                                                                                     |
+| PM1.0 | µg/m³       | Enintään 1,0 mikrometrin kokoiset hiukkaset                                                                                                                                                                                                                                                     |
+| PM10                  | µg/m³       | Enintään 10 mikrometrin kokoiset hiukkaset                                                                                                                                                                                                                                                      |
+| CO₂ lämpötila         | °C / °F     | CO₂ anturin ilmoittama lämpötila (esim. SCD4x)                                                                                                                                                                                                               |
+| CO₂ kosteus           | %           | CO₂ anturin ilmoittama suhteellinen ilmankosteus                                                                                                                                                                                                                                                |
 
 CO₂-lukemat on värikoodattu vakavuuden mukaan, joten ilmanlaadun näkee yhdellä silmäyksellä:
 
@@ -106,7 +111,8 @@ CO₂-lukemat on värikoodattu vakavuuden mukaan, joten ilmanlaadun näkee yhdel
 The **Air-Quality Metrics** row is always listed on the node detail screen; its chart button appears once the node has reported air-quality telemetry. Ilmanlaatu-näkymässä voit:
 
 - Valita kaavioille **aikajakson**. Particulate readings share one axis scaled so zero readings stay visible, and CO₂ has its own axis on the right so it can't flatten them.
-- Suodattaa **mittarisiruilla** — vain mittarit, joista on dataa, näytetään.
+- Suodattaa **mittarisiruilla** — vain mittarit, joista on dataa, näytetään. While the log has an AQI, the chart starts on the indexes and CO₂, and the particulate readings stay off the chart and out of the log entries that have an AQI. A chip you turn on or off stays that way the next time you open the view; the Environment chart's legend chips work the same way.
+- Tap the **AQI**, **VOC Index** or **NOx Index** tile on the node's detail screen to open its legend.
 - **Päivittää ja pyytää** uusimmat ilmanlaatutelemetriatiedot.
 - **Viedä CSV-tiedostoon** analysoitavaksi taulukkolaskentaohjelmassa.
 
@@ -124,14 +130,14 @@ Radiosignaalin laatutiedot:
 
 ### Signaalin laadun viitearvot
 
-Signal quality is rated from **SNR relative to the active LoRa modem preset's demodulation floor**, not from fixed thresholds — a given SNR means different things on different presets (for example, −16 dB rates Good on Long Fast but None on Short Fast). When RSSI and a noise-floor reading are both available, the app also rates their difference against the preset limit and uses the worse rating. Otherwise, RSSI is display-only. Taulukossa _raja_ tarkoittaa esiasetuksen SNR-rajaa.
+Signal quality is rated from **SNR relative to your radio's demodulation floor** (its modem preset's, or its spreading factor's on custom LoRa settings), not from fixed thresholds — a given SNR means different things on different presets (for example, −16 dB rates Good on Long Fast but None on Short Fast). When RSSI and a noise-floor reading are both available, the app also rates their difference against the same limit and uses the worse rating. Otherwise, RSSI is display-only. In the table, _limit_ is that SNR limit.
 
-| Laatu       | Kriteerit                          |
-| ----------- | ---------------------------------- |
-| Hyvä        | SNR esiasetuksen rajan yläpuolella |
-| Kohtalainen | alle 5,5 dB rajan alapuolella      |
-| Huono       | 5,5–7,5 dB rajan alapuolella       |
-| ei mitään   | yli 7,5 dB rajan alapuolella       |
+| Laatu       | Kriteerit                     |
+| ----------- | ----------------------------- |
+| Hyvä        | SNR above the limit           |
+| Kohtalainen | alle 5,5 dB rajan alapuolella |
+| Huono       | 5,5–7,5 dB rajan alapuolella  |
+| ei mitään   | yli 7,5 dB rajan alapuolella  |
 
 Katso [Signaalimittarin toiminta](signal-meter), jos haluat täydellisen selityksen.
 

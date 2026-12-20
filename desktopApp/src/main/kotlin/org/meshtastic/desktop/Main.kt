@@ -17,7 +17,6 @@
 package org.meshtastic.desktop
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -67,12 +66,11 @@ import coil3.memory.MemoryCache
 import coil3.network.DeDupeConcurrentRequestStrategy
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.crossfade
+import coil3.serviceLoaderEnabled
 import coil3.svg.SvgDecoder
 import coil3.util.DebugLogger
 import dev.zacsweers.metro.createGraph
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
 import okio.Path.Companion.toPath
 import org.jetbrains.compose.resources.decodeToSvgPainter
 import org.jetbrains.compose.resources.stringResource
@@ -84,9 +82,8 @@ import org.meshtastic.core.common.di.graphAccessor
 import org.meshtastic.core.common.log.RoomPoolTimeoutLog
 import org.meshtastic.core.common.state.LaunchOptions
 import org.meshtastic.core.common.util.CommonUri
-import org.meshtastic.core.common.util.ioDispatcher
-import org.meshtastic.core.database.createOwnerOnlyDirectories
-import org.meshtastic.core.database.desktopDataDir
+import org.meshtastic.core.common.util.createOwnerOnlyDirectories
+import org.meshtastic.core.common.util.desktopDataDir
 import org.meshtastic.core.navigation.MultiBackstack
 import org.meshtastic.core.navigation.SettingsRoute
 import org.meshtastic.core.navigation.TopLevelDestination
@@ -103,17 +100,9 @@ import org.meshtastic.core.resources.getStringSuspend
 import org.meshtastic.core.ui.di.MeshtasticDiRoot
 import org.meshtastic.core.ui.navigation.startDestination
 import org.meshtastic.core.ui.theme.AppTheme
+import org.meshtastic.core.ui.theme.ProvideEventTheme
 import org.meshtastic.core.ui.theme.isDarkTheme
-import org.meshtastic.core.ui.util.LocalDiscoveryMapProvider
-import org.meshtastic.core.ui.util.LocalEventBranding
-import org.meshtastic.core.ui.util.LocalInlineMapProvider
-import org.meshtastic.core.ui.util.LocalMapMainScreenProvider
-import org.meshtastic.core.ui.util.LocalMapViewProvider
-import org.meshtastic.core.ui.util.LocalNodeTrackMapProvider
-import org.meshtastic.core.ui.util.LocalSitePlannerAvailable
-import org.meshtastic.core.ui.util.LocalTracerouteMapOverlayInsetsProvider
-import org.meshtastic.core.ui.util.LocalTracerouteMapProvider
-import org.meshtastic.core.ui.util.TracerouteMapOverlayInsets
+import org.meshtastic.core.ui.util.LocalScreenWakeLock
 import org.meshtastic.core.ui.util.rememberOpenUrl
 import org.meshtastic.core.ui.viewmodel.UIViewModel
 import org.meshtastic.desktop.data.DesktopPreferencesDataSource
@@ -122,18 +111,16 @@ import org.meshtastic.desktop.di.DesktopAppGraph
 import org.meshtastic.desktop.map.desktopMapViewProvider
 import org.meshtastic.desktop.mcp.DesktopMcpLifecycle
 import org.meshtastic.desktop.notification.DesktopOS
+import org.meshtastic.desktop.power.DesktopScreenWakeLock
 import org.meshtastic.desktop.tray.SniTrayEffect
 import org.meshtastic.desktop.tray.TRAY_ICON_DARK
 import org.meshtastic.desktop.tray.TRAY_ICON_LIGHT
 import org.meshtastic.desktop.tray.TrayMenuItem
 import org.meshtastic.desktop.tray.canHideToTray
 import org.meshtastic.desktop.ui.DesktopMainScreen
-import org.meshtastic.feature.map.MapScreen
-import org.meshtastic.feature.map.SharedMapViewModel
-import org.meshtastic.feature.map.maplibre.MapLibreDiscoveryMap
-import org.meshtastic.feature.map.maplibre.MapLibreInlineMap
-import org.meshtastic.feature.map.maplibre.MapLibreNodeTrackMap
-import org.meshtastic.feature.map.maplibre.MapLibreTracerouteMapSlot
+import org.meshtastic.feature.intro.AppIntroGate
+import org.meshtastic.feature.map.maplibre.ProvideMapRendererCheck
+import org.meshtastic.feature.map.maplibre.mapLibreProviders
 import java.awt.Desktop
 import java.io.File
 import java.util.Locale
@@ -174,6 +161,7 @@ fun main(args: Array<String>) {
     // Resolving the data directory first restricts the default location before any store writes into it.
     desktopDataDir()
     installQuitHandler()
+    val forcedWindowSize = if (DesktopBuildConfig.IS_DEBUG) windowSizeArg(args) else null
     // exitProcessOnExit = false is what makes the shutdown block below reachable at all: with the default (true),
     // application() calls System.exit(0) itself as soon as the Compose loop ends, and control never returns here.
     // Do not "simplify" this back to a bare application {} — that silently disables every teardown that follows.
@@ -201,7 +189,7 @@ fun main(args: Array<String>) {
         DisposableEffect(appViewModelStoreOwner) { onDispose(appViewModelStoreOwner::clear) }
         CompositionLocalProvider(LocalViewModelStoreOwner provides appViewModelStoreOwner) {
             MeshtasticDiRoot(appGraph.metroViewModelFactory) {
-                DesktopShell(args, accessors)
+                DesktopShell(args, forcedWindowSize, accessors)
             }
         }
     }
@@ -231,15 +219,15 @@ private class AppViewModelStoreOwner : ViewModelStoreOwner {
 @Composable
 private fun ApplicationScope.DesktopShell(
     args: Array<String>,
+    forcedWindowSize: DpSize?,
     accessors: DesktopAppAccessors,
     uiViewModel: UIViewModel = metroViewModel(),
 ) {
     DeepLinkHandler(args, uiViewModel, accessors.launchOptions)
     MeshServiceLifecycle()
     DesktopMcpLifecycle()
-    // Desktop has no WorkManager, so the hourly mesh log cleanup lives as long as the application composition.
-    LaunchedEffect(Unit) { withContext(ioDispatcher) { accessors.meshLogCleanup.runHourly() } }
-    ThemeAndLocaleProvider(uiViewModel, accessors)
+    LaunchedEffect(accessors) { accessors.unreadBadgeSync.run() }
+    ThemeAndLocaleProvider(uiViewModel, forcedWindowSize, accessors)
 }
 
 // ----- Deep link handling -----
@@ -285,13 +273,17 @@ private fun ApplicationScope.DeepLinkHandler(
 @Suppress("ViewModelForwarding")
 @Composable
 @OptIn(ExperimentalCoilApi::class)
-private fun ApplicationScope.ThemeAndLocaleProvider(uiViewModel: UIViewModel, accessors: DesktopAppAccessors) {
+private fun ApplicationScope.ThemeAndLocaleProvider(
+    uiViewModel: UIViewModel,
+    forcedWindowSize: DpSize?,
+    accessors: DesktopAppAccessors,
+) {
     val systemLocale = remember { Locale.getDefault() }
     val themePref by uiViewModel.theme.collectAsState()
     val localePref by uiViewModel.locale.collectAsState()
     Locale.setDefault(resolveLocale(localePref, systemLocale))
 
-    MeshtasticDesktopApp(uiViewModel, isDarkTheme(themePref), accessors)
+    MeshtasticDesktopApp(uiViewModel, isDarkTheme(themePref), forcedWindowSize, accessors)
 }
 
 // ----- Application chrome (tray, window, navigation) -----
@@ -303,6 +295,7 @@ private fun ApplicationScope.ThemeAndLocaleProvider(uiViewModel: UIViewModel, ac
 private fun ApplicationScope.MeshtasticDesktopApp(
     uiViewModel: UIViewModel,
     isDarkTheme: Boolean,
+    forcedWindowSize: DpSize?,
     accessors: DesktopAppAccessors,
 ) {
     var isAppVisible by remember { mutableStateOf(true) }
@@ -324,7 +317,7 @@ private fun ApplicationScope.MeshtasticDesktopApp(
     val openUrl = rememberOpenUrl()
     val updateInfo = rememberAvailableUpdate(notificationManager, accessors)
 
-    WindowBoundsManager(desktopPrefs, windowState) { isWindowReady = true }
+    WindowBoundsManager(desktopPrefs, windowState, forcedWindowSize) { isWindowReady = true }
 
     // One menu model for both tray backends, so the rows cannot drift apart between platforms.
     val trayTooltip = stringResource(Res.string.desktop_tray_tooltip)
@@ -428,29 +421,33 @@ private fun rememberAvailableUpdate(
 
 // ----- Window bounds persistence -----
 
-/** Restores window geometry from preferences and persists changes via [snapshotFlow]. */
+/**
+ * Restores window geometry from preferences and persists changes via [snapshotFlow]. A [forcedSize] replaces the
+ * restored size for this launch only, so nothing is persisted while it is set.
+ */
 @Composable
 private fun WindowBoundsManager(
     desktopPrefs: DesktopPreferencesDataSource,
     windowState: WindowState,
+    forcedSize: DpSize?,
     onReady: () -> Unit,
 ) {
     val currentOnReady by rememberUpdatedState(onReady)
     LaunchedEffect(Unit) {
-        val initialWidth = desktopPrefs.windowWidth.first()
-        val initialHeight = desktopPrefs.windowHeight.first()
-        val initialX = desktopPrefs.windowX.first()
-        val initialY = desktopPrefs.windowY.first()
+        val saved = desktopPrefs.savedWindowBounds()
 
-        windowState.size = DpSize(initialWidth.dp, initialHeight.dp)
+        windowState.size = forcedSize ?: DpSize(saved.width.dp, saved.height.dp)
         windowState.position =
-            if (!initialX.isNaN() && !initialY.isNaN()) {
-                WindowPosition(initialX.dp, initialY.dp)
+            if (!saved.x.isNaN() && !saved.y.isNaN()) {
+                WindowPosition(saved.x.dp, saved.y.dp)
             } else {
                 WindowPosition(Alignment.Center)
             }
 
         currentOnReady()
+
+        // snapshotFlow emits its first value at once, so collecting here would save the forced size straight away.
+        if (forcedSize != null) return@LaunchedEffect
 
         snapshotFlow {
             val x = if (windowState.position.isSpecified) windowState.position.x.value else Float.NaN
@@ -466,7 +463,7 @@ private fun WindowBoundsManager(
 // ----- Main window with keyboard shortcuts and Coil -----
 
 /** Renders the main application window with keyboard shortcuts, Coil image loading, and the Compose UI tree. */
-@Suppress("ViewModelForwarding", "LongMethod")
+@Suppress("ViewModelForwarding")
 @Composable
 @OptIn(ExperimentalCoilApi::class)
 private fun ApplicationScope.MeshtasticWindow(
@@ -489,89 +486,23 @@ private fun ApplicationScope.MeshtasticWindow(
         onPreviewKeyEvent = { event -> handleKeyboardShortcut(event, multiBackstack, ::exitApplication) },
     ) {
         val eventEdition by uiViewModel.eventEdition.collectAsStateWithLifecycle()
+        val eventThemeEnabled by uiViewModel.eventThemeEnabled.collectAsStateWithLifecycle()
+        val screenWakeLock = remember { DesktopScreenWakeLock() }
 
         CoilImageLoaderSetup(accessors)
-        // Each window hands MapLibre its own GPU context; the map composites into Compose from there.
-        ProvideMapPresentationHost(host = rememberAwtComposeMapPresentationHost(window)) {
-            CompositionLocalProvider(
-                LocalEventBranding provides eventEdition,
-                LocalMapViewProvider provides desktopMapViewProvider(),
-                // The planner computes coverage on device and imports it as a map layer.
-                LocalSitePlannerAvailable provides true,
-                // mapGraph renders the Map tab through this seam, not through LocalMapViewProvider
-                // directly; without it the tab falls back to the "Map" placeholder.
-                LocalMapMainScreenProvider provides
-                    { onClickNodeChip, navigateToNodeDetails, waypointId, sitePlannerNodeNum, _ ->
-                        MapScreen(
-                            viewModel = metroViewModel<SharedMapViewModel>(),
-                            onClickNodeChip = onClickNodeChip,
-                            navigateToNodeDetails = navigateToNodeDetails,
-                            waypointId = waypointId,
-                            sitePlannerNodeNum = sitePlannerNodeNum,
-                        )
-                    },
-                LocalInlineMapProvider provides { node, modifier -> MapLibreInlineMap(node, modifier) },
-                LocalNodeTrackMapProvider provides
-                    { destNum, positions, modifier, selectedPositionTime, onPositionSelect, showAttribution ->
-                        MapLibreNodeTrackMap(
-                            destNum = destNum,
-                            positions = positions,
-                            modifier = modifier,
-                            selectedPositionTime = selectedPositionTime,
-                            onPositionSelect = onPositionSelect,
-                            showAttribution = showAttribution,
-                        )
-                    },
-                LocalDiscoveryMapProvider provides
-                    { userLatitude, userLongitude, nodes, modifier ->
-                        MapLibreDiscoveryMap(userLatitude, userLongitude, nodes, modifier)
-                    },
-                LocalTracerouteMapProvider provides
-                    { overlay, nodePositions, onMappableCountChanged, modifier ->
-                        MapLibreTracerouteMapSlot(overlay, nodePositions, onMappableCountChanged, modifier)
-                    },
-                // Clear of the MapLibre logo and attribution row along the bottom edge.
-                LocalTracerouteMapOverlayInsetsProvider provides
-                    TracerouteMapOverlayInsets(overlayPadding = PaddingValues(bottom = 48.dp)),
-            ) {
-                val theme by uiViewModel.theme.collectAsState()
-                val advColorsJson by uiViewModel.advThemeColorsJson.collectAsState()
-                val advColors =
-                    remember(advColorsJson) { org.meshtastic.core.model.AdvThemeColors.fromJson(advColorsJson) }
-                val effectiveDark =
-                    if (theme == org.meshtastic.core.ui.theme.MODE_ADV_THEME) {
-                        advColors.darkBase
-                    } else {
-                        isDarkTheme
-                    }
-                val customColorScheme =
-                    remember(theme, advColors) {
-                        if (theme == org.meshtastic.core.ui.theme.MODE_ADV_THEME) {
-                            org.meshtastic.core.ui.theme.AdvColorSchemeBuilder.build(advColors)
-                        } else {
-                            null
+        // Provided ahead of any map, so no map attaches to a renderer its host can't use.
+        ProvideMapRendererCheck(window) {
+            // Each window hands MapLibre its own GPU context; the map composites into Compose from there.
+            ProvideMapPresentationHost(host = rememberAwtComposeMapPresentationHost(window)) {
+                CompositionLocalProvider(
+                    // Compose's keepScreenOn does nothing on desktop, so screens that keep awake hold the OS here.
+                    LocalScreenWakeLock provides screenWakeLock,
+                    *mapLibreProviders(desktopMapViewProvider()),
+                ) {
+                    ProvideEventTheme(eventEdition, eventThemeEnabled, uiViewModel::setEventThemeEnabled) {
+                        AppTheme(darkTheme = isDarkTheme) {
+                            AppIntroGate(uiViewModel) { DesktopMainScreen(uiViewModel, multiBackstack) }
                         }
-                    }
-                val bubbleSpacing by uiViewModel.messageBubbleSpacing.collectAsState()
-                val bubblePadding by uiViewModel.messageBubblePadding.collectAsState()
-                val bubbleCornerRadius by uiViewModel.messageBubbleCornerRadius.collectAsState()
-                val fontScale by uiViewModel.messageFontSizeScale.collectAsState()
-                val reactionSpacing by uiViewModel.reactionChipSpacing.collectAsState()
-
-                val bubbleStyle =
-                    remember(bubbleSpacing, bubblePadding, bubbleCornerRadius, fontScale, reactionSpacing) {
-                        org.meshtastic.core.ui.theme.MessageBubbleStyle(
-                            bubbleSpacing = bubbleSpacing.dp,
-                            bubblePadding = bubblePadding.dp,
-                            bubbleCornerRadius = bubbleCornerRadius.dp,
-                            fontScale = fontScale,
-                            reactionSpacing = reactionSpacing.dp,
-                        )
-                    }
-
-                CompositionLocalProvider(org.meshtastic.core.ui.theme.LocalMessageBubbleStyle provides bubbleStyle) {
-                    AppTheme(darkTheme = effectiveDark, customColorScheme = customColorScheme) {
-                        DesktopMainScreen(uiViewModel, multiBackstack)
                     }
                 }
             }
@@ -588,9 +519,12 @@ private fun CoilImageLoaderSetup(accessors: DesktopAppAccessors) {
     val buildConfigProvider = accessors.buildConfigProvider
 
     setSingletonImageLoaderFactory { context ->
-        val cacheDir = desktopDataDir() + "/image_cache_v3"
+        // Coil serves disk hits without revalidating; bump the suffix when served images change in place.
+        val cacheDir = desktopDataDir() + "/image_cache_v4"
         createOwnerOnlyDirectories(File(cacheDir))
         ImageLoader.Builder(context)
+            // Every component is added below; release ProGuard strips the classes coil's service files name.
+            .serviceLoaderEnabled(false)
             .components {
                 add(
                     KtorNetworkFetcherFactory(
@@ -598,9 +532,7 @@ private fun CoilImageLoaderSetup(accessors: DesktopAppAccessors) {
                         concurrentRequestStrategy = DeDupeConcurrentRequestStrategy(),
                     ),
                 )
-                // Render SVGs to a bitmap on Desktop to avoid Skiko vector rendering artifacts
-                // that show up as solid/black hardware images.
-                add(SvgDecoder.Factory(renderToBitmap = true))
+                add(SvgDecoder.Factory())
             }
             .memoryCache { MemoryCache.Builder().maxSizeBytes(MEMORY_CACHE_MAX_BYTES).build() }
             .diskCache { DiskCache.Builder().directory(cacheDir.toPath()).maxSizeBytes(DISK_CACHE_MAX_BYTES).build() }

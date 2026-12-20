@@ -5,8 +5,8 @@ The `:feature:settings` module manages all application and device-side configura
 
 ## Key Components
 
-### 1. `SettingsScreen` and `DesktopSettingsScreen`
-The main entry point for application-wide settings: `SettingsScreen` in `androidMain`, `DesktopSettingsScreen` in `commonMain`. Both carry the settings search field (`search/`, `SettingsSearchViewModel`), which jumps to a matching setting.
+### 1. `SettingsScreen`
+The main entry point for application-wide settings on every platform, in the common `src`. `settingsPlatform` decides which rows the shell serves, and `PlatformSettingsActions` supplies what hands off to the operating system (Android's language and notification screens). It carries the settings search field (`search/`, `SettingsSearchViewModel`), which jumps to a matching setting.
 
 ### 2. `RadioConfigViewModel`
 Handles reading and writing configuration to the Meshtastic device over the connected transport (BLE, USB, TCP or WebSocket). The config and module screens are listed in `navigation/ConfigRoute.kt` and `navigation/ModuleRoute.kt`, with one `*ConfigItemList` or `*ConfigScreen` per section under `radio/component/`.
@@ -22,7 +22,7 @@ Displays the open-source libraries the app is built on, with their licenses.
 
 ## Features
 - **Channel Configuration**: Manage encryption keys, channel names, and per-channel position precision. On a channel whose key is public, precise location is unavailable and the precision is capped at 15 bits (`Channel.usesPublicKey`, `withOnWirePrecision`).
-- **Radio setup** (`radio/setup/`): `RadioSetupScreen`, a guided region, preset, name and nearby-meshes flow (intro, `RegionPage` with a searchable list, `PresetPage`, `NamePage`, `BeaconsPage`, summary). It is bound to the connected node's address and writes only while that node stays connected (`radioSetupCanWrite`). The Connections tab offers it for a node with no region, and **Settings** has a **Set up radio** row.
+- **Radio setup** (`radio/setup/`): `RadioSetupScreen`, a guided region, preset, name and nearby-meshes flow (intro, `RegionPage` with a searchable list, `PresetPage`, `NamePage`, `BeaconsPage`, summary). It is bound to the connected node's address and writes only while that node stays connected (`radioSetupCanWrite`). The Connections tab offers it for a node with no region, and **Settings** has a row that reads **Set up radio** until the node has a region and **Edit radio settings** after (`radioSetupRowTitle`).
 - **MQTT topic finder** (`MqttTopicFinderSheet`): samples the broker for a minute and lists the root topics in use nearby.
 - **Node Database Management**: `CleanNodeDatabaseScreen` removes nodes not heard for a chosen number of days, from the app's database and from the connected node's.
 - **Database backup and restore**: `DatabaseBackupViewModel` backs up the app database for the connected device and stages a restore that applies on the next launch.
@@ -33,7 +33,7 @@ Displays the open-source libraries the app is built on, with their licenses.
 
 ## Testing
 
-`./gradlew :feature:settings:allTests`. There are no Android host tests (`commonTest` holds Compose UI tests), so this runs the suite on JVM.
+`./kotlin test -m settings -p jvm`. The tests live in `test@jvm` and `test@jvmIos` because many are Compose UI tests, so there are no Android host tests.
 
 
 ## Dependency Graph

@@ -1,0 +1,42 @@
+product:
+  type: kmp/lib
+  platforms: [jvm, android]
+
+apply:
+  - //kmp-feature.module-template.yaml
+
+# Maven Central, after CI's mirror of it (kotlin-toolchain-setup), for artifacts newer than the mirror's daily sync.
+repositories:
+  - id: central-direct
+    url: https://repo.maven.apache.org/maven2
+
+dependencies:
+  - //core/automation
+  - //core/common
+  - //core/data
+  - //core/database
+  - //core/di
+  - //core/model
+  - //core/navigation
+  - //core/network
+  - //core/prefs
+  - //core/repository
+  - //core/resources
+  - //core/service
+  - //core/ui
+  - $libs.meshtastic.protobufs
+
+test-dependencies:
+  - //core/testing
+
+settings:
+  publishing:
+    artifactId: feature-automation
+  kotlin:
+    serialization: enabled
+  android:
+    namespace: org.meshtastic.feature.automation
+    minSdk: 26
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 2

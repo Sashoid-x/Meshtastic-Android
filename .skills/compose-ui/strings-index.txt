@@ -1,4 +1,5 @@
 ### A11Y ###
+a11y_dialog
 a11y_humidity
 a11y_label_value
 a11y_message_from
@@ -152,6 +153,7 @@ advanced_title
 ### AIR ###
 air_quality
 air_quality_icon
+air_quality_index_aqi
 air_quality_metrics_log
 air_util_definition
 air_utilization
@@ -199,6 +201,7 @@ app_functions_write_section
 app_notifications
 app_settings
 app_too_old
+app_too_old_for_firmware
 app_version
 apply
 apps
@@ -483,6 +486,7 @@ bluetooth_permission_denied_notice
 bluetooth_permission_denied_notice_pre31
 bluetooth_permission_rationale
 bluetooth_permission_rationale_pre31
+bluetooth_permission_ungated
 bluetooth_scan_location_services_disabled
 bluetooth_scan_missing_permission
 bluetooth_scan_start_failed
@@ -576,7 +580,7 @@ chirpy_fallback_unavailable
 chirpy_hop
 chirpy_hop_back_to_update
 chirpy_hop_best
-chirpy_hop_controls
+chirpy_hop_controls_any_input
 chirpy_hop_game_over
 chirpy_hop_play
 chirpy_hop_play_again
@@ -638,7 +642,7 @@ compromised_keys
 config_device_ledHeartbeatEnabled_summary
 config_device_tripleClickAsAdHocPing_summary
 config_device_tzdef_summary
-config_device_use_phone_tz
+config_device_use_device_tz
 config_lora_coding_rate_fraction
 config_lora_coding_rate_override
 config_lora_coding_rate_override_max_summary
@@ -683,7 +687,7 @@ connection_phase_handshake_nodes
 connection_retry_in
 connection_retry_now
 connection_status
-connection_stopped_retrying
+connection_stopped_retrying_select
 connections
 contact_draft_prefix
 contact_muted_snackbar
@@ -776,7 +780,6 @@ detection_sensor_config
 device
 device_configuration
 device_db_cache_limit
-device_db_cache_limit_summary
 device_gps
 device_links
 device_links_affiliate_disclosure
@@ -801,6 +804,7 @@ device_model_rest_face_up
 device_model_rest_left_side
 device_model_rest_right_side
 device_model_rest_upright
+device_model_user_button
 device_model_view
 device_model_view_in_space
 device_sleeping
@@ -831,8 +835,8 @@ discovery_empty_history_hint
 discovery_export_report
 discovery_history
 discovery_interrupted_scan_restored
+discovery_keep_awake_description
 discovery_keep_screen_awake
-discovery_keep_screen_awake_description
 discovery_local_mesh
 discovery_lora_presets
 discovery_lora_presets_description
@@ -895,12 +899,9 @@ display_config
 display_name
 display_name_hint
 dissolved_oxygen
-### DISTANCE ###
 distance
 distance_filters
-distance_filters_description
 distance_measurements
-distance_measurements_description
 ### DOC ###
 doc_auto_translated
 doc_clear_search
@@ -1007,7 +1008,6 @@ emoji_no_results
 emoji_recently_used
 enabled
 encryption_error
-encryption_error_text
 encryption_pkc
 encryption_pkc_text
 env_metrics_log
@@ -1116,7 +1116,7 @@ firmware_event_ended_button
 firmware_gate_message
 firmware_gate_title
 firmware_gate_update
-firmware_maintenance_ble_upgrade_text
+firmware_maintenance_ble_upgrade_reinstall_text
 firmware_maintenance_bootloader_available
 firmware_maintenance_bootloader_installed
 firmware_maintenance_bootloader_last_fault
@@ -1128,7 +1128,6 @@ firmware_maintenance_copy_failed
 firmware_maintenance_data_unavailable
 firmware_maintenance_no_release
 firmware_maintenance_not_a_bootloader_volume
-firmware_maintenance_select_drive
 firmware_maintenance_softdevice_conflict
 firmware_maintenance_unknown_board
 firmware_maintenance_unknown_softdevice
@@ -1139,16 +1138,17 @@ firmware_maintenance_upgrade_confirm_title
 firmware_maintenance_wrong_destination
 firmware_old
 firmware_recovery_banner
-firmware_recovery_ble_failed
+firmware_recovery_ble_usb
 firmware_recovery_button
 firmware_recovery_dismiss
 firmware_recovery_explanation
 firmware_too_old
-firmware_update_almost_there
 firmware_update_alpha
+firmware_update_architecture
 firmware_update_archive_missing_target
 firmware_update_available
 firmware_update_battery_low
+firmware_update_bootloader_already_current
 firmware_update_bootloader_downloading
 firmware_update_bootloader_installed
 firmware_update_bootloader_installing
@@ -1160,50 +1160,52 @@ firmware_update_bootloader_not_upgraded
 firmware_update_bootloader_older_than
 firmware_update_bootloader_unverified
 firmware_update_bootloader_uploading
+firmware_update_bootloader_version_unread
 firmware_update_checking
+firmware_update_checklist_app_open
+firmware_update_checklist_ble_nearby
+firmware_update_checklist_power
+firmware_update_checklist_title
+firmware_update_checklist_usb
+firmware_update_checklist_wifi_network
 firmware_update_confirm_file_button
 firmware_update_confirm_file_message
 firmware_update_confirm_file_title
 firmware_update_connecting_attempt
 firmware_update_context_changed
 firmware_update_copying
-firmware_update_currently_installed
+firmware_update_details
 firmware_update_device
-firmware_update_disclaimer_chirpy_says
-firmware_update_disclaimer_text
-firmware_update_disclaimer_title
-firmware_update_disconnect_warning
-firmware_update_do_not_close
 firmware_update_done
 firmware_update_downloading
 firmware_update_downloading_percent
 firmware_update_enabling_dfu
 firmware_update_erasing
-firmware_update_error
 firmware_update_extracting
 firmware_update_failed
 firmware_update_filename_unavailable
 firmware_update_flashing
-firmware_update_hang_tight
 firmware_update_hash_rejected
 firmware_update_in_progress
+firmware_update_interrupted
 firmware_update_invalid_local_file_detail
-firmware_update_keep_device_close
 firmware_update_keep_going
-firmware_update_latest
 firmware_update_local_file
+firmware_update_may_have_no_firmware
 firmware_update_method_ble
-firmware_update_method_detail
 firmware_update_method_usb
 firmware_update_method_wifi
 firmware_update_missing_target
+firmware_update_needs_pin_text
+firmware_update_needs_pin_title
 firmware_update_nightly
 firmware_update_no_device
 firmware_update_node_info_missing
 firmware_update_not_found_in_release
+firmware_update_not_in_update_mode_message
+firmware_update_not_in_update_mode_title
 firmware_update_notification_android
 firmware_update_notification_flasher
-firmware_update_open
 firmware_update_open_flasher
 firmware_update_ota_failed
 firmware_update_ota_unsupported_reason
@@ -1214,49 +1216,79 @@ firmware_update_release_notes
 firmware_update_requires_bin
 firmware_update_requires_ota_zip
 firmware_update_requires_uf2
+firmware_update_restarts_note
 firmware_update_retrieval_failed
-firmware_update_retry
 firmware_update_retrying_upload
-firmware_update_save_dfu_file
+firmware_update_running
 firmware_update_searching_device
 firmware_update_select_file
 firmware_update_slow_bootloader_hint
 firmware_update_source_local
 firmware_update_stable
+firmware_update_stage_checking_file
+firmware_update_stage_done
+firmware_update_stage_failed
+firmware_update_stage_preparing
+firmware_update_stage_preparing_message
+firmware_update_stage_restarting
+firmware_update_stage_restarting_message
+firmware_update_stage_sending
+firmware_update_stage_sending_message
+firmware_update_stage_stopping
 firmware_update_start_timed_out
 firmware_update_starting_dfu
 firmware_update_starting_ota
 firmware_update_stop
 firmware_update_stop_text
 firmware_update_stop_title
-firmware_update_success
+firmware_update_stopping
 firmware_update_success_wiped
-firmware_update_taking_a_while
 firmware_update_target
 firmware_update_title
 firmware_update_transfer_percent
 firmware_update_transfer_progress
+firmware_update_try_again
 firmware_update_unknown_error
 firmware_update_unknown_hardware
-firmware_update_unknown_release
 firmware_update_unsupported_in_browser
 firmware_update_unsupported_transport
 firmware_update_unsupported_update_method
+firmware_update_up_to_date
+firmware_update_update
 firmware_update_uploading
 firmware_update_uploading_after_bootloader
 firmware_update_usb_bootloader_warning
 firmware_update_usb_failed
-firmware_update_usb_instruction_text
-firmware_update_usb_instruction_title
 firmware_update_validating
 firmware_update_verification_failed
-firmware_update_verifying
+firmware_update_version_available
 firmware_update_waiting_reboot
-firmware_update_waiting_reconnect
 firmware_update_wipe_ble_detail
+firmware_update_wipe_confirm_button
+firmware_update_wipe_confirm_title
 firmware_update_wipe_confirm_warning
 firmware_update_wipe_label
 firmware_update_wipe_usb_detail
+firmware_usb_choose_drive
+firmware_usb_choose_drive_bootloader
+firmware_usb_choose_drive_erase
+firmware_usb_choose_drive_firmware
+firmware_usb_drive_read
+firmware_usb_install_bootloader
+firmware_usb_save_firmware
+firmware_usb_step_check_bootloader
+firmware_usb_step_choose_drive
+firmware_usb_step_done
+firmware_usb_step_install_bootloader
+firmware_usb_step_install_bootloader_body
+firmware_usb_step_install_bootloader_pending
+firmware_usb_step_save
+firmware_usb_step_save_text
+firmware_usb_step_update_mode
+firmware_usb_step_update_mode_done
+firmware_usb_title_bootloader
+firmware_usb_title_erase
+firmware_usb_title_firmware
 firmware_version
 fixed_position
 for_more_information_see_our_privacy_policy
@@ -1273,6 +1305,11 @@ free_memory
 free_memory_description
 freq
 frequency_value_mhz
+### GAS ###
+gas_index_high
+gas_index_moderate
+gas_index_normal
+gas_index_very_high
 gas_resistance
 generate_qr_code
 ### GEOFENCE ###
@@ -1280,8 +1317,8 @@ geofence
 geofence_alerts_opt_in
 geofence_alerts_opt_in_desc
 geofence_box_author_confirm
-geofence_box_author_hint
 geofence_box_author_hint_viewport
+geofence_box_corners_hint
 geofence_box_use_view
 geofence_edit_area
 geofence_entered_body
@@ -1297,6 +1334,13 @@ geofence_remove_area
 geofence_set_area
 get_started
 github_repository
+### GLASSES ###
+glasses_status_new_messages
+glasses_status_no_new_messages
+glasses_status_no_nodes_heard
+glasses_status_nodes_heard
+glasses_status_not_connected
+glasses_status_sentence
 good
 gpio
 gpio_pin
@@ -1391,6 +1435,13 @@ installed_firmware_version
 internal
 interval_always_on
 interval_unset
+### INTRO ###
+intro_distance_filters_description
+intro_distance_measurements_description
+intro_location
+intro_location_description
+intro_map_location_description
+intro_share_location_description
 intro_show
 intro_welcome
 ip
@@ -1406,6 +1457,9 @@ key_backup_not_found
 key_backup_restore_failed
 key_backup_restored
 key_backup_saved
+key_mismatch_collision_text
+key_mismatch_help
+key_mismatch_text
 key_verification_final_title
 key_verification_request_title
 key_verification_title
@@ -1437,6 +1491,7 @@ label_print_ethernet
 label_print_include_pin
 label_print_length
 label_print_length_mm
+label_print_length_round
 label_print_name_tag_title
 label_print_none_found
 label_print_permission
@@ -1456,6 +1511,7 @@ label_print_replaces_channels
 label_print_search_again
 label_print_searching
 label_print_stock_hint
+label_print_stock_hint_b1
 label_print_wifi
 label_with_unit
 last_heard_filter_label
@@ -1476,6 +1532,7 @@ license
 license_notice
 ### LICENSED ###
 licensed_amateur_radio
+licensed_amateur_radio_signed_text
 licensed_amateur_radio_text
 licensed_mode_enable_confirm
 licensed_mode_enable_title
@@ -1658,9 +1715,13 @@ map_offline_download_failed_storage
 map_offline_download_failed_tile_limit
 map_offline_download_terrain
 map_offline_downloading_progress
+map_offline_managed_region
+map_offline_managed_region_summary
 map_offline_manager
 map_offline_region_label
 map_offline_show_on_map
+map_offline_terrain_auto
+map_offline_terrain_auto_summary
 map_offline_terrain_contours
 map_offline_terrain_download_complete
 map_offline_terrain_download_failed_io
@@ -1673,6 +1734,11 @@ map_overlay_precipitation
 map_overlay_weather_radar
 map_purge_fail
 map_purge_success
+map_render_failed
+map_render_failed_no_vulkan_device
+map_render_failed_other
+map_render_failed_renderer
+map_render_failed_vulkan_import
 map_reporting_consent_header
 map_reporting_consent_text
 map_select_download_region
@@ -1805,7 +1871,6 @@ mesh_hud_turn_right
 mesh_hud_waiting_sensor
 mesh_hud_watch_step
 mesh_map_location
-mesh_map_location_description
 ### MESHTASTIC ###
 meshtastic
 meshtastic_alerts_notifications
@@ -1871,6 +1936,12 @@ message_routing_error_rate_limit_exceeded_detail
 message_routing_error_timeout_detail
 message_routing_error_too_large
 message_routing_error_too_large_detail
+message_send_error_connection_lost
+message_send_error_connection_lost_detail
+message_send_error_not_sent
+message_send_error_not_sent_detail
+message_send_error_radio_rejected
+message_send_error_radio_rejected_detail
 message_status_ack_proof_invalid
 message_status_delivered
 message_status_enroute
@@ -1893,8 +1964,8 @@ mirror_device_screen
 mirror_eink_hint
 mirror_frame_info
 mirror_hint_keyboard_active
+mirror_hint_select_touch
 mirror_hint_tap_keyboard
-mirror_hint_tap_touch
 mirror_key_down
 mirror_key_left
 mirror_key_ok
@@ -1902,7 +1973,7 @@ mirror_key_ok_long_press
 mirror_key_right
 mirror_key_up
 mirror_keyboard
-mirror_no_frame
+mirror_no_frame_yet
 mirror_not_connected
 mirror_off
 mirror_unsupported
@@ -1964,7 +2035,7 @@ mqtt_topic_finder_failed_connect
 mqtt_topic_finder_failed_error
 mqtt_topic_finder_failed_filters
 mqtt_topic_finder_finished
-mqtt_topic_finder_footer
+mqtt_topic_finder_footer_local
 mqtt_topic_finder_geocode_failed
 mqtt_topic_finder_level_city
 mqtt_topic_finder_level_community
@@ -1986,19 +2057,21 @@ mqtt_topic_finder_subscribing
 mqtt_topic_finder_summary
 mqtt_topic_finder_use
 must_set_region
-must_update
 ### MUTE ###
 mute_1_week
 mute_8_hours
 mute_add
 mute_always
 mute_notifications
+mute_on_radio
+mute_on_radio_description
 mute_remove
 mute_selected
 mute_status_always
 mute_status_muted_for_days
 mute_status_muted_for_hours
 mute_status_unmuted
+muted_on_radio
 name
 name_cannot_be_empty
 navigate_back
@@ -2020,6 +2093,7 @@ network_scan_unavailable
 new_messages_below
 new_node_seen
 new_nodes
+new_nodes_seen_count
 next
 nfc_disabled
 nitrate
@@ -2143,10 +2217,13 @@ notifications_on_message_receipt
 notifications_turn_on
 notifications_turn_on_summary
 now
+nox
+nox_index
 ### OFFLINE ###
 offline_maps
 offline_maps_empty
 offline_terrain_cache_detail
+offline_terrain_depth_reduced
 offline_terrain_empty
 offline_terrain_manager
 offline_terrain_regional_detail
@@ -2165,8 +2242,8 @@ open_bluetooth_settings
 open_compass
 open_location_settings
 open_settings
-open_source_description
 open_source_libraries
+open_source_libraries_intro
 open_wifi_settings
 options
 orient_north
@@ -2210,10 +2287,11 @@ permission_nearby_devices_summary
 permission_notifications_summary
 permission_state_allowed
 permission_state_approximate_only
-permission_state_blocked
-permission_state_denied
-permission_state_not_applicable
+permission_state_blocked_settings
+permission_state_denied_allow
 permission_state_not_asked
+permission_state_not_required
+permission_state_unavailable
 ### PERMISSIONS ###
 permissions
 permissions_all_allowed
@@ -2221,8 +2299,6 @@ permissions_hide
 permissions_need_attention
 permissions_nothing_needed
 permissions_show
-phone_location
-phone_location_description
 phosphorus
 ### PHOTO ###
 photo_duration_12_hours
@@ -2270,7 +2346,7 @@ pm10
 pm2_5
 ### POSITION ###
 position
-position_config_set_fixed_from_phone
+position_config_set_fixed_from_device
 position_enabled
 position_location_blocked
 position_location_unavailable
@@ -2306,14 +2382,18 @@ primary
 primary_channel_feature
 privacy_url
 project_information
-provide_location_to_mesh
+provide_device_location_to_mesh
 provider_name_exists
 psk
 pt_BR
 public_key
 public_key_changed
+public_key_new
+public_key_on_file
 qr_code
 qr_code_not_found
+qr_code_save_failed
+qr_code_saved
 ### QUICK ###
 quick_chat
 quick_chat_append
@@ -2325,6 +2405,7 @@ quick_chat_show
 radiation
 ### RADIO ###
 radio_configuration
+radio_db_cache_limit_summary
 radio_setup_beacons_body
 radio_setup_beacons_headline
 radio_setup_beacons_listening
@@ -2333,6 +2414,7 @@ radio_setup_beacons_settings
 radio_setup_beacons_waiting
 radio_setup_done_body
 radio_setup_done_headline
+radio_setup_edit_title
 radio_setup_intro_body
 radio_setup_intro_headline
 radio_setup_name_body
@@ -2343,7 +2425,7 @@ radio_setup_reconnecting
 radio_setup_region_body
 radio_setup_region_none
 radio_setup_region_search
-radio_setup_region_suggested
+radio_setup_region_suggested_locale
 radio_setup_restart_notice
 radio_setup_title
 rainfall_1h
@@ -2534,6 +2616,7 @@ save
 save_and_restart
 save_changes
 save_pixel_art
+save_qr_image
 save_rangetest
 ### SCAN ###
 scan
@@ -2631,7 +2714,6 @@ share_connected_node
 share_contact
 share_contact_subject
 share_location
-share_location_description
 share_qr_subtext
 share_to
 share_your_location_in_real_time
@@ -2651,6 +2733,12 @@ show_password
 show_precision_circle
 show_translation
 show_waypoints
+### SHOWCASE ###
+showcase_model_also
+showcase_model_made_by
+showcase_model_ownership
+showcase_model_pick_up
+showcase_model_where_to_buy
 shutdown
 shutdown_node_name
 shutdown_warning
@@ -2658,7 +2746,6 @@ shutdown_warning
 signal
 signal_quality
 signal_survey_delete_confirm
-signal_survey_description
 signal_survey_export
 signal_survey_heard_directly
 signal_survey_heatmap
@@ -2675,6 +2762,7 @@ signal_survey_resume_new
 signal_survey_resume_session
 signal_survey_resume_title
 signal_survey_senders
+signal_survey_summary
 signal_survey_title
 signal_survey_unplaced
 ### SITE ###
@@ -2887,7 +2975,7 @@ translation_not_required
 transmit_disabled
 transmit_disabled_summary
 ### TRANSPARENT ###
-transparent_mode_banner_summary
+transparent_mode_banner_details
 transparent_mode_banner_title
 transparent_mode_enable_confirm
 transparent_mode_enable_title
@@ -2978,6 +3066,8 @@ via_mqtt
 via_udp
 view_on_map
 view_release
+voc
+voc_index
 voltage
 warning
 water_ph
@@ -3034,6 +3124,8 @@ widget_telemetry_no_nodes_title
 widget_telemetry_no_readings
 widget_telemetry_not_found
 widget_telemetry_page
+widget_telemetry_raw_readings
+widget_telemetry_raw_readings_hint
 widget_telemetry_readings_hint
 widget_telemetry_stale
 widget_telemetry_title
@@ -3106,14 +3198,47 @@ write_nfc_subtext
 write_nfc_success
 write_nfc_text
 ### XR ###
+xr_ar_unavailable
+xr_board_no_return_route
+xr_board_no_routes_hint
+xr_board_no_routes_title
+xr_board_seconds
+xr_board_signal_unknown
+xr_board_telemetry_empty
+xr_board_tracker_empty
+xr_cinema_next
 xr_full_space
 xr_home_space
+xr_link_blocked
+xr_link_clear
+xr_link_details
+xr_link_marginal
+xr_link_title
+xr_link_unknown
+xr_node_approximate
+xr_node_center
+xr_node_connected_radio
+xr_node_details
+xr_relay_details
+xr_relay_title
+xr_route_clear
+xr_route_empty
+xr_route_hops_each_way
+xr_route_no_return
+xr_route_row
+xr_routes
+xr_show_in_3d
+xr_table_gestures
+xr_table_traffic
 xr_terrain_buildings
 xr_terrain_empty
 xr_terrain_flat
 xr_terrain_layer_elevation
+xr_terrain_links
 xr_terrain_loading
 xr_terrain_map
+xr_terrain_on_desk
+xr_terrain_places
 xr_terrain_unavailable
 xr_terrain_zoom
 you
@@ -3367,6 +3492,8 @@ schema_device_tzdef
 schema_device_tzdef_description
 schema_display_auto_screen_carousel_secs
 schema_display_auto_screen_carousel_secs_description
+schema_display_bearings_view_radar
+schema_display_bearings_view_radar_description
 schema_display_compass_north_top
 schema_display_compass_north_top_description
 schema_display_compass_orientation
@@ -3401,6 +3528,8 @@ schema_display_oledtype_oled_sh1107
 schema_display_oledtype_oled_sh1107_128_128
 schema_display_oledtype_oled_sh1107_rotated
 schema_display_oledtype_oled_ssd1306
+schema_display_radar_favorites_only
+schema_display_radar_favorites_only_description
 schema_display_screen_on_secs
 schema_display_screen_on_secs_description
 schema_display_units
@@ -3641,6 +3770,9 @@ schema_power_is_power_saving
 schema_power_is_power_saving_description
 schema_power_min_wake_secs
 schema_power_min_wake_secs_description
+schema_power_ocv
+schema_power_ocv_description
+schema_power_ocv_keywords
 schema_power_on_battery_shutdown_after_secs
 schema_power_on_battery_shutdown_after_secs_description
 schema_power_sds_secs
@@ -3700,10 +3832,13 @@ schema_serial_serial_baud_baud_9600
 schema_serial_serial_baud_baud_default
 schema_serial_serial_mode_caltopo
 schema_serial_serial_mode_default
+schema_serial_serial_mode_log_description
+schema_serial_serial_mode_logtext_description
 schema_serial_serial_mode_nmea
 schema_serial_serial_mode_proto
 schema_serial_serial_mode_simple
 schema_serial_serial_mode_textmsg
+schema_serial_serial_mode_ve_direct_description
 schema_serial_timeout
 schema_serial_timeout_description
 schema_serial_txd

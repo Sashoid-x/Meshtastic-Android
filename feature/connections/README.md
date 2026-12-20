@@ -4,7 +4,7 @@
 
 The `:feature:connections` module provides the **device discovery and connection management screen**. It scans for and connects to Meshtastic nodes over BLE, USB serial, TCP/NSD (network service discovery) and firmware's WebSocket phone API. The `ScannerViewModel` is platform-neutral; `AndroidScannerViewModel` adds Bluetooth bonding and the USB permission dialog, `JvmScannerViewModel` registers the base behavior on Desktop, and `WasmJsScannerViewModel` offers on web only the panes the browser can back, with the Network pane over WebSocket and no network scan (`networkScanSupported = false`; a browser has no mDNS).
 
-**Targets:** Android · JVM (Desktop) · iOS (via `meshtastic.kmp.feature`) · wasmJs (via `meshtastic.kmp.web`, only with `-Pmeshtastic.web=true`)
+**Targets:** Android · JVM (Desktop) · iOS · wasmJs (`platforms` in `module.yaml`, which applies `kmp-feature.module-template.yaml`)
 
 ## Key Responsibilities
 
@@ -17,15 +17,15 @@ The `:feature:connections` module provides the **device discovery and connection
 - Manage the full connection flow: bond → connect → disconnect
 - Show connection status and progress while a device is being configured
 - Offer a connect code: the `MeshtasticImportFAB` in `ImportKind.ConnectCode` mode (QR where a scanner exists, NFC where supported, and a pasted URL) and an OS-delivered NFC tag holding a `meshtastic://meshtastic/connections` link both reach the same confirm prompt. `connectLinkFrom` accepts only Meshtastic's own hosts, and `isLinkableAddress` rejects a malformed Bluetooth MAC, a TCP address with no host and a serial address with no port name
-- Surface configuration-health cards for the connected node (`ConfigurationWarningCards`): **Set your region** (reads **Set up radio** once a region exists) opens the guided `RadioSetup` and `RadioSetupOfferEffect` opens it once per node while the region is unset; **Transmit is disabled** shows once a region is set. None shows for a managed node, a non-physical device or a locked-down session
+- Surface configuration-health cards for the connected node (`ConfigurationWarningCards`): **Set your region** (reads **Edit radio settings** once a region exists) opens the guided `RadioSetup` and `RadioSetupOfferEffect` opens it once per node while the region is unset; **Transmit is disabled** shows once a region is set. None shows for a managed node, a non-physical device or a locked-down session
 - Show a recovery banner for a firmware update that left a device in bootloader mode, and an event firmware card
   (`EventFirmwareCard`) when the connected device runs an event edition
 
 ## Source Structure
 
 ```text
-src/
-├── commonMain/kotlin/org/meshtastic/feature/connections/
+feature/connections/
+├── src/org/meshtastic/feature/connections/
 │   ├── ScannerViewModel.kt          ← platform-neutral ViewModel
 │   ├── Constants.kt
 │   ├── model/
@@ -50,18 +50,17 @@ src/
 │   │       ├── DisconnectButton.kt
 │   │       ├── EventFirmwareCard.kt
 │   │       └── TransportSelector.kt
-├── androidMain/kotlin/
+├── src@android/
 │   ├── AndroidScannerViewModel.kt   ← overrides bond/permission requests
 │   ├── model/AndroidUsbDeviceData.kt
-│   └── domain/usecase/AndroidGetDiscoveredDevicesUseCase.kt
-├── nonWebMain/kotlin/               ← data-source adapters and the bare-host scheme for every target but wasmJs
-├── wasmJsMain/kotlin/               ← WasmJsScannerViewModel, Web Bluetooth and Web Serial discovery
-└── jvmMain/kotlin/
+│   └── domain/usecase/ AndroidUsbScanner.kt, AndroidBondedBleSource.kt   ← Android's inputs to the shared use case
+├── src@nonAndroid/                  ← NoBondedBleSource: desktop and the browser list no OS-bonded radios
+├── src@nonWeb/                      ← data-source adapters and the bare-host scheme for every target but wasmJs
+├── src@wasmJs/                      ← WasmJsScannerViewModel, Web Bluetooth and Web Serial discovery
+└── src@jvm/
     ├── JvmScannerViewModel.kt
     ├── model/JvmUsbDeviceData.kt
-    └── domain/usecase/
-        ├── JvmGetDiscoveredDevicesUseCase.kt
-        └── JvmUsbScanner.kt
+    └── domain/usecase/JvmUsbScanner.kt
 ```
 
 ## Key Types
