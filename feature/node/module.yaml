@@ -19,6 +19,7 @@ dependencies:
   - $libs.kotlinx.serialization.core
   - $libs.coil
   - //core/common
+  - //core/database
   - //core/domain
   - //core/model
   - //core/navigation

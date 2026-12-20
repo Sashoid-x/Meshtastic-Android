@@ -28,6 +28,7 @@ dependencies:
   - //core/ui
   - //core/barcode
   - //core/takserver
+  - //core/meshbridge
   - //appShell
   - //feature/intro
   - //feature/messaging
@@ -70,6 +71,7 @@ dependencies:
   - $libs.coil
   - $libs.coil.network.ktor3
   - $libs.coil.svg
+  - $libs.coil.gif
   - $libs.androidx.core.splashscreen
   - $libs.androidx.profileinstaller
   - $libs.kotlinx.serialization.json

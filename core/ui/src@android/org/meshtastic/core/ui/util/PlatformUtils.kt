@@ -264,21 +264,6 @@ actual fun rememberOpenMultipleDocumentsLauncher(
 }
 
 @Composable
-actual fun KeepScreenOn(enabled: Boolean) {
-    val view = LocalView.current
-    DisposableEffect(enabled) {
-        if (enabled) {
-            view.keepScreenOn = true
-        }
-        onDispose {
-            if (enabled) {
-                view.keepScreenOn = false
-            }
-        }
-    }
-}
-
-@Composable
 actual fun rememberOpenLocationSettings(): () -> Unit {
     val launcher =
         androidx.activity.compose.rememberLauncherForActivityResult(

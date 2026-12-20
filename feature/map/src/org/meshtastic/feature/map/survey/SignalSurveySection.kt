@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -401,7 +402,7 @@ private fun SurveyHeader() {
         )
         Text(
             modifier = Modifier.padding(horizontal = 16.dp),
-            text = stringResource(Res.string.signal_survey_description),
+            text = stringResource(Res.string.signal_survey_summary),
             style = MaterialTheme.typography.bodySmall,
         )
         SignalLegend(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
