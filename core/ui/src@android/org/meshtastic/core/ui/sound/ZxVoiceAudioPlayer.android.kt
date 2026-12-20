@@ -21,6 +21,7 @@ package org.meshtastic.core.ui.sound
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -32,10 +33,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+/**
+ * Mirrors [RtttlAudioPlayer]'s proven Android playback pipeline (44.1 kHz, `MODE_STATIC`, `CONTENT_TYPE_MUSIC`,
+ * synchronized lifecycle, `playbackHeadPosition` polling) with linear resampling from Codec2's 8 kHz (or fallback 4 kHz)
+ * PCM so playback works reliably on every Android audio HAL.
+ */
 actual object ZxVoiceAudioPlayer {
-    private const val MIN_PLAYBACK_RATE = 8000
-    private const val POLL_INTERVAL_MS = 50L
-    private const val EXTRA_TIMEOUT_MS = 500L
+    private const val TARGET_SAMPLE_RATE = 44100
+    private const val POLL_INTERVAL_MS = 30L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var playJob: Job? = null
@@ -47,110 +52,133 @@ actual object ZxVoiceAudioPlayer {
     private val _progress = MutableStateFlow(0f)
     actual val progress: StateFlow<Float> = _progress.asStateFlow()
 
+    @Synchronized
     actual fun play(messageId: String, pcm: ShortArray, sampleRate: Int) {
         stop()
-        if (pcm.isEmpty() || sampleRate <= 0) return
+        if (pcm.isEmpty() || sampleRate <= 0) {
+            Logger.w { "ZxVoiceAudioPlayer: empty PCM or invalid rate (len=${pcm.size}, rate=$sampleRate)" }
+            return
+        }
+
+        val peak = pcm.maxOf { kotlin.math.abs(it.toInt()) }
+        Logger.i { "ZxVoiceAudioPlayer: play id=$messageId len=${pcm.size} rate=$sampleRate peak=$peak" }
+
         _playingId.value = messageId
         _progress.value = 0f
 
         playJob =
             scope.launch {
-                val (outPcm, outRate) = prepareForPlayback(pcm, sampleRate)
-                val durationMs = ((outPcm.size.toLong() * 1000L) / outRate).coerceAtLeast(100L)
-                val bufferBytes = (outPcm.size * 2).coerceAtLeast(2)
+                var audioTrack: AudioTrack? = null
+                try {
+                    val outPcm = resampleLinear(pcm, sampleRate, TARGET_SAMPLE_RATE)
+                    val totalFrames = outPcm.size
+                    if (totalFrames <= 0) return@launch
 
-                val track =
-                    runCatching {
+                    val audioAttributes =
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .build()
+
+                    val audioFormat =
+                        AudioFormat.Builder()
+                            .setSampleRate(TARGET_SAMPLE_RATE)
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .build()
+
+                    val track =
                         AudioTrack.Builder()
-                            .setAudioAttributes(
-                                AudioAttributes.Builder()
-                                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                                    .build(),
-                            )
-                            .setAudioFormat(
-                                AudioFormat.Builder()
-                                    .setSampleRate(outRate)
-                                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                                    .build(),
-                            )
-                            .setBufferSizeInBytes(bufferBytes)
+                            .setAudioAttributes(audioAttributes)
+                            .setAudioFormat(audioFormat)
+                            .setBufferSizeInBytes(totalFrames * 2)
                             .setTransferMode(AudioTrack.MODE_STATIC)
                             .build()
+
+                    if (track.state != AudioTrack.STATE_INITIALIZED) {
+                        Logger.e { "ZxVoiceAudioPlayer: AudioTrack failed to initialize (state=${track.state})" }
+                        track.release()
+                        return@launch
                     }
-                        .getOrNull()
 
-                if (track == null || track.state != AudioTrack.STATE_INITIALIZED) {
-                    runCatching { track?.release() }
-                    _playingId.value = null
-                    _progress.value = 0f
-                    return@launch
-                }
+                    val written = track.write(outPcm, 0, totalFrames)
+                    if (written <= 0) {
+                        Logger.e { "ZxVoiceAudioPlayer: track.write returned $written" }
+                        track.release()
+                        return@launch
+                    }
 
-                activeTrack = track
-                try {
-                    track.write(outPcm, 0, outPcm.size)
+                    synchronized(this@ZxVoiceAudioPlayer) {
+                        activeTrack = track
+                    }
+                    audioTrack = track
                     track.play()
 
-                    var waitedMs = 0L
-                    val maxWaitMs = durationMs + EXTRA_TIMEOUT_MS
-                    while (isActive && _playingId.value == messageId && waitedMs < maxWaitMs) {
-                        val playedFrames = track.playbackHeadPosition.coerceIn(0, outPcm.size)
-                        _progress.value = (playedFrames.toFloat() / outPcm.size).coerceIn(0f, 1f)
-                        if (playedFrames >= outPcm.size) {
+                    while (isActive && track.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                        val head = track.playbackHeadPosition
+                        _progress.value = (head.toFloat() / totalFrames).coerceIn(0f, 1f)
+                        if (head >= totalFrames) {
                             break
                         }
                         delay(POLL_INTERVAL_MS)
-                        waitedMs += POLL_INTERVAL_MS
                     }
+                } catch (e: Exception) {
+                    Logger.e(e) { "ZxVoiceAudioPlayer: error playing voice message" }
                 } finally {
-                    runCatching {
-                        track.stop()
-                        track.release()
+                    synchronized(this@ZxVoiceAudioPlayer) {
+                        if (activeTrack == audioTrack) {
+                            activeTrack = null
+                        }
                     }
-                    if (activeTrack === track) {
-                        activeTrack = null
+                    try {
+                        audioTrack?.stop()
+                        audioTrack?.release()
+                    } catch (e: Exception) {
+                        Logger.w(e) { "ZxVoiceAudioPlayer: error releasing AudioTrack" }
                     }
+                    _progress.value = 0f
                     if (_playingId.value == messageId) {
                         _playingId.value = null
-                        _progress.value = 0f
                     }
                 }
             }
     }
 
+    @Synchronized
     actual fun stop() {
-        val currentId = _playingId.value
-        _playingId.value = null
-        _progress.value = 0f
-        playJob?.cancel()
+        val job = playJob
         playJob = null
-        if (currentId != null) {
-            runCatching {
-                activeTrack?.stop()
-                activeTrack?.release()
-            }
-            activeTrack = null
+        job?.cancel()
+
+        val track = activeTrack
+        activeTrack = null
+        try {
+            track?.stop()
+            track?.release()
+        } catch (e: Exception) {
+            Logger.w(e) { "ZxVoiceAudioPlayer: error stopping AudioTrack" }
         }
+
+        _progress.value = 0f
+        _playingId.value = null
     }
 
-    /**
-     * Upsamples streams below [MIN_PLAYBACK_RATE] (e.g. 4 kHz ZX-SMS voice mode) by integer factor with linear
-     * interpolation because many Android audio HALs reject or silence sample rates below 8 kHz.
-     */
-    private fun prepareForPlayback(pcm: ShortArray, sampleRate: Int): Pair<ShortArray, Int> {
-        if (sampleRate >= MIN_PLAYBACK_RATE) return pcm to sampleRate
-        val factor = ((MIN_PLAYBACK_RATE + sampleRate - 1) / sampleRate).coerceAtLeast(2)
-        val out = ShortArray(pcm.size * factor)
-        for (i in pcm.indices) {
-            val s0 = pcm[i].toInt()
-            val s1 = pcm.getOrElse(i + 1) { pcm[i] }.toInt()
-            for (k in 0 until factor) {
-                val interp = s0 + ((s1 - s0) * k) / factor
-                out[i * factor + k] = interp.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
-            }
+    /** Linearly resamples mono 16-bit PCM from [srcRate] to [dstRate]. */
+    private fun resampleLinear(src: ShortArray, srcRate: Int, dstRate: Int): ShortArray {
+        if (srcRate == dstRate || src.size < 2) return src
+        val outLen = ((src.size.toLong() * dstRate) / srcRate).toInt().coerceAtLeast(1)
+        val out = ShortArray(outLen)
+        val maxSrcIdx = src.size - 1
+        val step = srcRate.toDouble() / dstRate.toDouble()
+        for (i in 0 until outLen) {
+            val pos = i * step
+            val idx0 = pos.toInt().coerceIn(0, maxSrcIdx)
+            val idx1 = (idx0 + 1).coerceAtMost(maxSrcIdx)
+            val frac = pos - idx0
+            val s0 = src[idx0].toDouble()
+            val s1 = src[idx1].toDouble()
+            out[i] = (s0 + (s1 - s0) * frac).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
         }
-        return out to (sampleRate * factor)
+        return out
     }
 }
