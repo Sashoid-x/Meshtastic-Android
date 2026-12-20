@@ -558,10 +558,10 @@ object ZxImageCodec {
         return ZxPicture(width = w, height = h, quality = q, color = color, argb = argb)
     }
 
-    /** Resizes ARGB image with bilinear sampling so [encodeImageBody] fits inside [maxBytes]. */
+    /** Resizes ARGB image with bilinear sampling so [encodeImageBody] fills [maxBytes] at best possible quality. */
     fun fitToBudget(argb: IntArray, width: Int, height: Int, maxBytes: Int, color: Boolean = true): ByteArray {
-        val targetSides = listOf(128, 96, 80, 64, 48, 32)
-        val qualities = listOf(6, 9, 12, 15, 18)
+        val targetSides = listOf(256, 224, 192, 160, 144, 128, 112, 96, 80, 64, 48, 32)
+        val qualities = listOf(1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22, 26)
         for (side in targetSides) {
             val scale = side.toDouble() / max(width, height).coerceAtLeast(1)
             val tw = ceil8((width * scale).roundToInt().coerceIn(8, side))
@@ -573,7 +573,7 @@ object ZxImageCodec {
             }
         }
         val tiny = resizeArgb(argb, width, height, 32, 32)
-        return ZxMediaType.wrap(ZxMediaType.IMAGE, encodeImageBody(tiny, 32, 32, 20, color = false))
+        return ZxMediaType.wrap(ZxMediaType.IMAGE, encodeImageBody(tiny, 32, 32, 28, color = false))
     }
 
     fun decodeStream(stream: ByteArray): ZxPicture? {

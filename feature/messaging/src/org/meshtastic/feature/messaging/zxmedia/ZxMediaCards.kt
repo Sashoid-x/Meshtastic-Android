@@ -465,7 +465,7 @@ fun ZxImageEditorDialog(
                     Text(
                         text =
                         "${preview.width}×${preview.height} · q=${preview.quality} · " +
-                            "${encoded.size} байт · $actualParts сообщ.",
+                            "${encoded.size} / $maxBytes байт · $actualParts/$packetBudget сообщ.",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -473,7 +473,7 @@ fun ZxImageEditorDialog(
 
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = "Лимит сообщений: $packetBudget (до $maxBytes байт)",
+                        text = "Пакетов: $packetBudget (до $maxBytes байт)",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Slider(

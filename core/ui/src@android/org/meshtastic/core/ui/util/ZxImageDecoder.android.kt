@@ -52,9 +52,9 @@ actual fun rememberZxImageDecoder(): suspend (CommonUri) -> ZxRawImage? {
                         resolver.openInputStream(androidUri)?.use { BitmapFactory.decodeStream(it, null, opts) }
                             ?: return@runCatching null
 
-                    val scale = 128f / maxOf(decoded.width, decoded.height).coerceAtLeast(1)
-                    val targetW = (decoded.width * scale).toInt().coerceIn(8, 128)
-                    val targetH = (decoded.height * scale).toInt().coerceIn(8, 128)
+                    val scale = 256f / maxOf(decoded.width, decoded.height).coerceAtLeast(1)
+                    val targetW = (decoded.width * scale).toInt().coerceIn(8, 256)
+                    val targetH = (decoded.height * scale).toInt().coerceIn(8, 256)
                     val scaled =
                         if (decoded.width != targetW || decoded.height != targetH) {
                             Bitmap.createScaledBitmap(decoded, targetW, targetH, true).also {
