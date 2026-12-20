@@ -95,15 +95,17 @@ actual object ZxVoiceAudioPlayer {
                             .setTransferMode(AudioTrack.MODE_STATIC)
                             .build()
 
-                    if (track.state != AudioTrack.STATE_INITIALIZED) {
+                    if (track.state == AudioTrack.STATE_UNINITIALIZED) {
                         Logger.e { "ZxVoiceAudioPlayer: AudioTrack failed to initialize (state=${track.state})" }
                         track.release()
                         return@launch
                     }
 
                     val written = track.write(outPcm, 0, totalFrames)
-                    if (written <= 0) {
-                        Logger.e { "ZxVoiceAudioPlayer: track.write returned $written" }
+                    if (written <= 0 || track.state != AudioTrack.STATE_INITIALIZED) {
+                        Logger.e {
+                            "ZxVoiceAudioPlayer: track.write returned $written (state=${track.state})"
+                        }
                         track.release()
                         return@launch
                     }
