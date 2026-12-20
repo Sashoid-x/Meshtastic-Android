@@ -178,12 +178,6 @@ class FakeUiPrefs : UiPrefs {
         pixelArtEnabled.value = enabled
     }
 
-    override val fileTransferEnabled = MutableStateFlow(false)
-
-    override fun setFileTransferEnabled(enabled: Boolean) {
-        fileTransferEnabled.value = enabled
-    }
-
     override val photoHostingProvider = MutableStateFlow(PhotoHostingProvider.MESHPIC)
 
     override fun setPhotoHostingProvider(provider: PhotoHostingProvider) {

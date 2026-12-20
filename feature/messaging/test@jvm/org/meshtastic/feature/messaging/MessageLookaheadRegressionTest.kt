@@ -29,7 +29,7 @@ class MessageLookaheadRegressionTest {
 
     private fun findProjectRoot(): File {
         var dir = File(".").canonicalFile
-        while (dir.parentFile != null && !File(dir, "settings.gradle.kts").exists()) {
+        while (dir.parentFile != null && !File(dir, "project.yaml").exists()) {
             dir = dir.parentFile
         }
         return dir
@@ -38,8 +38,7 @@ class MessageLookaheadRegressionTest {
     @Test
     fun `Message kt must never contain LazyLayoutCacheWindow`() {
         val root = findProjectRoot()
-        val messageFile =
-            File(root, "feature/messaging/src/commonMain/kotlin/org/meshtastic/feature/messaging/Message.kt")
+        val messageFile = File(root, "feature/messaging/src/org/meshtastic/feature/messaging/Message.kt")
         assertTrue(messageFile.exists(), "Message.kt must exist at ${messageFile.path}")
 
         val content = messageFile.readText()
@@ -54,8 +53,7 @@ class MessageLookaheadRegressionTest {
     @Test
     fun `Message kt must retain retired channel guards and notice`() {
         val root = findProjectRoot()
-        val messageFile =
-            File(root, "feature/messaging/src/commonMain/kotlin/org/meshtastic/feature/messaging/Message.kt")
+        val messageFile = File(root, "feature/messaging/src/org/meshtastic/feature/messaging/Message.kt")
         assertTrue(messageFile.exists(), "Message.kt must exist at ${messageFile.path}")
 
         val content = messageFile.readText()
@@ -72,8 +70,7 @@ class MessageLookaheadRegressionTest {
     @Test
     fun `MessageListPaged kt must not delete original message before resending`() {
         val root = findProjectRoot()
-        val file =
-            File(root, "feature/messaging/src/commonMain/kotlin/org/meshtastic/feature/messaging/MessageListPaged.kt")
+        val file = File(root, "feature/messaging/src/org/meshtastic/feature/messaging/MessageListPaged.kt")
         assertTrue(file.exists(), "MessageListPaged.kt must exist at ${file.path}")
 
         val content = file.readText()
@@ -95,12 +92,12 @@ class MessageLookaheadRegressionTest {
     @Test
     fun `desktopApp build gradle kts must not depend on coil-gif`() {
         val root = findProjectRoot()
-        val desktopGradle = File(root, "desktopApp/build.gradle.kts")
-        assertTrue(desktopGradle.exists(), "desktopApp/build.gradle.kts must exist at ${desktopGradle.path}")
+        val desktopModule = File(root, "desktopApp/module.yaml")
+        assertTrue(desktopModule.exists(), "desktopApp/module.yaml must exist at ${desktopModule.path}")
 
-        val content = desktopGradle.readText()
+        val content = desktopModule.readText()
         assertFalse(
-            content.contains("libs.coil.gif"),
+            content.contains("coil.gif"),
             "CRITICAL REGRESSION: desktopApp must NOT depend on coil.gif (no JVM variant published on Maven Central).",
         )
     }

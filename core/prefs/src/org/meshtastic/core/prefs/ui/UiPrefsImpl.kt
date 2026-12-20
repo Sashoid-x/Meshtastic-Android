@@ -149,13 +149,6 @@ class UiPrefsImpl(private val dataStore: UiDataStore, dispatchers: CoroutineDisp
         scope.launch { dataStore.edit { it[KEY_PIXEL_ART_ENABLED] = enabled } }
     }
 
-    override val fileTransferEnabled: StateFlow<Boolean> =
-        dataStore.data.map { it[KEY_FILE_TRANSFER_ENABLED] ?: false }.stateIn(scope, SharingStarted.Eagerly, false)
-
-    override fun setFileTransferEnabled(enabled: Boolean) {
-        scope.launch { dataStore.edit { it[KEY_FILE_TRANSFER_ENABLED] = enabled } }
-    }
-
     override val photoHostingProvider: StateFlow<PhotoHostingProvider> =
         dataStore.data
             .map { prefs ->
@@ -640,7 +633,6 @@ class UiPrefsImpl(private val dataStore: UiDataStore, dispatchers: CoroutineDisp
         val KEY_SHOW_FULL_MESSAGE_TIMESTAMPS = booleanPrefsKey("show-full-message-timestamps")
         val KEY_TEXT_COMPRESSION_ENABLED = booleanPrefsKey("text-compression-enabled")
         val KEY_PIXEL_ART_ENABLED = booleanPrefsKey("pixel-art-enabled")
-        val KEY_FILE_TRANSFER_ENABLED = booleanPrefsKey("file-transfer-enabled")
         val KEY_PHOTO_HOSTING_ENABLED = booleanPrefsKey("photo-hosting-enabled")
         val KEY_PHOTO_HOSTING_PROVIDER = stringPrefsKey("photo-hosting-provider")
         val KEY_INSERT_PHOTO_LINK_ENABLED = booleanPrefsKey("insert-photo-link")

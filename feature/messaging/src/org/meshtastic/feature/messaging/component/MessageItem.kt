@@ -310,6 +310,34 @@ fun MessageItem(
             }
         }
     val rtttlSong = remember(bodyText) { RtttlParser.parse(bodyText) }
+    val zxImage =
+        remember(message.rawBytes, message.portNum) {
+            val rawBytes = message.rawBytes
+            if (
+                message.portNum == org.meshtastic.proto.PortNum.PRIVATE_APP.value &&
+                rawBytes != null &&
+                org.meshtastic.feature.messaging.zxmedia.ZxMediaType.typeOf(rawBytes) ==
+                org.meshtastic.feature.messaging.zxmedia.ZxMediaType.IMAGE
+            ) {
+                org.meshtastic.feature.messaging.zxmedia.ZxImageCodec.decodeStream(rawBytes)
+            } else {
+                null
+            }
+        }
+    val zxVoice =
+        remember(message.rawBytes, message.portNum) {
+            val rawBytes = message.rawBytes
+            if (
+                message.portNum == org.meshtastic.proto.PortNum.PRIVATE_APP.value &&
+                rawBytes != null &&
+                org.meshtastic.feature.messaging.zxmedia.ZxMediaType.typeOf(rawBytes) ==
+                org.meshtastic.feature.messaging.zxmedia.ZxMediaType.VOICE
+            ) {
+                org.meshtastic.feature.messaging.zxmedia.ZxVoiceCodec.decodeStream(rawBytes)
+            } else {
+                null
+            }
+        }
     val resolvedForwardNode =
         remember(forwardedAuthor, resolveMention) {
             if (forwardedAuthor != null) {
@@ -908,6 +936,13 @@ fun MessageItem(
                             query = searchQuery,
                             style = bodyStyle,
                             color = contentColor,
+                        )
+                    } else if (zxImage != null) {
+                        org.meshtastic.feature.messaging.zxmedia.ZxImageMessageCard(picture = zxImage)
+                    } else if (zxVoice != null) {
+                        org.meshtastic.feature.messaging.zxmedia.ZxVoiceMessageCard(
+                            messageId = message.uuid.toString(),
+                            voice = zxVoice,
                         )
                     } else if (rtttlSong != null) {
                         RtttlPlayerCard(

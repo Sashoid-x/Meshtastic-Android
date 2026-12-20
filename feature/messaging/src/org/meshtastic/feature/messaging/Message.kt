@@ -40,7 +40,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,7 +47,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -115,9 +113,6 @@ import org.meshtastic.core.model.util.getChannel
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.archived_channel_read_only
 import org.meshtastic.core.resources.byte_unit_symbol
-import org.meshtastic.core.resources.file_transfer
-import org.meshtastic.core.resources.file_transfer_size_limit
-import org.meshtastic.core.resources.message_estimated_time
 import org.meshtastic.core.resources.send
 import org.meshtastic.core.resources.transparent_mode_send_blocked
 import org.meshtastic.core.resources.type_a_message
@@ -134,7 +129,6 @@ import org.meshtastic.core.ui.util.LocalTvMode
 import org.meshtastic.core.ui.util.createClipEntry
 import org.meshtastic.core.ui.util.isFromSoftKeyboard
 import org.meshtastic.core.ui.util.rememberGetFileInfo
-import org.meshtastic.core.ui.util.rememberOpenFile
 import org.meshtastic.core.ui.util.rememberOpenFileLauncher
 import org.meshtastic.core.ui.util.rememberOpenMultipleDocumentsLauncher
 import org.meshtastic.core.ui.util.rememberOpenMultipleFilesLauncher
@@ -152,11 +146,6 @@ import org.meshtastic.feature.messaging.component.QuickChatRow
 import org.meshtastic.feature.messaging.component.ReplySnippet
 import org.meshtastic.feature.messaging.component.ScrollToBottomFab
 import org.meshtastic.feature.messaging.component.TranslationModelDownloadDialog
-import org.meshtastic.feature.messaging.filetransfer.FileTransferBanner
-import org.meshtastic.feature.messaging.filetransfer.FileTransferProgressDialog
-import org.meshtastic.feature.messaging.filetransfer.FileTransferWarningDialog
-import org.meshtastic.feature.messaging.filetransfer.MftProtocol
-import org.meshtastic.feature.messaging.filetransfer.TransferState
 import org.meshtastic.feature.messaging.image.MonochromeImageEditorDialog
 import org.meshtastic.sdk.ConnectionState
 import kotlin.math.abs
@@ -251,29 +240,8 @@ fun MessageScreen(
     val isDirectMessageConversation =
         remember(contactKey) { ContactKey(contactKey).addressString != NodeAddress.ID_BROADCAST }
     val isRetiredChannel = remember(contactKey) { ContactKey(contactKey).isRetired }
-    var showFileTransferWarning by rememberSaveable { mutableStateOf(false) }
-    var fileTransferSizeError by rememberSaveable { mutableStateOf<String?>(null) }
-    val outgoingTransferState by viewModel.fileTransferOutgoingState.collectAsStateWithLifecycle()
-    val incomingTransferState by viewModel.fileTransferIncomingState.collectAsStateWithLifecycle()
     val readFileBytes = rememberReadBytesFromUri()
     val getFileInfo = rememberGetFileInfo()
-
-    val openFileLauncher = rememberOpenFileLauncher { uri ->
-        if (uri != null) {
-            coroutineScope.launch {
-                val info = getFileInfo(uri)
-                val bytes = readFileBytes(uri)
-                val fileName = info?.name ?: "file.bin"
-                val fileSize = bytes?.size?.toLong() ?: info?.size ?: 0L
-                if (fileSize > MftProtocol.MAX_FILE_SIZE || (bytes != null && bytes.size > MftProtocol.MAX_FILE_SIZE)) {
-                    fileTransferSizeError = fileName
-                } else if (bytes != null) {
-                    val destAddress = ContactKey(contactKey).addressString
-                    viewModel.startFileTransfer(destAddress = destAddress, fileName = fileName, fileBytes = bytes)
-                }
-            }
-        }
-    }
 
     val handleSelectedMediaUris: (List<org.meshtastic.core.common.util.CommonUri>) -> Unit = { uris ->
         if (uris.isNotEmpty()) {
@@ -305,7 +273,6 @@ fun MessageScreen(
     val showFullMessageTimestamps by viewModel.showFullMessageTimestamps.collectAsStateWithLifecycle()
     val textCompressionEnabled by viewModel.textCompressionEnabled.collectAsStateWithLifecycle()
     val pixelArtEnabled by viewModel.pixelArtEnabled.collectAsStateWithLifecycle()
-    val fileTransferEnabled by viewModel.fileTransferEnabled.collectAsStateWithLifecycle()
     val photoHostingEnabled by viewModel.photoHostingEnabled.collectAsStateWithLifecycle()
     val photoHostingProvider by viewModel.photoHostingProvider.collectAsStateWithLifecycle()
     val linkPreviewEnabled by viewModel.linkPreviewEnabled.collectAsStateWithLifecycle()
@@ -621,7 +588,6 @@ fun MessageScreen(
                     onNavigateToFilterSettings = navigateToFilterSettings,
                     onSearchClick = viewModel::toggleSearch,
                     isDirectMessage = isDirectMessageConversation,
-                    fileTransferEnabled = fileTransferEnabled,
                     pixelArtEnabled = pixelArtEnabled,
                     photoHostingEnabled = photoHostingEnabled,
                     pinnedMessagesCount = if (pinnedMessagesEnabled) pinnedMessages.size else 0,
@@ -631,7 +597,6 @@ fun MessageScreen(
                     } else {
                         null
                     },
-                    onFileTransferClick = { showFileTransferWarning = true },
                     onPixelArtClick = {
                         rawImageGrayValues = null
                         selectedImageUri = null
@@ -718,64 +683,6 @@ fun MessageScreen(
                 importedHeight = 500,
             )
         }
-        if (showFileTransferWarning) {
-            FileTransferWarningDialog(
-                estimatedTime = stringResource(Res.string.message_estimated_time),
-                onSelectFile = {
-                    showFileTransferWarning = false
-                    openFileLauncher("*/*")
-                },
-                onDismiss = { showFileTransferWarning = false },
-            )
-        }
-
-        fileTransferSizeError?.let { _ ->
-            AlertDialog(
-                onDismissRequest = { fileTransferSizeError = null },
-                title = { Text(stringResource(Res.string.file_transfer)) },
-                text = { Text(stringResource(Res.string.file_transfer_size_limit)) },
-                confirmButton = { TextButton(onClick = { fileTransferSizeError = null }) { Text("OK") } },
-            )
-        }
-
-        val showOutgoingDialog =
-            when (val state = outgoingTransferState) {
-                is TransferState.Sending -> !state.isMinimized
-
-                is TransferState.Completed,
-                is TransferState.Failed,
-                -> true
-
-                else -> false
-            }
-        val showIncomingDialog =
-            when (val state = incomingTransferState) {
-                is TransferState.Receiving -> !state.isMinimized
-
-                is TransferState.Completed,
-                is TransferState.Failed,
-                -> true
-
-                else -> false
-            }
-        if (showOutgoingDialog) {
-            FileTransferProgressDialog(
-                state = outgoingTransferState,
-                onMinimize = viewModel::toggleOutgoingFileTransferMinimized,
-                onCancel = viewModel::cancelOutgoingFileTransfer,
-                onDismiss = viewModel::dismissFileTransferResult,
-                onRetry = viewModel::retryOutgoingFileTransfer,
-            )
-        } else if (showIncomingDialog) {
-            val openFile = rememberOpenFile()
-            FileTransferProgressDialog(
-                state = incomingTransferState,
-                onMinimize = viewModel::toggleIncomingFileTransferMinimized,
-                onCancel = viewModel::cancelIncomingFileTransfer,
-                onDismiss = viewModel::dismissFileTransferResult,
-                onOpenFile = openFile,
-            )
-        }
 
         if (showPinnedSheet) {
             PinnedMessagesSheet(
@@ -799,33 +706,6 @@ fun MessageScreen(
         val listFocus = if (LocalTvMode.current) Modifier else Modifier.focusable()
         Box(Modifier.fillMaxSize().padding(paddingValues).then(listFocus)) {
             Column(Modifier.fillMaxSize()) {
-                val activeMinimizedState =
-                    when {
-                        outgoingTransferState is TransferState.Sending &&
-                            (outgoingTransferState as TransferState.Sending).isMinimized -> outgoingTransferState
-
-                        incomingTransferState is TransferState.Receiving &&
-                            (incomingTransferState as TransferState.Receiving).isMinimized -> incomingTransferState
-
-                        else -> TransferState.Idle
-                    }
-                FileTransferBanner(
-                    state = activeMinimizedState,
-                    onExpand = {
-                        if (outgoingTransferState is TransferState.Sending) {
-                            viewModel.toggleOutgoingFileTransferMinimized()
-                        } else if (incomingTransferState is TransferState.Receiving) {
-                            viewModel.toggleIncomingFileTransferMinimized()
-                        }
-                    },
-                    onCancel = {
-                        if (outgoingTransferState is TransferState.Sending) {
-                            viewModel.cancelOutgoingFileTransfer()
-                        } else if (incomingTransferState is TransferState.Receiving) {
-                            viewModel.cancelIncomingFileTransfer()
-                        }
-                    },
-                )
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     MessageListPaged(
                         modifier = Modifier.fillMaxSize(),

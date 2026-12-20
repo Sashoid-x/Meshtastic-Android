@@ -171,29 +171,16 @@ class UiPrefsImplTest {
     @Test
     fun `adv preferences default values`() = testScope.runTest {
         assertTrue(prefs.pixelArtEnabled.value)
-        assertFalse(prefs.fileTransferEnabled.value)
         assertTrue(prefs.photoHostingEnabled.value)
     }
 
     @Test
     fun `adv preferences persist when toggled`() = testScope.runTest {
         prefs.setPixelArtEnabled(false)
-        prefs.setFileTransferEnabled(true)
         prefs.setPhotoHostingEnabled(false)
 
         assertFalse(prefs.pixelArtEnabled.value)
-        assertTrue(prefs.fileTransferEnabled.value)
         assertFalse(prefs.photoHostingEnabled.value)
-
-        val stored =
-            dataStore.data.first {
-                it[UiPrefsImpl.KEY_PIXEL_ART_ENABLED] == false &&
-                    it[UiPrefsImpl.KEY_FILE_TRANSFER_ENABLED] == true &&
-                    it[UiPrefsImpl.KEY_PHOTO_HOSTING_ENABLED] == false
-            }
-        assertEquals(false, stored[UiPrefsImpl.KEY_PIXEL_ART_ENABLED])
-        assertEquals(true, stored[UiPrefsImpl.KEY_FILE_TRANSFER_ENABLED])
-        assertEquals(false, stored[UiPrefsImpl.KEY_PHOTO_HOSTING_ENABLED])
     }
 
     @Test

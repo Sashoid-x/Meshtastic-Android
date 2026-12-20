@@ -91,8 +91,6 @@ import org.meshtastic.core.resources.auto_topology_discovery_summary
 import org.meshtastic.core.resources.auto_topology_discovery_title
 import org.meshtastic.core.resources.automation
 import org.meshtastic.core.resources.automation_summary
-import org.meshtastic.core.resources.file_transfer_setting
-import org.meshtastic.core.resources.file_transfer_setting_summary
 import org.meshtastic.core.resources.getStringSuspend
 import org.meshtastic.core.resources.imgbb_api_key_hint
 import org.meshtastic.core.resources.imgbb_api_key_setting
@@ -185,7 +183,6 @@ fun AdvSettingsScreen(
     val linkPreviewEnabled by settingsViewModel.linkPreviewEnabled.collectAsStateWithLifecycle()
     val insertPhotoLinkEnabled by settingsViewModel.insertPhotoLinkEnabled.collectAsStateWithLifecycle()
     val showBellButton by settingsViewModel.showBellButton.collectAsStateWithLifecycle()
-    val fileTransferEnabled by settingsViewModel.fileTransferEnabled.collectAsStateWithLifecycle()
     val reactionNotificationMode by settingsViewModel.reactionNotificationMode.collectAsStateWithLifecycle()
     val pinnedMessagesEnabled by settingsViewModel.pinnedMessagesEnabled.collectAsStateWithLifecycle()
     val pressureInMmHg by settingsViewModel.pressureInMmHg.collectAsStateWithLifecycle()
@@ -390,7 +387,6 @@ fun AdvSettingsScreen(
             meshpicRetention = meshpicRetention,
             linkPreviewEnabled = linkPreviewEnabled,
             pixelArtEnabled = pixelArtEnabled,
-            fileTransferEnabled = fileTransferEnabled,
             reactionNotificationMode = reactionNotificationMode,
             pinnedMessagesEnabled = pinnedMessagesEnabled,
             pressureInMmHg = pressureInMmHg,
@@ -405,7 +401,6 @@ fun AdvSettingsScreen(
             onImgbbExpirationChange = settingsViewModel::setImgbbExpiration,
             onMeshpicRetentionChange = settingsViewModel::setMeshpicRetention,
             onPixelArtChange = settingsViewModel::setPixelArtEnabled,
-            onFileTransferChange = settingsViewModel::setFileTransferEnabled,
             onReactionNotificationModeChange = settingsViewModel::setReactionNotificationMode,
             onPinnedMessagesChange = settingsViewModel::setPinnedMessagesEnabled,
             onPressureInMmHgChange = settingsViewModel::setPressureInMmHg,
@@ -432,7 +427,6 @@ private fun AdvSettingsContent(
     meshpicRetention: MeshpicRetention,
     linkPreviewEnabled: Boolean,
     pixelArtEnabled: Boolean,
-    fileTransferEnabled: Boolean,
     reactionNotificationMode: ReactionNotificationMode,
     pinnedMessagesEnabled: Boolean,
     pressureInMmHg: Boolean,
@@ -447,7 +441,6 @@ private fun AdvSettingsContent(
     onImgbbExpirationChange: (ImgbbExpiration) -> Unit,
     onMeshpicRetentionChange: (MeshpicRetention) -> Unit,
     onPixelArtChange: (Boolean) -> Unit,
-    onFileTransferChange: (Boolean) -> Unit,
     onReactionNotificationModeChange: (ReactionNotificationMode) -> Unit,
     onPinnedMessagesChange: (Boolean) -> Unit,
     onPressureInMmHgChange: (Boolean) -> Unit,
@@ -614,13 +607,6 @@ private fun AdvSettingsContent(
         }
 
         ExpressiveSection(title = stringResource(Res.string.adv_section_media)) {
-            SwitchPreference(
-                title = stringResource(Res.string.file_transfer_setting),
-                summary = stringResource(Res.string.file_transfer_setting_summary),
-                checked = fileTransferEnabled,
-                enabled = true,
-                onCheckedChange = onFileTransferChange,
-            )
             SwitchPreference(
                 title = stringResource(Res.string.pixel_art_messaging),
                 summary = stringResource(Res.string.pixel_art_messaging_summary),

@@ -59,6 +59,7 @@
     <string name="ack_relayed_by">Ack relayed by %1$s</string>
     <string name="acknowledgements">Acknowledgements</string>
     <!-- ACTION -->
+    <string name="action_attach">Attach</string>
     <string name="action_copy_message">Copy message</string>
     <string name="action_delete_message">Delete message</string>
     <string name="action_file">File</string>
@@ -3357,5 +3358,6 @@
     <string name="zh_TW" translatable="false">繁體中文</string>
     <string name="zoom_in">Zoom in</string>
     <string name="zoom_out">Zoom out</string>
+    <string name="zx_voice_message">Voice message</string>
 </resources>
 

@@ -65,6 +65,7 @@ class ContactsViewModelTest {
                 nodeRepository = nodeRepository,
                 packetRepository = packetRepository,
                 snackbarManager = SnackbarManager(),
+                uiPrefs = org.meshtastic.core.testing.prefs.FakeUiPrefs(),
                 radioConfigRepository = radioConfigRepository,
                 connectionStateProvider = connectionStateProvider,
             )
@@ -89,6 +90,7 @@ class ContactsViewModelTest {
                 nodeRepository,
                 packetRepository,
                 SnackbarManager(),
+                org.meshtastic.core.testing.prefs.FakeUiPrefs(),
                 radioConfigRepository,
                 connectionStateProvider,
             )
@@ -133,6 +135,7 @@ class ContactsViewModelTest {
                 nodeRepository,
                 packetRepository,
                 SnackbarManager(),
+                org.meshtastic.core.testing.prefs.FakeUiPrefs(),
                 radioConfigRepository,
                 connectionStateProvider,
             )
@@ -178,6 +181,7 @@ class ContactsViewModelTest {
                 nodeRepository,
                 packetRepository,
                 SnackbarManager(),
+                org.meshtastic.core.testing.prefs.FakeUiPrefs(),
                 radioConfigRepository,
                 connectionStateProvider,
             )
@@ -248,6 +252,7 @@ class ContactsViewModelTest {
                 nodeRepository,
                 packetRepository,
                 SnackbarManager(),
+                org.meshtastic.core.testing.prefs.FakeUiPrefs(),
                 radioConfigRepository,
                 connectionStateProvider,
             )

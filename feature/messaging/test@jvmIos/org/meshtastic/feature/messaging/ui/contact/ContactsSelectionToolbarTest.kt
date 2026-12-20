@@ -84,6 +84,7 @@ class ContactsSelectionToolbarTest {
                 nodeRepository = nodeRepository,
                 packetRepository = packetRepository,
                 snackbarManager = SnackbarManager(),
+                uiPrefs = org.meshtastic.core.testing.prefs.FakeUiPrefs(),
                 radioConfigRepository = radioConfigRepository,
                 connectionStateProvider = connectionStateProvider,
             )

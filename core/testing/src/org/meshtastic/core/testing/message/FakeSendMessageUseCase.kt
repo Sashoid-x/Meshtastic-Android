@@ -16,6 +16,7 @@
  */
 package org.meshtastic.core.testing.message
 
+import okio.ByteString
 import org.meshtastic.core.repository.usecase.SendMessageOutcome
 import org.meshtastic.core.repository.usecase.SendMessageUseCase
 
@@ -31,7 +32,14 @@ class FakeSendMessageUseCase : SendMessageUseCase {
     val resent = mutableListOf<Pair<Long, String>>()
     var resendFailure: Throwable? = null
 
-    override suspend fun invoke(text: String, contactKey: String, replyId: Int?): SendMessageOutcome {
+    override suspend fun invoke(
+        text: String,
+        contactKey: String,
+        replyId: Int?,
+        dataType: Int,
+        bytes: ByteString?,
+        isAutomation: Boolean,
+    ): SendMessageOutcome {
         sent += Sent(text, contactKey, replyId)
         failure?.let { throw it }
         return outcome

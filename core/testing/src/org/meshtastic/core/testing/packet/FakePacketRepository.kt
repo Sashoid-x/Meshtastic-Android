@@ -791,6 +791,38 @@ class FakePacketRepository :
         }
     }
 
+    override suspend fun setPinnedMessage(uuid: Long, pinned: Boolean) {}
+
+    override fun getPinnedMessages(contactKey: String, getNode: suspend (String?) -> Node): Flow<List<Message>> =
+        flowOf(emptyList())
+
+    override suspend fun exportMessagesToJson(
+        sink: okio.BufferedSink,
+        types: Set<org.meshtastic.core.model.BackupPacketType>,
+    ): Int = 0
+
+    override suspend fun importMessagesFromJson(
+        source: okio.BufferedSource,
+        types: Set<org.meshtastic.core.model.BackupPacketType>,
+    ): org.meshtastic.core.model.MessageImportResult =
+        org.meshtastic.core.model.MessageImportResult(
+            importedPackets = 0,
+            skippedPackets = 0,
+            importedReactions = 0,
+            totalPackets = 0,
+        )
+
+    override suspend fun importMessagesFromCsv(
+        source: okio.BufferedSource,
+        types: Set<org.meshtastic.core.model.BackupPacketType>,
+    ): org.meshtastic.core.model.MessageImportResult =
+        org.meshtastic.core.model.MessageImportResult(
+            importedPackets = 0,
+            skippedPackets = 0,
+            importedReactions = 0,
+            totalPackets = 0,
+        )
+
     private companion object {
         const val TEXT_PORT = 1
     }

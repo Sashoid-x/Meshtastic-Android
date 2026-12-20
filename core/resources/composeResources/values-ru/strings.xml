@@ -3017,5 +3017,7 @@
     <string name="media_pause">Пауза</string>
     <string name="media_playback_error">Не удалось воспроизвести файл</string>
     <string name="media_video">Видео</string>
+    <string name="action_attach">Прикрепить</string>
+    <string name="zx_voice_message">Голосовое сообщение</string>
     <string name="topology_details">Детали узла</string>
 </resources>

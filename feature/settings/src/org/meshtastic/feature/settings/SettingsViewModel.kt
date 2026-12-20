@@ -229,12 +229,6 @@ class SettingsViewModel(
         uiPrefs.setPixelArtEnabled(enabled)
     }
 
-    val fileTransferEnabled = uiPrefs.fileTransferEnabled
-
-    fun setFileTransferEnabled(enabled: Boolean) {
-        uiPrefs.setFileTransferEnabled(enabled)
-    }
-
     val photoHostingEnabled = uiPrefs.photoHostingEnabled
 
     fun setPhotoHostingEnabled(enabled: Boolean) {

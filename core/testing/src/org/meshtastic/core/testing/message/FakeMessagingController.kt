@@ -43,7 +43,7 @@ class FakeMessagingController : MessagingController {
         sentMessages += packet
     }
 
-    override suspend fun sendReaction(emoji: String, replyId: Int, contactKey: String) {
+    override suspend fun sendReaction(emoji: String, replyId: Int, contactKey: String, isAutomation: Boolean) {
         reactions += Reaction(emoji, replyId, contactKey)
     }
 

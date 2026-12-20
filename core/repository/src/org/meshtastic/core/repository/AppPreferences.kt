@@ -163,11 +163,6 @@ interface UiPrefs {
 
     fun setPixelArtEnabled(enabled: Boolean)
 
-    /** Whether LoRa Direct File Transfer (MFT) is enabled. */
-    val fileTransferEnabled: StateFlow<Boolean>
-
-    fun setFileTransferEnabled(enabled: Boolean)
-
     /** Selected photo hosting provider (DISABLED, MESHPIC, MESHAPP). */
     val photoHostingProvider: StateFlow<org.meshtastic.core.model.PhotoHostingProvider>
 

@@ -104,8 +104,6 @@ import org.meshtastic.core.ui.util.SnackbarManager
 import org.meshtastic.core.ui.viewmodel.errorEventFlow
 import org.meshtastic.core.ui.viewmodel.safeLaunch
 import org.meshtastic.core.ui.viewmodel.stateInWhileSubscribed
-import org.meshtastic.feature.messaging.filetransfer.FileTransferManager
-import org.meshtastic.feature.messaging.filetransfer.TransferState
 import org.meshtastic.feature.messaging.translation.DownloadResult
 import org.meshtastic.feature.messaging.translation.MessageTranslationService
 import org.meshtastic.feature.messaging.translation.TranslationResult
@@ -151,12 +149,11 @@ class MessageViewModel(
     private val sendMessageUseCase: SendMessageUseCase,
     private val messageTranslationService: MessageTranslationService,
     private val snackbarManager: SnackbarManager,
-    private val adminController: AdminController,
-    private val fileTransferManager: FileTransferManager? = null,
-    private val meshPicService: MeshPicService,
-    private val junkDataService: JunkDataService,
-    private val meshFilesService: MeshFilesService,
-    private val imgbbService: ImgBBService,
+    private val adminController: AdminController? = null,
+    private val meshPicService: MeshPicService? = null,
+    private val junkDataService: JunkDataService? = null,
+    private val meshFilesService: MeshFilesService? = null,
+    private val imgbbService: ImgBBService? = null,
     private val transparentModeController: TransparentModeController,
     val linkPreviewService: LinkPreviewService? = null,
 ) : ViewModel() {
@@ -169,42 +166,8 @@ class MessageViewModel(
         fun create(savedStateHandle: SavedStateHandle): MessageViewModel
     }
 
-    val fileTransferOutgoingState: StateFlow<TransferState> =
-        fileTransferManager?.outgoingState ?: MutableStateFlow(TransferState.Idle)
-
-    val fileTransferIncomingState: StateFlow<TransferState> =
-        fileTransferManager?.incomingState ?: MutableStateFlow(TransferState.Idle)
-
     suspend fun showSnackbar(message: String) {
         snackbarManager.showSnackbar(message)
-    }
-
-    fun startFileTransfer(destAddress: String, fileName: String, fileBytes: ByteArray) {
-        fileTransferManager?.startSending(destAddress, fileName, fileBytes)
-    }
-
-    fun retryOutgoingFileTransfer() {
-        fileTransferManager?.retryOutgoing()
-    }
-
-    fun cancelOutgoingFileTransfer() {
-        fileTransferManager?.cancelOutgoing()
-    }
-
-    fun cancelIncomingFileTransfer() {
-        fileTransferManager?.cancelIncoming()
-    }
-
-    fun toggleOutgoingFileTransferMinimized() {
-        fileTransferManager?.toggleOutgoingMinimized()
-    }
-
-    fun toggleIncomingFileTransferMinimized() {
-        fileTransferManager?.toggleIncomingMinimized()
-    }
-
-    fun dismissFileTransferResult() {
-        fileTransferManager?.dismissResult()
     }
 
     private val _title = MutableStateFlow("")
@@ -303,8 +266,6 @@ class MessageViewModel(
 
     val pixelArtEnabled: StateFlow<Boolean> = uiPrefs.pixelArtEnabled
 
-    val fileTransferEnabled: StateFlow<Boolean> = uiPrefs.fileTransferEnabled
-
     val photoHostingEnabled: StateFlow<Boolean> = uiPrefs.photoHostingEnabled
 
     val photoHostingProvider: StateFlow<PhotoHostingProvider> = uiPrefs.photoHostingProvider
@@ -327,7 +288,7 @@ class MessageViewModel(
             val currentChannelSet = radioConfigRepository.channelSetFlow.first()
             val currentLora = currentChannelSet.lora_config ?: Config.LoRaConfig.Builder().build()
             val updatedLora = currentLora.newBuilder().also { b -> b.config_ok_to_mqtt = !b.config_ok_to_mqtt }.build()
-            adminController.setLocalConfig(Config.Builder().also { wb -> wb.lora = updatedLora }.build())
+            adminController?.setLocalConfig(Config.Builder().also { wb -> wb.lora = updatedLora }.build())
             radioConfigRepository.updateChannelSet(null, updatedLora)
         }
     }
@@ -344,27 +305,27 @@ class MessageViewModel(
 
     private val contactKeyForPagedMessages: MutableStateFlow<String?> = MutableStateFlow(null)
     private val pagedMessagesForContactKey: Flow<PagingData<Message>> =
-        combine(contactKeyForPagedMessages.filterNotNull(), _showFiltered, contactSettings) {
-                contactKey,
-                showFiltered,
-                settings,
-            ->
+        combine(
+            contactKeyForPagedMessages.filterNotNull(),
+            _showFiltered,
+            contactSettings,
+            filterPrefs.hideBotMessages,
+        ) { contactKey, showFiltered, settings, hideBots ->
             // If filtering is disabled for this contact, always include filtered messages
             val filteringDisabled = settings[contactKey]?.filteringDisabled ?: false
             val includeFiltered = showFiltered || filteringDisabled
-            contactKey to includeFiltered
+            Triple(contactKey, includeFiltered, hideBots)
         }
-            .flatMapLatest { (contactKey, includeFiltered) ->
-                packetRepository.getMessagesFromPaged(contactKey, includeFiltered, ::getNode)
-            }
-            .cachedIn(viewModelScope)
-            .combine(filterPrefs.hideBotMessages) { pagingData, hideBots ->
-                if (hideBots) {
-                    pagingData.filter { !(it.isAutomation && it.portNum == PortNum.TEXT_MESSAGE_APP.value) }
-                } else {
-                    pagingData
+            .flatMapLatest { (contactKey, includeFiltered, hideBots) ->
+                packetRepository.getMessagesFromPaged(contactKey, includeFiltered, ::getNode).map { pagingData ->
+                    if (hideBots) {
+                        pagingData.filter { !(it.isAutomation && it.portNum == PortNum.TEXT_MESSAGE_APP.value) }
+                    } else {
+                        pagingData
+                    }
                 }
             }
+            .cachedIn(viewModelScope)
 
     val frequentEmojis: List<String>
         get() =
@@ -696,28 +657,30 @@ class MessageViewModel(
         provider: PhotoHostingProvider,
     ): Result<String> = when (provider) {
         PhotoHostingProvider.MESHPIC ->
-            meshPicService.uploadImage(
+            meshPicService?.uploadImage(
                 imageBytes = imageBytes,
                 filename = fileName,
                 retentionHours = uiPrefs.meshpicRetention.value.hours,
-            )
+            ) ?: Result.failure(IllegalStateException("MeshPic service unavailable"))
 
         PhotoHostingProvider.JUNKDATA ->
-            junkDataService.uploadImage(
+            junkDataService?.uploadImage(
                 imageBytes = imageBytes,
                 filename = fileName,
                 retentionHours = uiPrefs.meshpicRetention.value.hours,
-            )
+            ) ?: Result.failure(IllegalStateException("JunkData service unavailable"))
 
-        PhotoHostingProvider.MESHAPP -> meshFilesService.uploadImage(imageBytes, fileName)
+        PhotoHostingProvider.MESHAPP ->
+            meshFilesService?.uploadImage(imageBytes, fileName)
+                ?: Result.failure(IllegalStateException("MeshFiles service unavailable"))
 
         PhotoHostingProvider.IMGBB ->
-            imgbbService.uploadImage(
+            imgbbService?.uploadImage(
                 imageBytes = imageBytes,
                 apiKey = uiPrefs.imgbbApiKey.value,
                 expiration = uiPrefs.imgbbExpiration.value,
                 filename = fileName,
-            )
+            ) ?: Result.failure(IllegalStateException("ImgBB service unavailable"))
 
         PhotoHostingProvider.DISABLED -> Result.failure(IllegalStateException("Photo hosting is disabled"))
     }

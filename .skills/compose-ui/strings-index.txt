@@ -38,6 +38,7 @@ accept
 ack_relayed_by
 acknowledgements
 ### ACTION ###
+action_attach
 action_copy_message
 action_delete_message
 action_file
@@ -3246,6 +3247,7 @@ zh_CN
 zh_TW
 zoom_in
 zoom_out
+zx_voice_message
 ### SCHEMA (generated, values/schema_strings.xml) ###
 schema_ambientlighting_blue
 schema_ambientlighting_blue_description

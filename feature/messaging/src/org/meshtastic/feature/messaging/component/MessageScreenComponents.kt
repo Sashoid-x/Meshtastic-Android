@@ -75,7 +75,7 @@ import org.meshtastic.core.model.NodeAddress
 import org.meshtastic.core.model.QuickChatAction
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.ack_relayed_by
-import org.meshtastic.core.resources.action_file
+import org.meshtastic.core.resources.action_attach
 import org.meshtastic.core.resources.action_photo_hosting
 import org.meshtastic.core.resources.action_pixel_art
 import org.meshtastic.core.resources.alert_bell_text
@@ -88,7 +88,6 @@ import org.meshtastic.core.resources.delete
 import org.meshtastic.core.resources.delete_messages
 import org.meshtastic.core.resources.delete_messages_title
 import org.meshtastic.core.resources.download
-import org.meshtastic.core.resources.file_transfer_attach
 import org.meshtastic.core.resources.filter_disable_for_contact
 import org.meshtastic.core.resources.filter_enable_for_contact
 import org.meshtastic.core.resources.filter_hide_count
@@ -443,12 +442,10 @@ fun MessageTopBar(
     onNavigateToFilterSettings: () -> Unit = {},
     onSearchClick: () -> Unit = {},
     isDirectMessage: Boolean = false,
-    fileTransferEnabled: Boolean = false,
-    pixelArtEnabled: Boolean = false,
+    pixelArtEnabled: Boolean = true,
     photoHostingEnabled: Boolean = false,
     pinnedMessagesCount: Int = 0,
     onPinnedMessagesClick: (() -> Unit)? = null,
-    onFileTransferClick: (() -> Unit)? = null,
     onPixelArtClick: (() -> Unit)? = null,
     onPhotoHostingClick: (() -> Unit)? = null,
 ) = TopAppBar(
@@ -486,16 +483,11 @@ fun MessageTopBar(
             }
         }
         val showAttachButton =
-            (fileTransferEnabled && onFileTransferClick != null) ||
-                (pixelArtEnabled && onPixelArtClick != null) ||
-                (photoHostingEnabled && onPhotoHostingClick != null)
+            (pixelArtEnabled && onPixelArtClick != null) || (photoHostingEnabled && onPhotoHostingClick != null)
         if (showAttachButton) {
             AttachmentMenuButton(
-                fileTransferEnabled = fileTransferEnabled,
                 pixelArtEnabled = pixelArtEnabled,
                 photoHostingEnabled = photoHostingEnabled,
-                isDirectMessage = isDirectMessage,
-                onFileTransferClick = onFileTransferClick,
                 onPixelArtClick = onPixelArtClick,
                 onPhotoHostingClick = onPhotoHostingClick,
             )
@@ -525,11 +517,8 @@ fun MessageTopBar(
 
 @Composable
 private fun AttachmentMenuButton(
-    fileTransferEnabled: Boolean,
     pixelArtEnabled: Boolean,
     photoHostingEnabled: Boolean,
-    isDirectMessage: Boolean,
-    onFileTransferClick: (() -> Unit)?,
     onPixelArtClick: (() -> Unit)?,
     onPhotoHostingClick: (() -> Unit)?,
 ) {
@@ -538,21 +527,10 @@ private fun AttachmentMenuButton(
         IconButton(onClick = { attachMenuExpanded = true }) {
             Icon(
                 imageVector = MeshtasticIcons.AttachFile,
-                contentDescription = stringResource(Res.string.file_transfer_attach),
+                contentDescription = stringResource(Res.string.action_attach),
             )
         }
         DropdownMenu(expanded = attachMenuExpanded, onDismissRequest = { attachMenuExpanded = false }) {
-            if (fileTransferEnabled && onFileTransferClick != null) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(Res.string.action_file)) },
-                    onClick = {
-                        attachMenuExpanded = false
-                        onFileTransferClick()
-                    },
-                    leadingIcon = { Icon(imageVector = MeshtasticIcons.AttachFile, contentDescription = null) },
-                    enabled = isDirectMessage,
-                )
-            }
             if (pixelArtEnabled && onPixelArtClick != null) {
                 DropdownMenuItem(
                     text = { Text(stringResource(Res.string.action_pixel_art)) },

@@ -36,6 +36,15 @@ class FakeMqttManager : MqttManager {
     override val proxyActive: StateFlow<Boolean>
         get() = active
 
+    override val isClientEnabled: MutableStateFlow<Boolean> = MutableStateFlow(false)
+    override val messageRate: MutableStateFlow<Float> = MutableStateFlow(0f)
+
+    override fun setClientEnabled(enabled: Boolean) {
+        isClientEnabled.value = enabled
+    }
+
+    override fun restoreClientState() {}
+
     private val active = MutableStateFlow(false)
 
     val proxyStarts = mutableListOf<ProxyStart>()

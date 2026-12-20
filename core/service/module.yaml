@@ -45,10 +45,7 @@ test-dependencies:
   - $libs.meshtastic.sdk.testing
   - $libs.androidx.paging.common
 
-test-dependencies@nonWeb:
-  - //core/automation
-
-dependencies@android:
+test-dependencies@android:
   - //core/prefs
   - $libs.androidx.datastore.preferences
 
