@@ -16,14 +16,16 @@
  */
 package org.meshtastic.core.automation.engine
 
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
 import kotlinx.coroutines.test.runTest
 import okio.ByteString
 import org.meshtastic.core.automation.model.AutomationAction
 import org.meshtastic.core.repository.usecase.SendMessageOutcome
 import org.meshtastic.core.repository.usecase.SendMessageUseCase
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 class DefaultActionExecutorTest {
 
@@ -46,7 +48,7 @@ class DefaultActionExecutorTest {
             override suspend fun resend(uuid: Long, contactKey: String): SendMessageOutcome = SendMessageOutcome.Refused
         }
 
-    private val fakeNotificationManager = org.meshtastic.core.testing.FakeMeshNotificationManager()
+    private val fakeNotificationManager = org.meshtastic.core.testing.platform.FakeMeshNotificationManager()
 
     private val playedAlarms = mutableListOf<Pair<String, Int>>()
     private val fakeAudioSpeaker =
@@ -75,8 +77,8 @@ class DefaultActionExecutorTest {
                 event,
                 dryRun = true,
             )
-        sendMsgPreview shouldContain "Would send message to channel 0"
-        sendMsgPreview shouldContain "Status check from Repeater Alpha"
+        assertTrue(sendMsgPreview?.contains("Would send message to channel 0") == true)
+        assertTrue(sendMsgPreview?.contains("Status check from Repeater Alpha") == true)
 
         val alarmPreview =
             executor.execute(
@@ -84,7 +86,7 @@ class DefaultActionExecutorTest {
                 event,
                 dryRun = true,
             )
-        alarmPreview shouldContain "Would play alarm (siren, 10s)"
+        assertTrue(alarmPreview?.contains("Would play alarm (siren, 10s)") == true)
 
         val notifyPreview =
             executor.execute(
@@ -92,7 +94,7 @@ class DefaultActionExecutorTest {
                 event,
                 dryRun = true,
             )
-        notifyPreview shouldContain "Would show notification"
+        assertTrue(notifyPreview?.contains("Would show notification") == true)
 
         val gpioPreview =
             executor.execute(
@@ -100,11 +102,11 @@ class DefaultActionExecutorTest {
                 event,
                 dryRun = true,
             )
-        gpioPreview shouldContain "Would set GPIO pin 4 on node 12345"
+        assertTrue(gpioPreview?.contains("Would set GPIO pin 4 on node 12345") == true)
 
         // Verify no side-effects were invoked
-        sentMessages.isEmpty() shouldBe true
-        playedAlarms.isEmpty() shouldBe true
+        assertEquals(true, sentMessages.isEmpty())
+        assertEquals(true, playedAlarms.isEmpty())
     }
 
     @Test
@@ -118,10 +120,10 @@ class DefaultActionExecutorTest {
             dryRun = false,
         )
 
-        sentMessages.size shouldBe 1
+        assertEquals(1, sentMessages.size)
         val sent = sentMessages.first()
-        sent.text shouldBe "Node Sensor-1 battery: 85%"
-        sent.contactKey shouldContain "1" // Channel 1
+        assertEquals("Node Sensor-1 battery: 85%", sent.text)
+        assertTrue("1" in sent.contactKey) // Channel 1
     }
 
     @Test
@@ -130,13 +132,13 @@ class DefaultActionExecutorTest {
         val executor = DefaultActionExecutor(fakeSendMessageUseCase, fakeNotificationManager, audioSpeaker = null)
         val event = TriggerEvent(nodeId = 1)
 
-        io.kotest.assertions.throwables.shouldThrow<ActionExecutionException> {
+        assertFailsWith<ActionExecutionException> {
             executor.execute(AutomationAction.PlayAlarm("siren", 5), event, dryRun = false)
         }
-        io.kotest.assertions.throwables.shouldThrow<ActionExecutionException> {
+        assertFailsWith<ActionExecutionException> {
             executor.execute(AutomationAction.PlaySound("beep"), event, dryRun = false)
         }
-        io.kotest.assertions.throwables.shouldThrow<ActionExecutionException> {
+        assertFailsWith<ActionExecutionException> {
             executor.execute(AutomationAction.SpeakText("Hello"), event, dryRun = false)
         }
     }
@@ -170,8 +172,8 @@ class DefaultActionExecutorTest {
 
         executor.execute(AutomationAction.PlayAlarm("siren", 7), event, dryRun = false)
 
-        playedAlarms.size shouldBe 1
-        playedAlarms.first() shouldBe ("siren" to 7)
+        assertEquals(1, playedAlarms.size)
+        assertEquals(("siren" to 7), playedAlarms.first())
     }
 
     @Test
@@ -184,7 +186,7 @@ class DefaultActionExecutorTest {
             )
         val event = TriggerEvent(nodeId = 1, packetId = 0)
 
-        io.kotest.assertions.throwables.shouldThrow<ActionExecutionException> {
+        assertFailsWith<ActionExecutionException> {
             executor.execute(AutomationAction.SendReaction(emoji = "👍"), event, dryRun = false)
         }
     }
@@ -201,9 +203,8 @@ class DefaultActionExecutorTest {
 
         executor.execute(AutomationAction.SendReaction(emoji = "👍"), event, dryRun = false)
 
-        sentReactions.size shouldBe 1
-        sentReactions.first() shouldBe
-            SentReactionRecord(emoji = "👍", replyId = 42, contactKey = "0^all", isAutomation = true)
+        assertEquals(1, sentReactions.size)
+        assertEquals(SentReactionRecord(emoji = "👍", replyId = 42, contactKey = "0^all", isAutomation = true), sentReactions.first())
     }
 
     @Test
@@ -218,9 +219,8 @@ class DefaultActionExecutorTest {
 
         executor.execute(AutomationAction.SendReaction(emoji = "🔥", destNodeId = 0x1234), event, dryRun = false)
 
-        sentReactions.size shouldBe 1
-        sentReactions.first() shouldBe
-            SentReactionRecord(emoji = "🔥", replyId = 99, contactKey = "0!00001234", isAutomation = true)
+        assertEquals(1, sentReactions.size)
+        assertEquals(SentReactionRecord(emoji = "🔥", replyId = 99, contactKey = "0!00001234", isAutomation = true), sentReactions.first())
     }
 
     @Test
@@ -235,9 +235,8 @@ class DefaultActionExecutorTest {
 
         executor.execute(AutomationAction.SendReaction(emoji = "{HOP_REACTION}"), event, dryRun = false)
 
-        sentReactions.size shouldBe 1
-        sentReactions.first() shouldBe
-            SentReactionRecord(emoji = "2️⃣", replyId = 100, contactKey = "0^all", isAutomation = true)
+        assertEquals(1, sentReactions.size)
+        assertEquals(SentReactionRecord(emoji = "2️⃣", replyId = 100, contactKey = "0^all", isAutomation = true), sentReactions.first())
     }
 
     @Test
@@ -255,9 +254,9 @@ class DefaultActionExecutorTest {
         executor.execute(AutomationAction.SendTraceroute(destNodeId = 0x1234), event, dryRun = false)
         executor.execute(AutomationAction.BroadcastLocation(destNodeId = null), event, dryRun = false)
 
-        sentPackets.size shouldBe 4
+        assertEquals(4, sentPackets.size)
         sentPackets.forEach { packet ->
-            packet.bitfield shouldBe org.meshtastic.core.model.DataPacket.BITFIELD_IS_AUTOMATION
+            assertEquals(org.meshtastic.core.model.DataPacket.BITFIELD_IS_AUTOMATION, packet.bitfield)
         }
     }
 

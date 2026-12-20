@@ -16,9 +16,11 @@
  */
 package org.meshtastic.core.automation.util
 
-import io.kotest.matchers.shouldBe
 import org.meshtastic.core.automation.engine.TriggerEvent
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 class TemplateResolverTest {
 
@@ -49,8 +51,7 @@ class TemplateResolverTest {
             "Node {node_name} ({node_id}) sent '{text}' with emoji {emoji}. Battery: {battery_level}%, Temp: {temperature}, Distance: {distance_km}, Hops: {hops}"
         val resolved = TemplateResolver.resolve(template, event)
 
-        resolved shouldBe
-            "Node Base Station (12345678) sent 'Hello mesh!' with emoji 🚨. Battery: 85%, Temp: 22.5°C, Distance: 2.5 km, Hops: 2"
+        assertEquals("Node Base Station (12345678) sent 'Hello mesh!' with emoji 🚨. Battery: 85%, Temp: 22.5°C, Distance: 2.5 km, Hops: 2", resolved)
     }
 
     @Test
@@ -79,27 +80,26 @@ class TemplateResolverTest {
             "From {NODE_ID} ({SHORT_NAME} / {LONG_NAME}) ch:{CHANNEL} via {TRANSPORT} SNR:{SNR} RSSI:{RSSI} hops:{HOPS}/{NUMBER_HOPS} {RABBIT_HOPS} via {LAST_HOP}. Ver:{VERSION} Up:{DURATION} [{FEATURES}] Nodes:{NODECOUNT} Dir:{DIRECTCOUNT} Tot:{TOTALNODES} On:{ONLINENODES}"
         val resolved = TemplateResolver.resolve(template, event)
 
-        resolved shouldBe
-            "From !12345678 (RALP / Relay Alpha) ch:1 via LoRa SNR:7.5 dB RSSI:-68 dBm hops:3/3 🐇🐇🐇 via Beta. Ver:2.8.3-advanced-3 Up:1d 1h [LoRa, MQTT, Automation] Nodes:15 Dir:4 Tot:42 On:8"
+        assertEquals("From !12345678 (RALP / Relay Alpha) ch:1 via LoRa SNR:7.5 dB RSSI:-68 dBm hops:3/3 🐇🐇🐇 via Beta. Ver:2.8.3-advanced-3 Up:1d 1h [LoRa, MQTT, Automation] Nodes:15 Dir:4 Tot:42 On:8", resolved)
     }
 
     @Test
     fun `resolves zero hops with target emoji for rabbit hops`() {
         val event = TriggerEvent(hops = 0)
         val resolved = TemplateResolver.resolve("Hops: {HOPS} {RABBIT_HOPS}", event)
-        resolved shouldBe "Hops: 0 🎯"
+        assertEquals("Hops: 0 🎯", resolved)
     }
 
     @Test
     fun `resolves HOP_REACTION for multi-hop and direct packets`() {
         val hopEvent = TriggerEvent(hops = 3, snr = 9.5f, rssi = -70)
-        TemplateResolver.resolve("{HOP_REACTION}", hopEvent) shouldBe "3️⃣"
+        assertEquals("3️⃣", TemplateResolver.resolve("{HOP_REACTION}", hopEvent))
 
         val directEvent = TriggerEvent(hops = 0, snr = 10.5f, rssi = -75)
-        TemplateResolver.resolve("{HOP_REACTION}", directEvent) shouldBe "🎯 10.5dB/-75dBm"
+        assertEquals("🎯 10.5dB/-75dBm", TemplateResolver.resolve("{HOP_REACTION}", directEvent))
 
         val directNoMetrics = TriggerEvent(hops = 0)
-        TemplateResolver.resolve("{HOP_REACTION}", directNoMetrics) shouldBe "🎯"
+        assertEquals("🎯", TemplateResolver.resolve("{HOP_REACTION}", directNoMetrics))
     }
 
     @Test
@@ -108,7 +108,7 @@ class TemplateResolverTest {
         val resolved = TemplateResolver.resolve("{DATE} {TIME}", event)
         // Date matches YYYY-MM-DD and time matches HH:MM
         val regex = Regex("""\d{4}-\d{2}-\d{2} \d{2}:\d{2}""")
-        regex.matches(resolved) shouldBe true
+        assertEquals(true, regex.matches(resolved))
     }
 
     @Test
@@ -117,7 +117,7 @@ class TemplateResolverTest {
         val template = "Hello {node_name}, unknown {foo_bar}"
         val resolved = TemplateResolver.resolve(template, event)
 
-        resolved shouldBe "Hello TestNode, unknown {foo_bar}"
+        assertEquals("Hello TestNode, unknown {foo_bar}", resolved)
     }
 
     @Test
@@ -126,6 +126,6 @@ class TemplateResolverTest {
         val template = "Plain message without placeholders"
         val resolved = TemplateResolver.resolve(template, event)
 
-        resolved shouldBe "Plain message without placeholders"
+        assertEquals("Plain message without placeholders", resolved)
     }
 }

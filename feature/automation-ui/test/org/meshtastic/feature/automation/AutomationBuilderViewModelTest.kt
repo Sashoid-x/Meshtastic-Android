@@ -16,9 +16,6 @@
  */
 package org.meshtastic.feature.automation
 
-import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -39,6 +36,9 @@ import org.meshtastic.core.navigation.AutomationRoute
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AutomationBuilderViewModelTest {
@@ -93,9 +93,9 @@ class AutomationBuilderViewModelTest {
         val viewModel = AutomationBuilderViewModel(repository = fakeRepo)
 
         val state = viewModel.uiState.value
-        state.isDirty shouldBe false
-        state.isLoading shouldBe false
-        state.name shouldBe ""
+        assertEquals(false, state.isDirty)
+        assertEquals(false, state.isLoading)
+        assertEquals("", state.name)
     }
 
     @Test
@@ -107,10 +107,10 @@ class AutomationBuilderViewModelTest {
             )
 
         val state = viewModel.uiState.value
-        state.isDirty shouldBe true
-        state.name shouldBe "Panic Alarm (🚨)"
-        state.trigger shouldBe AutomationTrigger.ReactionReceived(emoji = "🚨")
-        state.actions.size shouldBe 2
+        assertEquals(true, state.isDirty)
+        assertEquals("Panic Alarm (🚨)", state.name)
+        assertEquals(AutomationTrigger.ReactionReceived(emoji = "🚨"), state.trigger)
+        assertEquals(2, state.actions.size)
     }
 
     @Test
@@ -122,10 +122,10 @@ class AutomationBuilderViewModelTest {
             )
 
         val state = viewModel.uiState.value
-        state.isDirty shouldBe true
-        state.name shouldBe "Auto-Responder (test)"
-        state.trigger shouldBe AutomationTrigger.MessageReceived(pattern = "test")
-        state.actions shouldBe listOf(AutomationAction.SendReaction(emoji = "{HOP_REACTION}"))
+        assertEquals(true, state.isDirty)
+        assertEquals("Auto-Responder (test)", state.name)
+        assertEquals(AutomationTrigger.MessageReceived(pattern = "test"), state.trigger)
+        assertEquals(listOf(AutomationAction.SendReaction(emoji = "{HOP_REACTION}")), state.actions)
     }
 
     @Test
@@ -133,10 +133,10 @@ class AutomationBuilderViewModelTest {
         val viewModel = AutomationBuilderViewModel(repository = fakeRepo)
 
         viewModel.setName("My Custom Rule")
-        viewModel.uiState.value.isDirty shouldBe true
+        assertEquals(true, viewModel.uiState.value.isDirty)
 
         viewModel.addCondition(AutomationCondition.TimeOfDay(startHour = 8, endHour = 18))
-        viewModel.uiState.value.conditions.size shouldBe 1
+        assertEquals(1, viewModel.uiState.value.conditions.size)
     }
 
     @Test
@@ -148,8 +148,8 @@ class AutomationBuilderViewModelTest {
         viewModel.setName("")
 
         val errors = viewModel.validate()
-        errors shouldContain "Rule name cannot be empty"
-        errors shouldContain "Rule must have at least one action"
+        assertTrue("Rule name cannot be empty" in errors)
+        assertTrue("Rule must have at least one action" in errors)
     }
 
     @Test
@@ -159,7 +159,7 @@ class AutomationBuilderViewModelTest {
         viewModel.setTrigger(AutomationTrigger.Schedule(cronExpression = "invalid cron"))
 
         val errors = viewModel.validate()
-        errors.any { it.contains("Invalid cron expression") } shouldBe true
+        assertEquals(true, errors.any { it.contains("Invalid cron expression") })
     }
 
     @Test
@@ -173,7 +173,7 @@ class AutomationBuilderViewModelTest {
         viewModel.testAction(AutomationAction.PlaySound("beep"))
         testScheduler.advanceUntilIdle()
 
-        viewModel.uiState.value.testActionResult shouldContain "Preview: PlaySound"
+        assertTrue(viewModel.uiState.value.testActionResult?.contains("Preview: PlaySound") == true)
     }
 
     @Test
@@ -185,10 +185,10 @@ class AutomationBuilderViewModelTest {
         viewModel.saveRule { savedCallbackCalled = true }
         testScheduler.advanceUntilIdle()
 
-        savedCallbackCalled shouldBe true
-        viewModel.uiState.value.isSaved shouldBe true
-        viewModel.uiState.value.isDirty shouldBe false
-        savedRules.size shouldBe 1
-        savedRules.values.first().name shouldBe "Saved Rule"
+        assertEquals(true, savedCallbackCalled)
+        assertEquals(true, viewModel.uiState.value.isSaved)
+        assertEquals(false, viewModel.uiState.value.isDirty)
+        assertEquals(1, savedRules.size)
+        assertEquals("Saved Rule", savedRules.values.first().name)
     }
 }

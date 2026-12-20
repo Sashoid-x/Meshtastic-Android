@@ -16,7 +16,6 @@
  */
 package org.meshtastic.core.automation.engine
 
-import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -33,6 +32,9 @@ import org.meshtastic.core.automation.repository.AutomationRepository
 import org.meshtastic.core.automation.trigger.TriggerSource
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 /**
  * Unit tests for [AutomationEngine].
@@ -97,10 +99,10 @@ class AutomationEngineTest {
         testScheduler.advanceUntilIdle()
         engine.stop()
 
-        executedActions.size shouldBe 1
+        assertEquals(1, executedActions.size)
         val (action, event) = executedActions[0]
-        (action as AutomationAction.SendMessage).text shouldBe "hello"
-        event.nodeId shouldBe 42
+        assertEquals("hello", (action as AutomationAction.SendMessage).text)
+        assertEquals(42, event.nodeId)
     }
 
     @Test
@@ -119,7 +121,7 @@ class AutomationEngineTest {
         testScheduler.advanceUntilIdle()
         engine.stop()
 
-        executedActions shouldBe emptyList()
+        assertEquals(emptyList(), executedActions)
     }
 
     @Test
@@ -137,14 +139,14 @@ class AutomationEngineTest {
         // Name does NOT match → should be filtered
         nodeAppearedFlow.emit(TriggerEvent(nodeId = 1, nodeName = "RANDOM_NODE"))
         testScheduler.advanceUntilIdle()
-        executedActions.size shouldBe 0
+        assertEquals(0, executedActions.size)
 
         // Name DOES match → should execute
         nodeAppearedFlow.emit(TriggerEvent(nodeId = 2, nodeName = "MESHTASTIC_GW"))
         testScheduler.advanceUntilIdle()
         engine.stop()
 
-        executedActions.size shouldBe 1
+        assertEquals(1, executedActions.size)
     }
 
     @Test
@@ -164,7 +166,7 @@ class AutomationEngineTest {
         }
         engine.stop()
 
-        executedActions.size shouldBe AutomationEngine.MAX_FIRES_PER_WINDOW
+        assertEquals(AutomationEngine.MAX_FIRES_PER_WINDOW, executedActions.size)
     }
 
     @Test
@@ -182,8 +184,8 @@ class AutomationEngineTest {
         // First trigger fires original action
         nodeAppearedFlow.emit(TriggerEvent(nodeId = 1, nodeName = "NODE1"))
         testScheduler.advanceUntilIdle()
-        executedActions.size shouldBe 1
-        (executedActions[0].first as AutomationAction.SendMessage).text shouldBe "original message"
+        assertEquals(1, executedActions.size)
+        assertEquals("original message", (executedActions[0].first as AutomationAction.SendMessage).text)
 
         // User edits the rule: changes the action
         val updatedRule = originalRule.copy(actions = listOf(AutomationAction.SendMessage("MODIFIED message")))
@@ -195,8 +197,8 @@ class AutomationEngineTest {
         testScheduler.advanceUntilIdle()
         engine.stop()
 
-        executedActions.size shouldBe 2
-        (executedActions[1].first as AutomationAction.SendMessage).text shouldBe "MODIFIED message"
+        assertEquals(2, executedActions.size)
+        assertEquals("MODIFIED message", (executedActions[1].first as AutomationAction.SendMessage).text)
     }
 
     @Test
@@ -219,19 +221,19 @@ class AutomationEngineTest {
         // Matches neither
         nodeAppearedFlow.emit(TriggerEvent(nodeId = 1, nodeName = "GAMMA"))
         testScheduler.advanceUntilIdle()
-        executedActions.size shouldBe 0
+        assertEquals(0, executedActions.size)
 
         // Matches second condition (BETA)
         nodeAppearedFlow.emit(TriggerEvent(nodeId = 2, nodeName = "TEST_BETA"))
         testScheduler.advanceUntilIdle()
-        executedActions.size shouldBe 1
+        assertEquals(1, executedActions.size)
 
         // Matches first condition (ALPHA)
         nodeAppearedFlow.emit(TriggerEvent(nodeId = 3, nodeName = "ALPHA_LEADER"))
         testScheduler.advanceUntilIdle()
         engine.stop()
 
-        executedActions.size shouldBe 2
+        assertEquals(2, executedActions.size)
     }
 
     @Test
@@ -256,12 +258,12 @@ class AutomationEngineTest {
         testScheduler.advanceUntilIdle()
         engine.stop()
 
-        executedActions.size shouldBe 5
-        executedActions[0].first shouldBe AutomationAction.PlaySound("beep")
-        executedActions[1].first shouldBe AutomationAction.VibrateDevice("double")
-        executedActions[2].first shouldBe AutomationAction.SendReaction("👍")
-        executedActions[3].first shouldBe AutomationAction.BroadcastLocation()
-        executedActions[4].first shouldBe AutomationAction.CopyToClipboard("Node {node_name}")
+        assertEquals(5, executedActions.size)
+        assertEquals(AutomationAction.PlaySound("beep"), executedActions[0].first)
+        assertEquals(AutomationAction.VibrateDevice("double"), executedActions[1].first)
+        assertEquals(AutomationAction.SendReaction("👍"), executedActions[2].first)
+        assertEquals(AutomationAction.BroadcastLocation(), executedActions[3].first)
+        assertEquals(AutomationAction.CopyToClipboard("Node {node_name}"), executedActions[4].first)
     }
 
     @Test
@@ -281,7 +283,7 @@ class AutomationEngineTest {
             nodeAppearedFlow.emit(TriggerEvent(nodeId = it, nodeName = "OTHER_$it"))
             testScheduler.advanceUntilIdle()
         }
-        executedActions.size shouldBe 0
+        assertEquals(0, executedActions.size)
 
         // Now emit matching events: they must not be rate-limited by the 20 filtered events
         repeat(5) {
@@ -290,7 +292,7 @@ class AutomationEngineTest {
         }
         engine.stop()
 
-        executedActions.size shouldBe 5
+        assertEquals(5, executedActions.size)
     }
 
     @Test
@@ -315,10 +317,10 @@ class AutomationEngineTest {
         testScheduler.advanceUntilIdle()
         testEngine.stop()
 
-        fakeRepo.getRule("rule-failing")?.lastFiredAt shouldBe 0L
-        savedLogs.size shouldBe 1
-        savedLogs[0].success shouldBe false
-        savedLogs[0].detail shouldBe "Transmission failed"
+        assertEquals(0L, fakeRepo.getRule("rule-failing")?.lastFiredAt)
+        assertEquals(1, savedLogs.size)
+        assertEquals(false, savedLogs[0].success)
+        assertEquals("Transmission failed", savedLogs[0].detail)
     }
 
     @Test
@@ -351,11 +353,11 @@ class AutomationEngineTest {
         testEngine.stop()
 
         // Second action (PlaySound) must still have executed!
-        executedActions.size shouldBe 1
-        executedActions[0].first shouldBe AutomationAction.PlaySound("beep")
-        savedLogs.size shouldBe 1
-        savedLogs[0].success shouldBe false
-        savedLogs[0].detail shouldBe "RF offline"
+        assertEquals(1, executedActions.size)
+        assertEquals(AutomationAction.PlaySound("beep"), executedActions[0].first)
+        assertEquals(1, savedLogs.size)
+        assertEquals(false, savedLogs[0].success)
+        assertEquals("RF offline", savedLogs[0].detail)
     }
 
     @Test
@@ -380,7 +382,7 @@ class AutomationEngineTest {
         testScheduler.advanceUntilIdle()
         lateEngine.stop()
 
-        executedActions.size shouldBe 1
+        assertEquals(1, executedActions.size)
     }
 
     @Test
@@ -392,7 +394,7 @@ class AutomationEngineTest {
                 actions = listOf(AutomationAction.PlaySound()),
             )
         val rule2 = rule1.copy(name = "New Name")
-        rule1.hasSameConfiguration(rule2) shouldBe true
+        assertEquals(true, rule1.hasSameConfiguration(rule2))
     }
 
     @Test
@@ -418,7 +420,7 @@ class AutomationEngineTest {
         testScheduler.advanceUntilIdle()
         engine.stop()
 
-        savedLogs.isNotEmpty() shouldBe true
+        assertEquals(true, savedLogs.isNotEmpty())
     }
 
     // ─── Helpers ─────────────────────────────────────────────────────────────

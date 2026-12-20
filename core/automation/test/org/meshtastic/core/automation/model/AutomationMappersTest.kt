@@ -16,9 +16,11 @@
  */
 package org.meshtastic.core.automation.model
 
-import io.kotest.matchers.shouldBe
 import org.meshtastic.core.database.entity.AutomationRuleEntity
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 class AutomationMappersTest {
 
@@ -49,7 +51,7 @@ class AutomationMappersTest {
         val entity = originalRule.toEntity()
         val mappedRule = entity.toDomain()
 
-        mappedRule shouldBe originalRule
+        assertEquals(originalRule, mappedRule)
     }
 
     @Test
@@ -66,9 +68,9 @@ class AutomationMappersTest {
             )
 
         val domain = legacyEntity.toDomain()
-        domain.conditionOperator shouldBe LogicalOperator.AND
-        domain.conditions.size shouldBe 1
-        (domain.conditions.first() as AutomationCondition.NodeInList).nodeIds shouldBe listOf(42)
+        assertEquals(LogicalOperator.AND, domain.conditionOperator)
+        assertEquals(1, domain.conditions.size)
+        assertEquals(listOf(42), (domain.conditions.first() as AutomationCondition.NodeInList).nodeIds)
     }
 
     @Test
@@ -85,7 +87,7 @@ class AutomationMappersTest {
             )
 
         val domain = corruptEntity.toDomainOrNull()
-        domain shouldBe null
+        assertEquals(null, domain)
     }
 
     @Test
@@ -102,6 +104,6 @@ class AutomationMappersTest {
         val entity = originalLog.toEntity()
         val mappedLog = entity.toDomain()
 
-        mappedLog shouldBe originalLog
+        assertEquals(originalLog, mappedLog)
     }
 }

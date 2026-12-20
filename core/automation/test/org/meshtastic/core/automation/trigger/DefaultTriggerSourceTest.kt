@@ -16,7 +16,6 @@
  */
 package org.meshtastic.core.automation.trigger
 
-import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -25,8 +24,8 @@ import org.meshtastic.core.automation.engine.TriggerEvent
 import org.meshtastic.core.automation.model.AutomationTrigger
 import org.meshtastic.core.automation.util.CronExpression
 import org.meshtastic.core.model.Node
-import org.meshtastic.core.testing.FakeNodeRepository
-import org.meshtastic.core.testing.FakeServiceRepository
+import org.meshtastic.core.testing.node.FakeNodeRepository
+import org.meshtastic.core.testing.radio.FakeServiceRepository
 import org.meshtastic.proto.Data
 import org.meshtastic.proto.DeviceMetrics
 import org.meshtastic.proto.MeshPacket
@@ -34,6 +33,9 @@ import org.meshtastic.proto.PortNum
 import org.meshtastic.proto.User
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 class DefaultTriggerSourceTest {
 
@@ -52,35 +54,35 @@ class DefaultTriggerSourceTest {
 
     @Test
     fun `valid cron expressions are recognized correctly`() {
-        CronExpression.isValid("* * * * *") shouldBe true
-        CronExpression.isValid("*/5 * * * *") shouldBe true
-        CronExpression.isValid("0 0 * * *") shouldBe true
-        CronExpression.isValid("0 9-17 * * 1-5") shouldBe true
-        CronExpression.isValid("0,15,30,45 * * * *") shouldBe true
-        CronExpression.isValid("30 4 1,15 * 5") shouldBe true
+        assertEquals(true, CronExpression.isValid("* * * * *"))
+        assertEquals(true, CronExpression.isValid("*/5 * * * *"))
+        assertEquals(true, CronExpression.isValid("0 0 * * *"))
+        assertEquals(true, CronExpression.isValid("0 9-17 * * 1-5"))
+        assertEquals(true, CronExpression.isValid("0,15,30,45 * * * *"))
+        assertEquals(true, CronExpression.isValid("30 4 1,15 * 5"))
     }
 
     @Test
     fun `invalid cron expressions are rejected`() {
-        CronExpression.isValid("* * *") shouldBe false // Only 3 fields
-        CronExpression.isValid("60 * * * *") shouldBe false // Minute 60 out of bounds
-        CronExpression.isValid("* 24 * * *") shouldBe false // Hour 24 out of bounds
-        CronExpression.isValid("* * 0 * *") shouldBe false // Day 0 out of bounds
-        CronExpression.isValid("* * 32 * *") shouldBe false // Day 32 out of bounds
-        CronExpression.isValid("* * * 13 *") shouldBe false // Month 13 out of bounds
-        CronExpression.isValid("* * * * 8") shouldBe false // Day of week 8 out of bounds
-        CronExpression.isValid("not a cron") shouldBe false
+        assertEquals(false, CronExpression.isValid("* * *")) // Only 3 fields
+        assertEquals(false, CronExpression.isValid("60 * * * *")) // Minute 60 out of bounds
+        assertEquals(false, CronExpression.isValid("* 24 * * *")) // Hour 24 out of bounds
+        assertEquals(false, CronExpression.isValid("* * 0 * *")) // Day 0 out of bounds
+        assertEquals(false, CronExpression.isValid("* * 32 * *")) // Day 32 out of bounds
+        assertEquals(false, CronExpression.isValid("* * * 13 *")) // Month 13 out of bounds
+        assertEquals(false, CronExpression.isValid("* * * * 8")) // Day of week 8 out of bounds
+        assertEquals(false, CronExpression.isValid("not a cron"))
     }
 
     @Test
     fun `cron matching evaluates field constraints properly`() {
         val parsed = CronExpression.parse("*/15 14 * * 1-5")
         val cron = parsed ?: error("Cron parsing failed")
-        cron.matches(minute = 0, hour = 14, dayOfMonth = 10, month = 5, dayOfWeek = 2) shouldBe true
-        cron.matches(minute = 15, hour = 14, dayOfMonth = 10, month = 5, dayOfWeek = 5) shouldBe true
-        cron.matches(minute = 10, hour = 14, dayOfMonth = 10, month = 5, dayOfWeek = 2) shouldBe false
-        cron.matches(minute = 0, hour = 15, dayOfMonth = 10, month = 5, dayOfWeek = 2) shouldBe false
-        cron.matches(minute = 0, hour = 14, dayOfMonth = 10, month = 5, dayOfWeek = 6) shouldBe false
+        assertEquals(true, cron.matches(minute = 0, hour = 14, dayOfMonth = 10, month = 5, dayOfWeek = 2))
+        assertEquals(true, cron.matches(minute = 15, hour = 14, dayOfMonth = 10, month = 5, dayOfWeek = 5))
+        assertEquals(false, cron.matches(minute = 10, hour = 14, dayOfMonth = 10, month = 5, dayOfWeek = 2))
+        assertEquals(false, cron.matches(minute = 0, hour = 15, dayOfMonth = 10, month = 5, dayOfWeek = 2))
+        assertEquals(false, cron.matches(minute = 0, hour = 14, dayOfMonth = 10, month = 5, dayOfWeek = 6))
     }
 
     // ─── Message Trigger Tests ────────────────────────────────────────────────
@@ -115,7 +117,7 @@ class DefaultTriggerSourceTest {
         fakeServiceRepo.emitMeshPacket(reactionPacket)
         testScheduler.advanceUntilIdle()
 
-        collected.isEmpty() shouldBe true
+        assertEquals(true, collected.isEmpty())
 
         // 2. Emit a normal text message (emoji == 0)
         val textPacket =
@@ -138,8 +140,8 @@ class DefaultTriggerSourceTest {
         fakeServiceRepo.emitMeshPacket(textPacket)
         testScheduler.advanceUntilIdle()
 
-        collected.size shouldBe 1
-        collected.first().messageText shouldBe "Hello mesh"
+        assertEquals(1, collected.size)
+        assertEquals("Hello mesh", collected.first().messageText)
         job.cancel()
     }
 
@@ -171,7 +173,7 @@ class DefaultTriggerSourceTest {
                 .build()
         fakeServiceRepo.emitMeshPacket(plainTextPacket)
         testScheduler.advanceUntilIdle()
-        collected.isEmpty() shouldBe true
+        assertEquals(true, collected.isEmpty())
 
         // Different reaction emoji should be ignored
         val thumbReactionPacket =
@@ -192,7 +194,7 @@ class DefaultTriggerSourceTest {
                 .build()
         fakeServiceRepo.emitMeshPacket(thumbReactionPacket)
         testScheduler.advanceUntilIdle()
-        collected.isEmpty() shouldBe true
+        assertEquals(true, collected.isEmpty())
 
         // Matching emoji should trigger
         val sirenReactionPacket =
@@ -214,8 +216,8 @@ class DefaultTriggerSourceTest {
         fakeServiceRepo.emitMeshPacket(sirenReactionPacket)
         testScheduler.advanceUntilIdle()
 
-        collected.size shouldBe 1
-        collected.first().emoji shouldBe "🚨"
+        assertEquals(1, collected.size)
+        assertEquals("🚨", collected.first().emoji)
         job.cancel()
     }
 
@@ -239,18 +241,18 @@ class DefaultTriggerSourceTest {
         // 1. Initial state: battery is 50% (no trigger)
         fakeNodeRepo.setNodes(listOf(makeNode(battery = 50)))
         testScheduler.advanceUntilIdle()
-        collected.isEmpty() shouldBe true
+        assertEquals(true, collected.isEmpty())
 
         // 2. Battery drops to 15% (crosses <= 20% from > 20% -> must trigger!)
         fakeNodeRepo.setNodes(listOf(makeNode(battery = 15)))
         testScheduler.advanceUntilIdle()
-        collected.size shouldBe 1
-        collected.first().batteryLevel shouldBe 15
+        assertEquals(1, collected.size)
+        assertEquals(15, collected.first().batteryLevel)
 
         // 3. Battery drops to 10% (was already <= 20% -> edge detection must NOT re-trigger)
         fakeNodeRepo.setNodes(listOf(makeNode(battery = 10)))
         testScheduler.advanceUntilIdle()
-        collected.size shouldBe 1
+        assertEquals(1, collected.size)
 
         job.cancel()
     }
