@@ -131,7 +131,7 @@ fun ZxVoiceMessageCard(messageId: String, voice: ZxVoiceCodec.ZxVoiceMessage, mo
     val isPlaying = playingId == messageId
 
     val durationSec = voice.pcm.size.toFloat() / voice.sampleRate.coerceAtLeast(1)
-    val modeLabel = if (voice.mode == ZxVoiceCodec.MODE_8K) "8 kHz" else "4 kHz"
+    val modeLabel = if (voice.mode == ZxVoiceCodec.MODE_1300) "Codec2 1300" else "Codec2 700C"
 
     Column(
         modifier =
@@ -626,14 +626,14 @@ fun ZxVoiceRecordDialog(onSendStream: (ByteArray) -> Unit, onDismiss: () -> Unit
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
-                            selected = voiceMode == ZxVoiceCodec.MODE_4K,
-                            onClick = { voiceMode = ZxVoiceCodec.MODE_4K },
-                            label = { Text("4 kHz (эконом.)") },
+                            selected = voiceMode == ZxVoiceCodec.MODE_700C,
+                            onClick = { voiceMode = ZxVoiceCodec.MODE_700C },
+                            label = { Text("700C (700 bps)") },
                         )
                         FilterChip(
-                            selected = voiceMode == ZxVoiceCodec.MODE_8K,
-                            onClick = { voiceMode = ZxVoiceCodec.MODE_8K },
-                            label = { Text("8 kHz (качеств.)") },
+                            selected = voiceMode == ZxVoiceCodec.MODE_1300,
+                            onClick = { voiceMode = ZxVoiceCodec.MODE_1300 },
+                            label = { Text("1300 (1300 bps)") },
                         )
                     }
 

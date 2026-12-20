@@ -240,3 +240,6 @@
 # their names. Play's DEX optimization check only sees the google flavor.
 -dontobfuscate
 
+
+# Native Codec2 JNI bridge for ZX-SMS voice messages (LGPL 2.1)
+-keep class ru.pokrova.zxsms.Codec2 { *; }

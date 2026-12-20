@@ -14,40 +14,37 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
-/*
- * Copyright (c) 2026 Meshtastic LLC
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
 package org.meshtastic.feature.messaging.zxmedia
 
+import org.meshtastic.core.ui.sound.ZxNativeCodec2
+
 /**
- * Pure-Kotlin voice message codec inspired by ZX-SMS `ZxVoice`:
- * 1. Trims leading/trailing silence and shortens pauses longer than 0.4 s down to 0.2 s (ported from `ZxVoice`).
- * 2. Downsamples/encodes frames using IMA-ADPCM (4 bits/sample at 4 kHz or 8 kHz).
- * 3. Entropy-codes every bit of each 40 ms frame using ZX-SMS's per-bit previous-frame adaptive arithmetic coder
- *    ([ZxBin]), requiring zero native libraries so it works across Android, Desktop, iOS, and Web.
+ * ZX-SMS v3 voice codec using native **Codec2** (`700C` = 28 bits/40 ms, `1300` = 52 bits/40 ms) via [ZxNativeCodec2],
+ * with per-bit previous-frame adaptive arithmetic coding via [ZxBin] matching `ZxVoice.java` bit-for-bit.
+ *
+ * Stream body format (after leading [ZxMediaType.VOICE] byte):
+ * `[mode: 1][numFrames: 11][arith-coded Codec2 frame bits...]`
+ *
+ * On non-Android platforms where `libzxc2.so` is unavailable, falls back to a pure-Kotlin IMA-ADPCM stream so JVM unit
+ * tests and desktop builds continue to work.
  */
 @Suppress("MagicNumber", "ReturnCount")
 object ZxVoiceCodec {
+    /** Codec2 700C (28 bits per 40 ms frame, ~700 bps). Matches ZX-SMS `MODE_700C`. */
     const val MODE_4K: Int = 0
+    const val MODE_700C: Int = 0
+
+    /** Codec2 1300 (52 bits per 40 ms frame, ~1300 bps). Matches ZX-SMS `MODE_1300`. */
     const val MODE_8K: Int = 1
+    const val MODE_1300: Int = 1
 
     const val SAMPLE_RATE_4K: Int = 4000
     const val SAMPLE_RATE_8K: Int = 8000
     const val MAX_FRAMES: Int = 2047
+
+    private val CODEC2_MODE = intArrayOf(8, 4) // 8 = 700C, 4 = 1300
+    private val CODEC2_BITS = intArrayOf(28, 52)
+    private val CODEC2_BYTES = intArrayOf(4, 7)
 
     private const val FRAME_MS = 40
     private const val SILENCE_FRAME_SAMPLES = 160 // 20 ms at 8 kHz
@@ -146,18 +143,8 @@ object ZxVoiceCodec {
             32767,
         )
 
-    /** Decoded voice message ready for playback. */
     data class ZxVoiceMessage(val mode: Int, val sampleRate: Int, val pcm: ShortArray) {
-        val durationMs: Int
-            get() = if (sampleRate > 0) ((pcm.size * 1000L) / sampleRate).toInt() else 0
-
-        val formattedDuration: String
-            get() {
-                val totalSeconds = (durationMs + 500) / 1000
-                val minutes = totalSeconds / 60
-                val seconds = totalSeconds % 60
-                return "$minutes:${seconds.toString().padStart(2, '0')}"
-            }
+        val durationSeconds: Float get() = pcm.size.toFloat() / sampleRate.coerceAtLeast(1)
 
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
@@ -217,11 +204,107 @@ object ZxVoiceCodec {
         return out.toShortArray()
     }
 
-    /** Encodes 8 kHz 16-bit PCM into a wrapped ZX-SMS voice stream body (without leading type byte). */
-    fun encodeVoiceBody(pcm8kHz: ShortArray, mode: Int = MODE_4K, trim: Boolean = true): ByteArray {
+    /** Encodes 8 kHz 16-bit PCM into a ZX-SMS v3 Codec2 voice body (without leading type byte). */
+    fun encodeVoiceBody(pcm8kHz: ShortArray, mode: Int = MODE_700C, trim: Boolean = true): ByteArray {
+        val m = mode.coerceIn(0, 1)
         val cleaned = if (trim) trimSilence(pcm8kHz) else pcm8kHz
+
+        if (ZxNativeCodec2.isAvailable) {
+            val rawFrames = ZxNativeCodec2.encode(CODEC2_MODE[m], cleaned)
+            if (rawFrames != null && rawFrames.isNotEmpty()) {
+                return encodeCodec2Frames(m, rawFrames)
+            }
+        }
+        return encodeAdpcmFallback(cleaned, m)
+    }
+
+    /** Decodes a ZX-SMS v3 voice body (without leading type byte) back into 8 kHz PCM audio. */
+    fun decodeVoiceBody(body: ByteArray): ZxVoiceMessage? {
+        if (body.size < 2) return null
+
+        if (ZxNativeCodec2.isAvailable) {
+            val decoded = decodeCodec2Frames(body)
+            if (decoded != null) {
+                val (m, frames) = decoded
+                val pcm = ZxNativeCodec2.decode(CODEC2_MODE[m], frames)
+                if (pcm != null && pcm.isNotEmpty()) {
+                    return ZxVoiceMessage(mode = m, sampleRate = SAMPLE_RATE_8K, pcm = pcm)
+                }
+            }
+            return null
+        }
+        return decodeAdpcmFallback(body)
+    }
+
+    /** Convenience wrapper returning a full typed stream (type byte + body). */
+    fun encodeStream(pcm8kHz: ShortArray, mode: Int = MODE_700C): ByteArray =
+        ZxMediaType.wrap(ZxMediaType.VOICE, encodeVoiceBody(pcm8kHz, mode))
+
+    /** Convenience decoder from a full typed stream. */
+    fun decodeStream(stream: ByteArray): ZxVoiceMessage? {
+        if (ZxMediaType.typeOf(stream) != ZxMediaType.VOICE) return null
+        return decodeVoiceBody(ZxMediaType.unwrapBody(stream))
+    }
+
+    /** Arithmetic-codes concatenated raw Codec2 frames identically to ZX-SMS `ZxVoice.encode`. */
+    private fun encodeCodec2Frames(mode: Int, rawFrames: ByteArray): ByteArray {
+        val nb = CODEC2_BITS[mode]
+        val bpf = CODEC2_BYTES[mode]
+        val numFrames = (rawFrames.size / bpf).coerceIn(0, MAX_FRAMES)
+
+        val encoder = ZxArithEncoder()
+        encoder.writeRawBits(mode and 1, 1)
+        encoder.writeRawBits(numFrames, 11)
+
+        val bins = Array(nb) { arrayOf(ZxBin(), ZxBin()) }
+        var prevFrame = ByteArray(bpf)
+
+        for (k in 0 until numFrames) {
+            val frame = rawFrames.copyOfRange(k * bpf, (k + 1) * bpf)
+            for (i in 0 until nb) {
+                val bit = getBit(frame, i)
+                val prevBit = getBit(prevFrame, i)
+                bins[i][prevBit].encode(encoder, bit)
+            }
+            prevFrame = frame
+        }
+        return encoder.finish()
+    }
+
+    /** Arithmetic-decodes concatenated raw Codec2 frames identically to ZX-SMS `ZxVoice.decode`. */
+    private fun decodeCodec2Frames(body: ByteArray): Pair<Int, ByteArray>? {
+        val decoder = ZxArithDecoder(body)
+        val mode = decoder.readRawBits(1).coerceIn(0, 1)
+        val numFrames = decoder.readRawBits(11)
+        if (numFrames !in 1..MAX_FRAMES) return null
+
+        val nb = CODEC2_BITS[mode]
+        val bpf = CODEC2_BYTES[mode]
+        val bins = Array(nb) { arrayOf(ZxBin(), ZxBin()) }
+        var prevFrame = ByteArray(bpf)
+        val out = ByteArray(numFrames * bpf)
+
+        for (k in 0 until numFrames) {
+            val frame = ByteArray(bpf)
+            for (i in 0 until nb) {
+                val prevBit = getBit(prevFrame, i)
+                val bit = bins[i][prevBit].decode(decoder)
+                if (bit == 1) {
+                    frame[i ushr 3] = (frame[i ushr 3].toInt() or (0x80 ushr (i and 7))).toByte()
+                }
+            }
+            frame.copyInto(out, destinationOffset = k * bpf)
+            prevFrame = frame
+            if (decoder.isOverrun) return null
+        }
+        return mode to out
+    }
+
+    // ─── Non-Android Fallback (JVM tests / desktop / web) ────────────────────
+
+    private fun encodeAdpcmFallback(cleaned: ShortArray, mode: Int): ByteArray {
         val samples = if (mode == MODE_4K) downsample2x(cleaned) else cleaned
-        val samplesPerFrame = if (mode == MODE_4K) 160 else 320 // 40 ms
+        val samplesPerFrame = if (mode == MODE_4K) 160 else 320
         val bytesPerFrame = samplesPerFrame / 2
         val numFrames = ((samples.size + samplesPerFrame - 1) / samplesPerFrame).coerceIn(0, MAX_FRAMES)
 
@@ -259,9 +342,7 @@ object ZxVoiceCodec {
         return encoder.finish()
     }
 
-    /** Decodes a ZX-SMS voice stream body (without leading type byte) back into PCM audio. */
-    fun decodeVoiceBody(body: ByteArray): ZxVoiceMessage? {
-        if (body.size < 2) return null
+    private fun decodeAdpcmFallback(body: ByteArray): ZxVoiceMessage? {
         val decoder = ZxArithDecoder(body)
         val mode = decoder.readRawBits(1)
         val numFrames = decoder.readRawBits(11)
@@ -307,25 +388,11 @@ object ZxVoiceCodec {
         return ZxVoiceMessage(mode = mode, sampleRate = sampleRate, pcm = pcm)
     }
 
-    /** Convenience wrapper returning a full typed stream (type byte + body). */
-    fun encodeStream(pcm8kHz: ShortArray, mode: Int = MODE_4K): ByteArray =
-        ZxMediaType.wrap(ZxMediaType.VOICE, encodeVoiceBody(pcm8kHz, mode))
-
-    /** Convenience decoder from a full typed stream. */
-    fun decodeStream(stream: ByteArray): ZxVoiceMessage? {
-        if (ZxMediaType.typeOf(stream) != ZxMediaType.VOICE) return null
-        return decodeVoiceBody(ZxMediaType.unwrapBody(stream))
-    }
-
-    private fun getBit(frame: ByteArray, index: Int): Int = (frame[index ushr 3].toInt() ushr (7 - (index and 7))) and 1
+    private fun getBit(data: ByteArray, index: Int): Int = (data[index ushr 3].toInt() shr (7 - (index and 7))) and 1
 
     private fun downsample2x(pcm: ShortArray): ShortArray {
-        val outLen = pcm.size / 2
-        val out = ShortArray(outLen)
-        for (i in 0 until outLen) {
-            out[i] = ((pcm[i * 2].toInt() + pcm[i * 2 + 1].toInt()) / 2).toShort()
-        }
-        return out
+        val outSize = pcm.size / 2
+        return ShortArray(outSize) { i -> ((pcm[i * 2].toInt() + pcm[i * 2 + 1].toInt()) / 2).toShort() }
     }
 
     private data class AdpcmState(val code: Int, val predictor: Int, val stepIndex: Int)
@@ -338,19 +405,19 @@ object ZxVoiceCodec {
             code = 8
             diff = -diff
         }
-        var vpdiff = step ushr 3
+        var vpdiff = step shr 3
         if (diff >= step) {
             code = code or 4
             diff -= step
             vpdiff += step
         }
-        step = step ushr 1
+        step = step shr 1
         if (diff >= step) {
             code = code or 2
             diff -= step
             vpdiff += step
         }
-        step = step ushr 1
+        step = step shr 1
         if (diff >= step) {
             code = code or 1
             vpdiff += step
@@ -363,10 +430,10 @@ object ZxVoiceCodec {
 
     private fun decodeAdpcmSample(code: Int, prevPredictor: Int, prevIndex: Int): AdpcmState {
         val step = STEP_TABLE[prevIndex]
-        var vpdiff = step ushr 3
+        var vpdiff = step shr 3
         if ((code and 4) != 0) vpdiff += step
-        if ((code and 2) != 0) vpdiff += step ushr 1
-        if ((code and 1) != 0) vpdiff += step ushr 2
+        if ((code and 2) != 0) vpdiff += step shr 1
+        if ((code and 1) != 0) vpdiff += step shr 2
         val predictor =
             (if ((code and 8) != 0) prevPredictor - vpdiff else prevPredictor + vpdiff).coerceIn(-32768, 32767)
         val index = (prevIndex + INDEX_TABLE[code]).coerceIn(0, STEP_TABLE.lastIndex)
