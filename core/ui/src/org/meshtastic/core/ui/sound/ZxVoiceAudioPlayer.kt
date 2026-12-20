@@ -19,7 +19,7 @@ package org.meshtastic.core.ui.sound
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Plays decoded ZX-SMS PCM voice messages on demand when the user taps the play button (matching [RtttlAudioPlayer]).
+ * Plays decoded MeshVoice PCM voice messages on demand when the user taps the play button (matching [RtttlAudioPlayer]).
  */
 expect object ZxVoiceAudioPlayer {
     val playingId: StateFlow<String?>

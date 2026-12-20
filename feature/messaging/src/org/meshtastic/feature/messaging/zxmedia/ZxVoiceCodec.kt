@@ -19,7 +19,7 @@ package org.meshtastic.feature.messaging.zxmedia
 import org.meshtastic.core.ui.sound.ZxNativeCodec2
 
 /**
- * ZX-SMS v3 voice codec using native **Codec2** (`700C` = 28 bits/40 ms, `1300` = 52 bits/40 ms) via [ZxNativeCodec2],
+ * MeshVoice voice codec using native **Codec2** (`700C` = 28 bits/40 ms, `1300` = 52 bits/40 ms) via [ZxNativeCodec2],
  * with per-bit previous-frame adaptive arithmetic coding via [ZxBin] matching `ZxVoice.java` bit-for-bit.
  *
  * Stream body format (after leading [ZxMediaType.VOICE] byte):
@@ -30,11 +30,11 @@ import org.meshtastic.core.ui.sound.ZxNativeCodec2
  */
 @Suppress("MagicNumber", "ReturnCount")
 object ZxVoiceCodec {
-    /** Codec2 700C (28 bits per 40 ms frame, ~700 bps). Matches ZX-SMS `MODE_700C`. */
+    /** Codec2 700C (28 bits per 40 ms frame, ~700 bps). Matches MeshVoice `MODE_700C`. */
     const val MODE_4K: Int = 0
     const val MODE_700C: Int = 0
 
-    /** Codec2 1300 (52 bits per 40 ms frame, ~1300 bps). Matches ZX-SMS `MODE_1300`. */
+    /** Codec2 1300 (52 bits per 40 ms frame, ~1300 bps). Matches MeshVoice `MODE_1300`. */
     const val MODE_8K: Int = 1
     const val MODE_1300: Int = 1
 
@@ -204,7 +204,7 @@ object ZxVoiceCodec {
         return out.toShortArray()
     }
 
-    /** Encodes 8 kHz 16-bit PCM into a ZX-SMS v3 Codec2 voice body (without leading type byte). */
+    /** Encodes 8 kHz 16-bit PCM into a MeshVoice Codec2 voice body (without leading type byte). */
     fun encodeVoiceBody(pcm8kHz: ShortArray, mode: Int = MODE_700C, trim: Boolean = true): ByteArray {
         val m = mode.coerceIn(0, 1)
         val cleaned = if (trim) trimSilence(pcm8kHz) else pcm8kHz
@@ -218,7 +218,7 @@ object ZxVoiceCodec {
         return encodeAdpcmFallback(cleaned, m)
     }
 
-    /** Decodes a ZX-SMS v3 voice body (without leading type byte) back into 8 kHz PCM audio. */
+    /** Decodes a MeshVoice voice body (without leading type byte) back into 8 kHz PCM audio. */
     fun decodeVoiceBody(body: ByteArray): ZxVoiceMessage? {
         if (body.size < 2) return null
 
@@ -246,7 +246,7 @@ object ZxVoiceCodec {
         return decodeVoiceBody(ZxMediaType.unwrapBody(stream))
     }
 
-    /** Arithmetic-codes concatenated raw Codec2 frames identically to ZX-SMS `ZxVoice.encode`. */
+    /** Arithmetic-codes concatenated raw Codec2 frames identically to MeshVoice `ZxVoice.encode`. */
     private fun encodeCodec2Frames(mode: Int, rawFrames: ByteArray): ByteArray {
         val nb = CODEC2_BITS[mode]
         val bpf = CODEC2_BYTES[mode]
@@ -271,7 +271,7 @@ object ZxVoiceCodec {
         return encoder.finish()
     }
 
-    /** Arithmetic-decodes concatenated raw Codec2 frames identically to ZX-SMS `ZxVoice.decode`. */
+    /** Arithmetic-decodes concatenated raw Codec2 frames identically to MeshVoice `ZxVoice.decode`. */
     private fun decodeCodec2Frames(body: ByteArray): Pair<Int, ByteArray>? {
         val decoder = ZxArithDecoder(body)
         val mode = decoder.readRawBits(1).coerceIn(0, 1)

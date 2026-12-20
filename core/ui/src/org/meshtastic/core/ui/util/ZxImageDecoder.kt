@@ -19,7 +19,7 @@ package org.meshtastic.core.ui.util
 import androidx.compose.runtime.Composable
 import org.meshtastic.core.common.util.CommonUri
 
-/** Decoded ARGB pixel buffer for ZX-SMS image encoding. */
+/** Decoded ARGB pixel buffer for MeshVoice image encoding. */
 data class ZxRawImage(val width: Int, val height: Int, val argb: IntArray) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -36,7 +36,7 @@ data class ZxRawImage(val width: Int, val height: Int, val argb: IntArray) {
 }
 
 /**
- * Returns a suspending decoder that reads [CommonUri] into a downscaled [ZxRawImage] (max side 256px) for ZX-SMS.
+ * Returns a suspending decoder that reads [CommonUri] into a downscaled [ZxRawImage] (max side 256px) for MeshVoice.
  */
 @Composable
 expect fun rememberZxImageDecoder(): suspend (CommonUri) -> ZxRawImage?

@@ -34,7 +34,7 @@
 package org.meshtastic.feature.messaging.zxmedia
 
 /**
- * Binary framing adapted from ZX-SMS v3 (https://github.com/Pochinit/ZX-SMS) to fit within Meshtastic's 200-byte
+ * Binary framing adapted from MeshVoice (https://github.com/Pochinit/MeshVoice) to fit within Meshtastic's 200-byte
  * payload limit per packet (`PortNum.PRIVATE_APP`).
  *
  * Wire format (`8 + payload.size <= 200` bytes):
@@ -62,11 +62,11 @@ object ZxFrameCodec {
     const val MAX_PAYLOAD_BYTES: Int = MAX_MESSAGE_BYTES - OVERHEAD_BYTES // 192
     const val MAX_PARTS: Int = 255
 
-    /** Checks whether [bytes] begins with the ZX-SMS frame magic and has at least header + CRC. */
+    /** Checks whether [bytes] begins with the MeshVoice frame magic and has at least header + CRC. */
     fun isZxFrame(bytes: ByteArray): Boolean =
         bytes.size >= OVERHEAD_BYTES && bytes.size <= MAX_MESSAGE_BYTES && bytes[0] == MAGIC_0 && bytes[1] == MAGIC_1
 
-    /** Computes CRC-8 with polynomial `0x07` and initial value `0` (matching ZX-SMS `ZxCodec`). */
+    /** Computes CRC-8 with polynomial `0x07` and initial value `0` (matching MeshVoice `ZxCodec`). */
     fun crc8(data: ByteArray, length: Int = data.size): Int {
         var crc = 0
         for (i in 0 until length) {
@@ -156,7 +156,7 @@ object ZxFrameCodec {
     }
 }
 
-/** A single Meshtastic-sized ZX-SMS media or service frame. */
+/** A single Meshtastic-sized MeshVoice media or service frame. */
 data class ZxFrame(
     val msgId: Int,
     val partIndex: Int,
@@ -184,7 +184,7 @@ data class ZxFrame(
     }
 }
 
-/** Stream-level message types (preserving ZX-SMS v3 type numbers; only image, voice, and service are kept). */
+/** Stream-level message types (preserving MeshVoice type numbers; only image, voice, and service are kept). */
 @Suppress("MagicNumber")
 object ZxMediaType {
     const val IMAGE: Int = 1
@@ -194,7 +194,7 @@ object ZxMediaType {
     const val SERVICE_READ_RECEIPT: Int = 0
     const val SERVICE_NACK_MISSING: Int = 1
 
-    /** Checks if a reassembled stream begins with a valid ZX-SMS media header (`type` byte). */
+    /** Checks if a reassembled stream begins with a valid MeshVoice media header (`type` byte). */
     fun typeOf(stream: ByteArray): Int? = stream.firstOrNull()?.let { it.toInt() and 0x07 }
 
     /** Wraps a typed payload with a leading 1-byte stream type tag. */

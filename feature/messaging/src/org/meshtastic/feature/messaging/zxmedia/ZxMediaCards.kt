@@ -90,7 +90,7 @@ private const val IMAGE_BASE_WIDTH_DP = 220
 private const val IMAGE_MIN_WIDTH_DP = 140
 private const val PIXEL_OVERLAP_PX = 0.5f
 
-/** Renders a decoded ZX-SMS image immediately upon receipt inside the chat bubble. */
+/** Renders a decoded MeshVoice image immediately upon receipt inside the chat bubble. */
 @Composable
 fun ZxImageMessageCard(picture: ZxImageCodec.ZxPicture, modifier: Modifier = Modifier) {
     val aspect = picture.width.toFloat() / picture.height.toFloat().coerceAtLeast(1f)
@@ -122,7 +122,7 @@ fun ZxImageMessageCard(picture: ZxImageCodec.ZxPicture, modifier: Modifier = Mod
     }
 }
 
-/** Renders a decoded ZX-SMS voice message card. Playback starts ONLY when the play button is tapped. */
+/** Renders a decoded MeshVoice voice message card. Playback starts ONLY when the play button is tapped. */
 @Suppress("MagicNumber")
 @Composable
 fun ZxVoiceMessageCard(messageId: String, voice: ZxVoiceCodec.ZxVoiceMessage, modifier: Modifier = Modifier) {
@@ -216,7 +216,7 @@ fun ZxVoiceMessageCard(messageId: String, voice: ZxVoiceCodec.ZxVoiceMessage, mo
 }
 
 /**
- * Aggregated state of a multi-part ZX-SMS image/voice transfer computed from the messages in the chat list.
+ * Aggregated state of a multi-part MeshVoice image/voice transfer computed from the messages in the chat list.
  */
 data class ZxMediaGroupSummary(
     val primaryUuid: Long,
@@ -265,7 +265,7 @@ data class ZxMediaIndex(
 )
 
 /**
- * Groups all [ZxFrame] packets in [messages] by `(fromLocal, user.id, msgId)` so each multi-part ZX-SMS image or voice
+ * Groups all [ZxFrame] packets in [messages] by `(fromLocal, user.id, msgId)` so each multi-part MeshVoice image or voice
  * message renders as a single chat bubble with live send/receive progress.
  */
 fun buildZxMediaIndex(messages: List<Message>): ZxMediaIndex {
@@ -290,6 +290,35 @@ fun buildZxMediaIndex(messages: List<Message>): ZxMediaIndex {
             byPart.putIfAbsent(entry.frame.partIndex, entry)
         }
         val partCount = entries.first().frame.partCount
+        val isFromLocal = entries.first().message.fromLocal
+        val assembled =
+            if (byPart.size >= partCount) {
+                val totalSize = (0 until partCount).sumOf { byPart[it]?.frame?.payload?.size ?: 0 }
+                val out = ByteArray(totalSize)
+                var offset = 0
+                var ok = true
+                for (i in 0 until partCount) {
+                    val part = byPart[i]
+                    if (part == null) {
+                        ok = false
+                        break
+                    }
+                    part.frame.payload.copyInto(out, destinationOffset = offset)
+                    offset += part.frame.payload.size
+                }
+                if (ok) out else null
+            } else {
+                null
+            }
+
+        // Hide incomplete incoming MeshVoice messages completely until all parts arrive.
+        if (!isFromLocal && assembled == null) {
+            for (entry in entries) {
+                hiddenUuids.add(entry.message.uuid)
+            }
+            continue
+        }
+
         val primary = byPart[0] ?: entries.minByOrNull { it.frame.partIndex } ?: entries.first()
         for (entry in entries) {
             if (entry.message.uuid != primary.message.uuid) {
@@ -312,26 +341,6 @@ fun buildZxMediaIndex(messages: List<Message>): ZxMediaIndex {
             }
         val errorCount = uniqueEntries.count { it.message.status == MessageStatus.ERROR }
 
-        val assembled =
-            if (byPart.size >= partCount) {
-                val totalSize = (0 until partCount).sumOf { byPart[it]?.frame?.payload?.size ?: 0 }
-                val out = ByteArray(totalSize)
-                var offset = 0
-                var ok = true
-                for (i in 0 until partCount) {
-                    val part = byPart[i]
-                    if (part == null) {
-                        ok = false
-                        break
-                    }
-                    part.frame.payload.copyInto(out, destinationOffset = offset)
-                    offset += part.frame.payload.size
-                }
-                if (ok) out else null
-            } else {
-                null
-            }
-
         primaryGroups[primary.message.uuid] =
             ZxMediaGroupSummary(
                 primaryUuid = primary.message.uuid,
@@ -350,7 +359,7 @@ fun buildZxMediaIndex(messages: List<Message>): ZxMediaIndex {
 }
 
 /**
- * Renders a single consolidated chat card for a ZX-SMS image or voice transfer, showing either progress (while
+ * Renders a single consolidated chat card for a MeshVoice image or voice transfer, showing either progress (while
  * sending/receiving parts) or the decoded media with a compact part status footer.
  */
 @Composable
@@ -403,7 +412,7 @@ fun ZxMediaGroupCard(summary: ZxMediaGroupSummary, modifier: Modifier = Modifier
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
-                        text = if (summary.fromLocal) "ZX-SMS медиа" else "Загрузка ZX-SMS…",
+                        text = if (summary.fromLocal) "MeshVoice" else "Загрузка MeshVoice…",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -423,7 +432,7 @@ fun ZxMediaGroupCard(summary: ZxMediaGroupSummary, modifier: Modifier = Modifier
 }
 
 /**
- * Interactive editor dialog for ZX-SMS images: lets the user choose packet budget (number of 200-byte messages) and
+ * Interactive editor dialog for MeshVoice images: lets the user choose packet budget (number of 200-byte messages) and
  * color/grayscale mode, shows a live preview of how the recipient will see the image, and sends only on confirmation.
  */
 @Suppress("MagicNumber")
@@ -453,7 +462,7 @@ fun ZxImageEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Редактор ZX Image") },
+        title = { Text("Редактор MeshPic") },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -513,7 +522,7 @@ fun ZxImageEditorDialog(
 }
 
 /**
- * Two-step recorder & editor dialog for ZX-SMS voice messages:
+ * Two-step recorder & editor dialog for MeshVoice voice messages:
  * 1. Captures 8 kHz mono PCM from the microphone (up to 15 s).
  * 2. Lets the user preview the decoded audio, switch bitrate (`4 kHz` / `8 kHz`), trim start/end, see exact packet
  *    count, and send on confirmation.
@@ -551,7 +560,7 @@ fun ZxVoiceRecordDialog(onSendStream: (ByteArray) -> Unit, onDismiss: () -> Unit
                 ZxVoiceRecorder.cancel()
                 onDismiss()
             },
-            title = { Text("Запись ZX Voice") },
+            title = { Text("Запись MeshVoice") },
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                     Text(
@@ -607,7 +616,7 @@ fun ZxVoiceRecordDialog(onSendStream: (ByteArray) -> Unit, onDismiss: () -> Unit
                 ZxVoiceAudioPlayer.stop()
                 onDismiss()
             },
-            title = { Text("Редактор ZX Voice") },
+            title = { Text("Редактор MeshVoice") },
             text = {
                 Column(
                     modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),

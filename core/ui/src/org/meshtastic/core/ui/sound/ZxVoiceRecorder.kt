@@ -20,7 +20,7 @@ import androidx.compose.runtime.Composable
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Records 8 kHz mono 16-bit PCM voice clips for ZX-SMS voice messaging.
+ * Records 8 kHz mono 16-bit PCM voice clips for MeshVoice voice messaging.
  */
 expect object ZxVoiceRecorder {
     val isRecording: StateFlow<Boolean>

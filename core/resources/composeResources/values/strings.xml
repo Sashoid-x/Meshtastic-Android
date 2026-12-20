@@ -3358,6 +3358,6 @@
     <string name="zh_TW" translatable="false">繁體中文</string>
     <string name="zoom_in">Zoom in</string>
     <string name="zoom_out">Zoom out</string>
-    <string name="zx_voice_message">Voice message</string>
+    <string name="zx_voice_message">MeshVoice</string>
 </resources>
 

@@ -239,6 +239,7 @@ fun MessageItem(
     onForwardMessage: (String) -> Unit = {},
     navigateToExtNotification: () -> Unit = {},
     zxMediaSummary: org.meshtastic.feature.messaging.zxmedia.ZxMediaGroupSummary? = null,
+    meshPicSummary: org.meshtastic.feature.messaging.meshpic.MeshPicGroupSummary? = null,
 ) = Column(
     modifier =
     modifier
@@ -938,6 +939,8 @@ fun MessageItem(
                             style = bodyStyle,
                             color = contentColor,
                         )
+                    } else if (meshPicSummary != null) {
+                        org.meshtastic.feature.messaging.meshpic.MeshPicGroupCard(summary = meshPicSummary)
                     } else if (zxMediaSummary != null) {
                         org.meshtastic.feature.messaging.zxmedia.ZxMediaGroupCard(summary = zxMediaSummary)
                     } else if (zxImage != null) {

@@ -34,7 +34,7 @@
 package org.meshtastic.feature.messaging.zxmedia
 
 /**
- * Deterministic 32-bit integer arithmetic coder (Witten-Neal-Cleary scheme) ported from ZX-SMS `ZxCodec` / `ZxImage`.
+ * Deterministic 32-bit integer arithmetic coder (Witten-Neal-Cleary scheme) ported from MeshVoice `ZxCodec` / `ZxImage`.
  * Pure Kotlin with zero floating-point operations so all KMP targets produce bit-identical output.
  */
 @Suppress("MagicNumber", "ReturnCount")
@@ -94,7 +94,7 @@ internal class ZxBitReader(private val data: ByteArray, private val bitLimit: In
     }
 }
 
-/** Adaptive binary probability context matching ZX-SMS `ZxImage.Bin` / `ZxVoice.Bin`. */
+/** Adaptive binary probability context matching MeshVoice `ZxImage.Bin` / `ZxVoice.Bin`. */
 @Suppress("MagicNumber")
 internal class ZxBin(private var c0: Int = 1, private var c1: Int = 1) {
     fun p0(): Int {

@@ -17,7 +17,7 @@
 package org.meshtastic.core.ui.sound
 
 /**
- * Multiplatform wrapper over native Codec2 (`libzxc2.so`, LGPL 2.1) for ZX-SMS v3 voice messages.
+ * Multiplatform wrapper over native Codec2 (`libzxc2.so`, LGPL 2.1) for MeshVoice voice messages.
  *
  * Modes: `8` = Codec2 700C (28 bits / 40 ms), `4` = Codec2 1300 (52 bits / 40 ms).
  */

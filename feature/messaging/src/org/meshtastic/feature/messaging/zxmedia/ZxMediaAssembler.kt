@@ -34,8 +34,8 @@
 package org.meshtastic.feature.messaging.zxmedia
 
 /**
- * Reassembles incoming [ZxFrame] fragments into complete ZX-SMS streams (image, voice, or service), and encodes/decodes
- * the two service messages kept from ZX-SMS §2.7:
+ * Reassembles incoming [ZxFrame] fragments into complete MeshVoice streams (image, voice, or service), and encodes/decodes
+ * the two service messages kept from MeshVoice §2.7:
  * - [ZxMediaType.SERVICE_READ_RECEIPT] (`read receipt`)
  * - [ZxMediaType.SERVICE_NACK_MISSING] (`missing parts request`, max 3 retries)
  */
@@ -153,7 +153,7 @@ class ZxMediaAssembler {
         return ZxMediaType.wrap(ZxMediaType.SERVICE, writer.toByteArray())
     }
 
-    /** Decodes a ZX-SMS service stream (type = [ZxMediaType.SERVICE]). */
+    /** Decodes a MeshVoice service stream (type = [ZxMediaType.SERVICE]). */
     fun decodeService(stream: ByteArray): ServiceMessage? {
         if (ZxMediaType.typeOf(stream) != ZxMediaType.SERVICE) return null
         val body = ZxMediaType.unwrapBody(stream)

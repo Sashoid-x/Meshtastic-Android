@@ -135,7 +135,7 @@ import org.meshtastic.core.ui.util.rememberOpenMultipleDocumentsLauncher
 import org.meshtastic.core.ui.util.rememberOpenMultipleFilesLauncher
 import org.meshtastic.core.ui.util.ZxRawImage
 import org.meshtastic.core.ui.util.rememberZxImageDecoder
-import org.meshtastic.feature.messaging.zxmedia.ZxImageEditorDialog
+import org.meshtastic.feature.messaging.meshpic.MeshPicEditorDialog
 import org.meshtastic.feature.messaging.zxmedia.ZxVoiceRecordDialog
 import org.meshtastic.core.ui.util.rememberReadBytesFromUri
 import org.meshtastic.feature.messaging.component.ActionModeTopBar
@@ -710,13 +710,13 @@ fun MessageScreen(
             )
         }
 
-        val zxImageToEdit = pendingZxImage
-    if (zxImageToEdit != null) {
-        ZxImageEditorDialog(
-            rawImage = zxImageToEdit,
-            onSendStream = { stream ->
-                viewModel.sendZxMediaStream(
-                    stream = stream,
+        val meshPicToEdit = pendingZxImage
+    if (meshPicToEdit != null) {
+        MeshPicEditorDialog(
+            rawImage = meshPicToEdit,
+            onSendPackets = { packets ->
+                viewModel.sendMeshPicPackets(
+                    packets = packets,
                     contactKey = contactKey,
                     replyId = replyingToPacketId,
                 )

@@ -562,7 +562,7 @@ private fun AttachmentMenuButton(
             }
             if (onZxImageClick != null) {
                 DropdownMenuItem(
-                    text = { Text("ZX Image") },
+                    text = { Text("MeshPic") },
                     onClick = {
                         attachMenuExpanded = false
                         onZxImageClick()
@@ -572,7 +572,7 @@ private fun AttachmentMenuButton(
             }
             if (onZxVoiceClick != null) {
                 DropdownMenuItem(
-                    text = { Text("ZX Voice") },
+                    text = { Text("MeshVoice") },
                     onClick = {
                         attachMenuExpanded = false
                         onZxVoiceClick()

@@ -571,13 +571,13 @@ class MessageViewModel(
         }
     }
 
-    /** Encodes and sends a complete ZX-SMS media stream as <=200-byte frames on [PortNum.PRIVATE_APP]. */
+    /** Sends a complete MeshVoice stream as <=200-byte frames on [PortNum.PRIVATE_APP]. */
     fun sendZxMediaStream(
         stream: ByteArray,
         contactKey: String = "0${NodeAddress.ID_BROADCAST}",
         replyId: Int? = null,
     ) {
-        safeLaunch(errorEvents = sendErrorEvents, tag = "sendZxMediaStream") {
+        safeLaunch(errorEvents = sendErrorEvents, tag = "sendMeshVoice") {
             val msgId = (nowMillis and 0xFFFFL).toInt()
             val frames =
                 org.meshtastic.feature.messaging.zxmedia.ZxFrameCodec.splitIntoFrames(
@@ -594,6 +594,28 @@ class MessageViewModel(
                     bytes = okio.ByteString.of(*encoded),
                 )
                 if (frames.size > 1) {
+                    kotlinx.coroutines.delay(ZX_FRAME_SEND_DELAY_MS)
+                }
+            }
+        }
+    }
+
+    /** Sends pre-framed MeshPic v3 packets (<=200 bytes each, 1..8 packets) on [PortNum.PRIVATE_APP]. */
+    fun sendMeshPicPackets(
+        packets: List<ByteArray>,
+        contactKey: String = "0${NodeAddress.ID_BROADCAST}",
+        replyId: Int? = null,
+    ) {
+        safeLaunch(errorEvents = sendErrorEvents, tag = "sendMeshPic") {
+            for (pkt in packets) {
+                sendMessageUseCase.invoke(
+                    text = "",
+                    contactKey = contactKey,
+                    replyId = replyId,
+                    dataType = org.meshtastic.proto.PortNum.PRIVATE_APP.value,
+                    bytes = okio.ByteString.of(*pkt),
+                )
+                if (packets.size > 1) {
                     kotlinx.coroutines.delay(ZX_FRAME_SEND_DELAY_MS)
                 }
             }

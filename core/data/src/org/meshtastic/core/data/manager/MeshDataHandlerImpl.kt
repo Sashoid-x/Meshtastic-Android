@@ -180,7 +180,9 @@ class MeshDataHandlerImpl(
 
             PortNum.PRIVATE_APP -> {
                 val payload = packet.decoded?.payload
-                if (payload != null && (isZxMediaPayload(payload) || (!isMftPayload(payload) && isPixelArtPayload(payload)))) {
+                if (payload != null &&
+                    (isMeshVoicePayload(payload) || isMeshPicPayload(payload) || (!isMftPayload(payload) && isPixelArtPayload(payload)))
+                ) {
                     rememberDataPacket(dataPacket, myNodeNum, session = session)
                 }
             }
@@ -615,8 +617,11 @@ class MeshDataHandlerImpl(
             PortNum.PRIVATE_APP.value -> {
                 val payload = dataPacket.bytes
                 val isImage = payload != null && isPixelArtPayload(payload)
-                val isFirstZxPart = payload != null && isZxMediaPayload(payload) && (payload[5].toInt() and 0xFF) == 0
-                if (isImage || isFirstZxPart) {
+                val isFirstMeshVoicePart =
+                    payload != null && isMeshVoicePayload(payload) && (payload[5].toInt() and 0xFF) == 0
+                val isFirstMeshPicPart =
+                    payload != null && isMeshPicPayload(payload) && ((payload[0].toInt() ushr 3) and 0x7) == 0
+                if (isImage || isFirstMeshVoicePart || isFirstMeshPicPart) {
                     val message = getStringSuspend(Res.string.message_image_preview)
                     val isBroadcast = dataPacket.destination is NodeAddress.Broadcast
                     val channelName = if (isBroadcast) effectiveChannelName(dataPacket.channel) else null
@@ -753,11 +758,15 @@ class MeshDataHandlerImpl(
         source == other.source || (isFromLocal(myNodeNum) && other.isFromLocal(myNodeNum))
 
     @Suppress("MagicNumber")
-    private fun isZxMediaPayload(payload: ByteString): Boolean =
+    private fun isMeshVoicePayload(payload: ByteString): Boolean =
         payload.size in 8..200 &&
-            payload[0] == 0x5A.toByte() && // 'Z'
-            payload[1] == 0x58.toByte() && // 'X'
-            ((payload[2].toInt() and 0xF0) ushr 4) == 1 // PROTOCOL_VERSION == 1
+            payload[0] == 0x5A.toByte() &&
+            payload[1] == 0x58.toByte() &&
+            ((payload[2].toInt() and 0xF0) ushr 4) == 1
+
+    @Suppress("MagicNumber")
+    private fun isMeshPicPayload(payload: ByteString): Boolean =
+        payload.size in 3..200 && ((payload[0].toInt() ushr 6) and 0x3) == 0b11
 
     @Suppress("MagicNumber")
     private fun isMftPayload(payload: ByteString): Boolean = payload.size >= 4 &&
