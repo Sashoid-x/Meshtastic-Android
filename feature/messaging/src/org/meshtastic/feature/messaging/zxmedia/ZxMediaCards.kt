@@ -49,15 +49,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import org.meshtastic.core.ui.sound.ZxVoiceRecorder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -203,4 +208,74 @@ fun ZxVoiceMessageCard(messageId: String, voice: ZxVoiceCodec.ZxVoiceMessage, mo
             )
         }
     }
+}
+
+/**
+ * Simple modal recorder dialog for capturing and sending a ZX-SMS voice message.
+ */
+@Suppress("MagicNumber")
+@Composable
+fun ZxVoiceRecordDialog(onSendPcm: (ShortArray) -> Unit, onDismiss: () -> Unit) {
+    val isRecording by ZxVoiceRecorder.isRecording.collectAsState()
+    val elapsedMs by ZxVoiceRecorder.elapsedMs.collectAsState()
+
+    DisposableEffect(Unit) {
+        val started = ZxVoiceRecorder.start()
+        if (!started) {
+            onDismiss()
+        }
+        onDispose {
+            if (ZxVoiceRecorder.isRecording.value) {
+                ZxVoiceRecorder.cancel()
+            }
+        }
+    }
+
+    val seconds = (elapsedMs / 1000L).toInt()
+    val tenths = ((elapsedMs % 1000L) / 100L).toInt()
+
+    AlertDialog(
+        onDismissRequest = {
+            ZxVoiceRecorder.cancel()
+            onDismiss()
+        },
+        title = { Text("ZX Voice") },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = if (isRecording) "Recording… $seconds.${tenths}s / 15s" else "Preparing microphone…",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    progress = { (elapsedMs / 15_000f).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = isRecording,
+                onClick = {
+                    val pcm = ZxVoiceRecorder.stop()
+                    if (pcm != null && pcm.isNotEmpty()) {
+                        onSendPcm(pcm)
+                    }
+                    onDismiss()
+                },
+            ) {
+                Text("Send")
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = {
+                    ZxVoiceRecorder.cancel()
+                    onDismiss()
+                },
+            ) {
+                Text("Cancel")
+            }
+        },
+    )
 }

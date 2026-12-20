@@ -571,6 +571,35 @@ class MessageViewModel(
         }
     }
 
+    /** Encodes and sends a complete ZX-SMS media stream as <=200-byte frames on [PortNum.PRIVATE_APP]. */
+    fun sendZxMediaStream(
+        stream: ByteArray,
+        contactKey: String = "0${NodeAddress.ID_BROADCAST}",
+        replyId: Int? = null,
+    ) {
+        safeLaunch(errorEvents = sendErrorEvents, tag = "sendZxMediaStream") {
+            val msgId = (nowMillis and 0xFFFFL).toInt()
+            val frames =
+                org.meshtastic.feature.messaging.zxmedia.ZxFrameCodec.splitIntoFrames(
+                    msgId = msgId,
+                    stream = stream,
+                )
+            for (frame in frames) {
+                val encoded = org.meshtastic.feature.messaging.zxmedia.ZxFrameCodec.encodeFrame(frame)
+                sendMessageUseCase.invoke(
+                    text = "",
+                    contactKey = contactKey,
+                    replyId = replyId,
+                    dataType = org.meshtastic.proto.PortNum.PRIVATE_APP.value,
+                    bytes = okio.ByteString.of(*encoded),
+                )
+                if (frames.size > 1) {
+                    kotlinx.coroutines.delay(ZX_FRAME_SEND_DELAY_MS)
+                }
+            }
+        }
+    }
+
     @Suppress("UnusedParameter")
     fun resendImageMessage(uuid: Long, imageBytes: ByteArray, contactKey: String, replyId: Int? = null) {
         if (ContactKey(contactKey).isRetired) return
@@ -842,6 +871,7 @@ class MessageViewModel(
         private const val SEARCH_DEBOUNCE_MS = 300L
         private const val MIN_SEARCH_LENGTH = 2
         private const val DRAFT_PERSISTENCE_DELAY_MS = 300L
+        private const val ZX_FRAME_SEND_DELAY_MS = 120L
         private const val KEY_DRAFT_MESSAGE_PREFIX = "draftMessage:"
 
         /** Saved-state drafts are keyed per conversation; one shared entry would leak text between them. */

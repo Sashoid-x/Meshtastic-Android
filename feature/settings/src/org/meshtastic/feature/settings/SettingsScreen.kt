@@ -45,6 +45,8 @@ import org.meshtastic.core.navigation.SettingsRoute
 import org.meshtastic.core.navigation.WifiProvisionRoute
 import org.meshtastic.core.repository.ConnectionIdentity
 import org.meshtastic.core.resources.Res
+import org.meshtastic.core.resources.adv_settings
+import org.meshtastic.core.resources.adv_settings_summary
 import org.meshtastic.core.resources.app_functions_settings
 import org.meshtastic.core.resources.app_functions_settings_summary
 import org.meshtastic.core.resources.app_settings
@@ -448,6 +450,13 @@ private fun ColumnScope.AppScreenLinks(appFunctionsAvailable: Boolean, onNavigat
     }
     ListItem(text = stringResource(Res.string.filter_settings), leadingIcon = MeshtasticIcons.FilterList) {
         onNavigate(SettingsRoute.FilterSettings)
+    }
+    ListItem(
+        text = stringResource(Res.string.adv_settings),
+        supportingText = stringResource(Res.string.adv_settings_summary),
+        leadingIcon = MeshtasticIcons.SettingsRemote,
+    ) {
+        onNavigate(SettingsRoute.AdvSettings)
     }
     if (appFunctionsAvailable) {
         ListItem(

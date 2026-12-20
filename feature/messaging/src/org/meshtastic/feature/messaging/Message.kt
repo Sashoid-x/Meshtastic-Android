@@ -129,9 +129,14 @@ import org.meshtastic.core.ui.util.LocalTvMode
 import org.meshtastic.core.ui.util.createClipEntry
 import org.meshtastic.core.ui.util.isFromSoftKeyboard
 import org.meshtastic.core.ui.util.rememberGetFileInfo
+import org.meshtastic.core.ui.sound.rememberRecordAudioPermissionLauncher
 import org.meshtastic.core.ui.util.rememberOpenFileLauncher
 import org.meshtastic.core.ui.util.rememberOpenMultipleDocumentsLauncher
 import org.meshtastic.core.ui.util.rememberOpenMultipleFilesLauncher
+import org.meshtastic.core.ui.util.rememberZxImageDecoder
+import org.meshtastic.feature.messaging.zxmedia.ZxImageCodec
+import org.meshtastic.feature.messaging.zxmedia.ZxVoiceCodec
+import org.meshtastic.feature.messaging.zxmedia.ZxVoiceRecordDialog
 import org.meshtastic.core.ui.util.rememberReadBytesFromUri
 import org.meshtastic.feature.messaging.component.ActionModeTopBar
 import org.meshtastic.feature.messaging.component.DeleteMessageDialog
@@ -265,6 +270,37 @@ fun MessageScreen(
 
     val openPhotoHostingLauncher = rememberOpenMultipleFilesLauncher(handleSelectedMediaUris)
     val openJunkDataMediaLauncher = rememberOpenMultipleDocumentsLauncher(handleSelectedMediaUris)
+    val decodeZxImage = rememberZxImageDecoder()
+    val openZxImageLauncher = rememberOpenFileLauncher { uri ->
+        if (uri != null) {
+            coroutineScope.launch {
+                val raw = decodeZxImage(uri)
+                if (raw != null) {
+                    val stream =
+                        ZxImageCodec.fitToBudget(
+                            argb = raw.argb,
+                            width = raw.width,
+                            height = raw.height,
+                            maxBytes = 1920,
+                            color = true,
+                        )
+                    viewModel.sendZxMediaStream(
+                        stream = stream,
+                        contactKey = contactKey,
+                        replyId = replyingToPacketId,
+                    )
+                    replyingToPacketId = null
+                }
+            }
+        }
+    }
+    var showZxVoiceDialog by rememberSaveable { mutableStateOf(false) }
+    val requestZxVoicePermission =
+        rememberRecordAudioPermissionLauncher { granted ->
+            if (granted) {
+                showZxVoiceDialog = true
+            }
+        }
 
     var sharedContact by rememberSaveable { mutableStateOf<Node?>(null) }
     val selectedMessageIds = rememberSaveable { mutableStateOf(emptySet<Long>()) }
@@ -609,6 +645,8 @@ fun MessageScreen(
                             openPhotoHostingLauncher("image/*")
                         }
                     },
+                    onZxImageClick = { openZxImageLauncher("image/*") },
+                    onZxVoiceClick = { requestZxVoicePermission() },
                 )
             }
         },
@@ -684,7 +722,24 @@ fun MessageScreen(
             )
         }
 
-        if (showPinnedSheet) {
+        if (showZxVoiceDialog) {
+        ZxVoiceRecordDialog(
+            onSendPcm = { pcm ->
+                coroutineScope.launch {
+                    val stream = ZxVoiceCodec.encodeStream(pcm8kHz = pcm, mode = ZxVoiceCodec.MODE_4K)
+                    viewModel.sendZxMediaStream(
+                        stream = stream,
+                        contactKey = contactKey,
+                        replyId = replyingToPacketId,
+                    )
+                    replyingToPacketId = null
+                }
+            },
+            onDismiss = { showZxVoiceDialog = false },
+        )
+    }
+
+    if (showPinnedSheet) {
             PinnedMessagesSheet(
                 pinnedMessages = pinnedMessages,
                 onDismiss = { showPinnedSheet = false },

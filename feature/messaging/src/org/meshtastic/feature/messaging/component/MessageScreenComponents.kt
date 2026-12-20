@@ -448,6 +448,8 @@ fun MessageTopBar(
     onPinnedMessagesClick: (() -> Unit)? = null,
     onPixelArtClick: (() -> Unit)? = null,
     onPhotoHostingClick: (() -> Unit)? = null,
+    onZxImageClick: (() -> Unit)? = null,
+    onZxVoiceClick: (() -> Unit)? = null,
 ) = TopAppBar(
     modifier = modifier,
     title = {
@@ -483,13 +485,18 @@ fun MessageTopBar(
             }
         }
         val showAttachButton =
-            (pixelArtEnabled && onPixelArtClick != null) || (photoHostingEnabled && onPhotoHostingClick != null)
+            (pixelArtEnabled && onPixelArtClick != null) ||
+                (photoHostingEnabled && onPhotoHostingClick != null) ||
+                onZxImageClick != null ||
+                onZxVoiceClick != null
         if (showAttachButton) {
             AttachmentMenuButton(
                 pixelArtEnabled = pixelArtEnabled,
                 photoHostingEnabled = photoHostingEnabled,
                 onPixelArtClick = onPixelArtClick,
                 onPhotoHostingClick = onPhotoHostingClick,
+                onZxImageClick = onZxImageClick,
+                onZxVoiceClick = onZxVoiceClick,
             )
         }
         IconButton(onClick = onSearchClick) {
@@ -521,6 +528,8 @@ private fun AttachmentMenuButton(
     photoHostingEnabled: Boolean,
     onPixelArtClick: (() -> Unit)?,
     onPhotoHostingClick: (() -> Unit)?,
+    onZxImageClick: (() -> Unit)? = null,
+    onZxVoiceClick: (() -> Unit)? = null,
 ) {
     var attachMenuExpanded by remember { mutableStateOf(false) }
     Box {
@@ -549,6 +558,26 @@ private fun AttachmentMenuButton(
                         onPhotoHostingClick()
                     },
                     leadingIcon = { Icon(imageVector = MeshtasticIcons.Upload, contentDescription = null) },
+                )
+            }
+            if (onZxImageClick != null) {
+                DropdownMenuItem(
+                    text = { Text("ZX Image") },
+                    onClick = {
+                        attachMenuExpanded = false
+                        onZxImageClick()
+                    },
+                    leadingIcon = { Icon(imageVector = MeshtasticIcons.Image, contentDescription = null) },
+                )
+            }
+            if (onZxVoiceClick != null) {
+                DropdownMenuItem(
+                    text = { Text("ZX Voice") },
+                    onClick = {
+                        attachMenuExpanded = false
+                        onZxVoiceClick()
+                    },
+                    leadingIcon = { Icon(imageVector = MeshtasticIcons.AttachFile, contentDescription = null) },
                 )
             }
         }
