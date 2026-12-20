@@ -180,7 +180,7 @@ class MeshDataHandlerImpl(
 
             PortNum.PRIVATE_APP -> {
                 val payload = packet.decoded?.payload
-                if (payload != null && !isMftPayload(payload) && isPixelArtPayload(payload)) {
+                if (payload != null && (isZxMediaPayload(payload) || (!isMftPayload(payload) && isPixelArtPayload(payload)))) {
                     rememberDataPacket(dataPacket, myNodeNum, session = session)
                 }
             }
@@ -615,7 +615,8 @@ class MeshDataHandlerImpl(
             PortNum.PRIVATE_APP.value -> {
                 val payload = dataPacket.bytes
                 val isImage = payload != null && isPixelArtPayload(payload)
-                if (isImage) {
+                val isFirstZxPart = payload != null && isZxMediaPayload(payload) && (payload[5].toInt() and 0xFF) == 0
+                if (isImage || isFirstZxPart) {
                     val message = getStringSuspend(Res.string.message_image_preview)
                     val isBroadcast = dataPacket.destination is NodeAddress.Broadcast
                     val channelName = if (isBroadcast) effectiveChannelName(dataPacket.channel) else null
@@ -750,6 +751,13 @@ class MeshDataHandlerImpl(
 
     private fun DataPacket.hasSameSenderAs(other: DataPacket, myNodeNum: Int): Boolean =
         source == other.source || (isFromLocal(myNodeNum) && other.isFromLocal(myNodeNum))
+
+    @Suppress("MagicNumber")
+    private fun isZxMediaPayload(payload: ByteString): Boolean =
+        payload.size in 8..200 &&
+            payload[0] == 0x5A.toByte() && // 'Z'
+            payload[1] == 0x58.toByte() && // 'X'
+            ((payload[2].toInt() and 0xF0) ushr 4) == 1 // PROTOCOL_VERSION == 1
 
     @Suppress("MagicNumber")
     private fun isMftPayload(payload: ByteString): Boolean = payload.size >= 4 &&
