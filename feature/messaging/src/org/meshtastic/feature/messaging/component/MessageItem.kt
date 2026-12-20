@@ -238,6 +238,7 @@ fun MessageItem(
     onShowSnackbar: suspend (String) -> Unit = {},
     onForwardMessage: (String) -> Unit = {},
     navigateToExtNotification: () -> Unit = {},
+    zxMediaSummary: org.meshtastic.feature.messaging.zxmedia.ZxMediaGroupSummary? = null,
 ) = Column(
     modifier =
     modifier
@@ -937,6 +938,8 @@ fun MessageItem(
                             style = bodyStyle,
                             color = contentColor,
                         )
+                    } else if (zxMediaSummary != null) {
+                        org.meshtastic.feature.messaging.zxmedia.ZxMediaGroupCard(summary = zxMediaSummary)
                     } else if (zxImage != null) {
                         org.meshtastic.feature.messaging.zxmedia.ZxImageMessageCard(picture = zxImage)
                     } else if (zxVoice != null) {

@@ -133,9 +133,9 @@ import org.meshtastic.core.ui.sound.rememberRecordAudioPermissionLauncher
 import org.meshtastic.core.ui.util.rememberOpenFileLauncher
 import org.meshtastic.core.ui.util.rememberOpenMultipleDocumentsLauncher
 import org.meshtastic.core.ui.util.rememberOpenMultipleFilesLauncher
+import org.meshtastic.core.ui.util.ZxRawImage
 import org.meshtastic.core.ui.util.rememberZxImageDecoder
-import org.meshtastic.feature.messaging.zxmedia.ZxImageCodec
-import org.meshtastic.feature.messaging.zxmedia.ZxVoiceCodec
+import org.meshtastic.feature.messaging.zxmedia.ZxImageEditorDialog
 import org.meshtastic.feature.messaging.zxmedia.ZxVoiceRecordDialog
 import org.meshtastic.core.ui.util.rememberReadBytesFromUri
 import org.meshtastic.feature.messaging.component.ActionModeTopBar
@@ -271,25 +271,13 @@ fun MessageScreen(
     val openPhotoHostingLauncher = rememberOpenMultipleFilesLauncher(handleSelectedMediaUris)
     val openJunkDataMediaLauncher = rememberOpenMultipleDocumentsLauncher(handleSelectedMediaUris)
     val decodeZxImage = rememberZxImageDecoder()
+    var pendingZxImage by remember { mutableStateOf<ZxRawImage?>(null) }
     val openZxImageLauncher = rememberOpenFileLauncher { uri ->
         if (uri != null) {
             coroutineScope.launch {
                 val raw = decodeZxImage(uri)
                 if (raw != null) {
-                    val stream =
-                        ZxImageCodec.fitToBudget(
-                            argb = raw.argb,
-                            width = raw.width,
-                            height = raw.height,
-                            maxBytes = 1920,
-                            color = true,
-                        )
-                    viewModel.sendZxMediaStream(
-                        stream = stream,
-                        contactKey = contactKey,
-                        replyId = replyingToPacketId,
-                    )
-                    replyingToPacketId = null
+                    pendingZxImage = raw
                 }
             }
         }
@@ -722,18 +710,31 @@ fun MessageScreen(
             )
         }
 
-        if (showZxVoiceDialog) {
+        val zxImageToEdit = pendingZxImage
+    if (zxImageToEdit != null) {
+        ZxImageEditorDialog(
+            rawImage = zxImageToEdit,
+            onSendStream = { stream ->
+                viewModel.sendZxMediaStream(
+                    stream = stream,
+                    contactKey = contactKey,
+                    replyId = replyingToPacketId,
+                )
+                replyingToPacketId = null
+            },
+            onDismiss = { pendingZxImage = null },
+        )
+    }
+
+    if (showZxVoiceDialog) {
         ZxVoiceRecordDialog(
-            onSendPcm = { pcm ->
-                coroutineScope.launch {
-                    val stream = ZxVoiceCodec.encodeStream(pcm8kHz = pcm, mode = ZxVoiceCodec.MODE_4K)
-                    viewModel.sendZxMediaStream(
-                        stream = stream,
-                        contactKey = contactKey,
-                        replyId = replyingToPacketId,
-                    )
-                    replyingToPacketId = null
-                }
+            onSendStream = { stream ->
+                viewModel.sendZxMediaStream(
+                    stream = stream,
+                    contactKey = contactKey,
+                    replyId = replyingToPacketId,
+                )
+                replyingToPacketId = null
             },
             onDismiss = { showZxVoiceDialog = false },
         )

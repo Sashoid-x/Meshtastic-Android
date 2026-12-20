@@ -270,6 +270,13 @@ private fun MessageListPagedContent(
         onBackCompleted = { openReactionBarFor = null },
     )
 
+    val zxMediaIndex =
+        remember(state.messages.itemSnapshotList.items) {
+            org.meshtastic.feature.messaging.zxmedia.buildZxMediaIndex(
+                state.messages.itemSnapshotList.items.filterNotNull(),
+            )
+        }
+
     Box(
         modifier =
         modifier.fillMaxSize().pointerInput(Unit) {
@@ -299,7 +306,8 @@ private fun MessageListPagedContent(
                 val hasSameNext =
                     message != null && visuallyNextMessage != null && isSameGroup(message, visuallyNextMessage)
 
-                if (message != null) {
+                if (message != null && message.uuid !in zxMediaIndex.hiddenUuids) {
+                    val zxMediaSummary = zxMediaIndex.primaryGroups[message.uuid]
                     val isFirstUnread = state.hasUnreadMessages && unreadDividerIndex == index
                     // Note: Do not use Modifier.animateItem() here. In CMP inside ThreePaneScaffold's
                     // LookaheadScope, reverseLayout LazyColumn item insertion (e.g. sending a message)
@@ -328,6 +336,7 @@ private fun MessageListPagedContent(
                                 inSelectionMode = inSelectionMode,
                                 coroutineScope = coroutineScope,
                                 haptics = haptics,
+                                zxMediaSummary = zxMediaSummary,
                                 isDirectMessageConversation = isDirectMessageConversation,
                                 listState = listState,
                                 onShowStatusDialog = onShowStatusDialog,
@@ -349,6 +358,7 @@ private fun MessageListPagedContent(
                             inSelectionMode = inSelectionMode,
                             coroutineScope = coroutineScope,
                             haptics = haptics,
+                            zxMediaSummary = zxMediaSummary,
                             isDirectMessageConversation = isDirectMessageConversation,
                             listState = listState,
                             onShowStatusDialog = onShowStatusDialog,
@@ -400,6 +410,7 @@ private fun RenderPagedChatMessageRow(
     openReactionBarFor: Long?,
     onOpenReactionBarChange: (Long?) -> Unit,
     quickEmojis: List<String>,
+    zxMediaSummary: org.meshtastic.feature.messaging.zxmedia.ZxMediaGroupSummary? = null,
 ) {
     val ourNode = state.ourNode ?: return
     val selected by
@@ -442,6 +453,7 @@ private fun RenderPagedChatMessageRow(
         onDelete = { handlers.onDeleteMessages(listOf(message.uuid)) },
         onClickChip = handlers.onClickChip,
         resolveMention = resolveMention,
+        zxMediaSummary = zxMediaSummary,
         onStatusClick = { onShowStatusDialog(message) },
         onReply = { handlers.onReply(message) },
         emojis = message.emojis,
