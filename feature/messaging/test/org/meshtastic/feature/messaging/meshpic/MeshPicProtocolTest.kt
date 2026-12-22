@@ -22,15 +22,14 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class MeshPicProtocolTest {
-    private fun makeGradient(w: Int, h: Int): IntArray =
-        IntArray(w * h) { i ->
-            val x = i % w
-            val y = i / w
-            val r = (x * 255) / (w - 1).coerceAtLeast(1)
-            val g = (y * 255) / (h - 1).coerceAtLeast(1)
-            val b = ((x + y) * 255) / (w + h - 2).coerceAtLeast(1)
-            (0xFF shl 24) or (r shl 16) or (g shl 8) or b
-        }
+    private fun makeGradient(w: Int, h: Int): IntArray = IntArray(w * h) { i ->
+        val x = i % w
+        val y = i / w
+        val r = (x * 255) / (w - 1).coerceAtLeast(1)
+        val g = (y * 255) / (h - 1).coerceAtLeast(1)
+        val b = ((x + y) * 255) / (w + h - 2).coerceAtLeast(1)
+        (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+    }
 
     @Test
     fun `packet split and out of order reassembly preserve stream`() {

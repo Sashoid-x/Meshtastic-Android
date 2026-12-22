@@ -14,7 +14,6 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-@file:Suppress("MagicNumber")
 
 package org.meshtastic.feature.xr
 
@@ -37,20 +36,13 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.rememberCompositionContext
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.setViewTreeLifecycleOwner
-import androidx.savedstate.compose.LocalSavedStateRegistryOwner
-import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import androidx.xr.runtime.Session
 import androidx.xr.runtime.math.IntSize2d
 import androidx.xr.runtime.math.Pose
@@ -69,6 +61,7 @@ import org.meshtastic.core.resources.xr_terrain_zoom
 import org.meshtastic.core.ui.component.rememberHoistedSliderState
 import org.meshtastic.core.ui.di.MeshtasticDiRoot
 import org.meshtastic.feature.map.terrain.spatial.SpatialWheelLayout
+import org.meshtastic.feature.xr.scene.rememberPanelViews
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -156,21 +149,15 @@ internal fun LayerChips(
  * entity, the zoom slider's, moves the entity, so the panel is placed beside it and follows its pose instead.
  */
 @Composable
-internal fun TableControls(stage: TableStage?, session: Session, content: @Composable () -> Unit) {
-    val context = LocalContext.current
-    val composition = rememberCompositionContext()
-    // A view outside the activity's own tree finds neither of these by itself, and Compose will not start without.
-    val lifecycle = LocalLifecycleOwner.current
-    val savedState = LocalSavedStateRegistryOwner.current
+internal fun TableControls(stage: TableStage?, session: Session, host: WallScreen?, content: @Composable () -> Unit) {
+    val views = rememberPanelViews()
     val shown by rememberUpdatedState(content)
     DisposableEffect(stage) {
         val table = stage ?: return@DisposableEffect onDispose {}
-        val density = context.resources.displayMetrics.density
+        val density = views.density
         val width = (CONTROLS_WIDTH_DP * density).toInt()
-        val view = ComposeView(context)
-        view.setViewTreeLifecycleOwner(lifecycle)
-        view.setViewTreeSavedStateRegistryOwner(savedState)
-        val main = session.scene.mainPanelEntity
+        val view = views.create {}
+        val main = host?.panel ?: session.scene.mainPanelEntity
         val panel = PanelEntity.create(session, view, IntSize2d(width, width / 2), "map controls", Pose.Identity, main)
         table.hang(panel)
         fun place() {
@@ -178,7 +165,7 @@ internal fun TableControls(stage: TableStage?, session: Session, content: @Compo
             // forward and down from there.
             val root = table.currentRootPose()
             val half = panel.size.height / 2
-            val lean = CONTROLS_LEAN_DEGREES * PI.toFloat() / 180f
+            val lean = CONTROLS_LEAN_DEGREES * PI.toFloat() / DEGREES_PER_HALF_TURN
             val top = Vector3(0f, CONTROLS_TOP, TABLE_DISK_RADIUS + SpatialWheelLayout.REACH + CONTROLS_GAP)
             val middle = top * table.rootScale + Vector3(0f, -half * cos(lean), half * sin(lean))
             // The system's 32 dp panel corner, which a panel made here does not get: dp to meters by the panel's own
@@ -189,7 +176,6 @@ internal fun TableControls(stage: TableStage?, session: Session, content: @Compo
         }
         table.placeControls = ::place
         place()
-        view.setParentCompositionContext(composition)
         view.setContent {
             MeshtasticDiRoot(graphAccessor<ViewModelGraph>().metroViewModelFactory) {
                 // As tall as what is on it, measured free of the panel's current height.
@@ -243,3 +229,4 @@ private val TARGET_GAP = 8.dp
 private const val CONTROLS_LEAN_DEGREES = 35f
 private const val CONTROLS_TOP = -0.08f
 private const val CONTROLS_GAP = 0.05f
+private const val DEGREES_PER_HALF_TURN = 180f

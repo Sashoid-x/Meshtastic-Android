@@ -16,15 +16,24 @@
  */
 package org.meshtastic.core.service
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.meshtastic.core.di.CoroutineDispatchers
+import org.meshtastic.core.meshbridge.MeshBridgeIntegration
+import org.meshtastic.core.meshbridge.MeshBridgeServerManager
 import org.meshtastic.core.repository.RadioSessionContext
 import org.meshtastic.core.testing.database.FakeDatabaseManager
+import org.meshtastic.core.testing.message.FakeMessagingController
 import org.meshtastic.core.testing.network.FakeTakServerIntegration
 import org.meshtastic.core.testing.node.FakeNodeManager
+import org.meshtastic.core.testing.node.FakeNodeRepository
 import org.meshtastic.core.testing.platform.FakeMeshNotificationManager
+import org.meshtastic.core.testing.prefs.FakeMeshBridgePrefs
 import org.meshtastic.core.testing.prefs.FakeTakPrefs
 import org.meshtastic.core.testing.radio.FakeMeshConnectionManager
 import org.meshtastic.core.testing.radio.FakeRadioInterfaceService
@@ -46,6 +55,16 @@ abstract class MeshServiceOrchestratorTestFixture {
     internal val takPrefs = FakeTakPrefs()
     internal val databaseManager = FakeDatabaseManager()
     internal val connectionManager = FakeMeshConnectionManager()
+    internal val meshBridgePrefs = FakeMeshBridgePrefs()
+    internal val meshBridgeManager = FakeMeshBridgeServerManager()
+    internal val meshBridgeIntegration =
+        MeshBridgeIntegration(
+            meshBridgeServerManager = meshBridgeManager,
+            messagingController = FakeMessagingController(),
+            serviceRepository = serviceRepository,
+            meshBridgePrefs = meshBridgePrefs,
+            nodeRepository = FakeNodeRepository(),
+        )
 
     @OptIn(ExperimentalCoroutinesApi::class)
     internal val testDispatcher = UnconfinedTestDispatcher()
@@ -77,11 +96,33 @@ abstract class MeshServiceOrchestratorTestFixture {
             serviceNotifications = serviceNotifications,
             takServerIntegration = takServerIntegration,
             takPrefs = takPrefs,
+            meshBridgeManager = meshBridgeManager,
+            meshBridgeIntegration = meshBridgeIntegration,
+            meshBridgePrefs = meshBridgePrefs,
             databaseManager = databaseManager,
             connectionManager = connectionManager,
             dispatchers = dispatchers,
             localNetworkAccess = localNetworkAccess,
             lastBleNodeRecorder = {},
         )
+    }
+
+    internal class FakeMeshBridgeServerManager : MeshBridgeServerManager {
+        override val isSupported: Boolean = true
+        override val isRunning: StateFlow<Boolean> = MutableStateFlow(false)
+        override val isStarting: StateFlow<Boolean> = MutableStateFlow(false)
+        override val connectionCount: StateFlow<Int> = MutableStateFlow(0)
+        override val hasError: StateFlow<Boolean> = MutableStateFlow(false)
+        override val inboundPayloads: SharedFlow<ByteArray> = MutableSharedFlow()
+
+        override fun start(scope: CoroutineScope) {}
+
+        override fun stop() {}
+
+        override suspend fun broadcastToClients(from: Int, to: Int, payload: ByteArray) {}
+
+        override suspend fun sendRawFrameToClients(frame: ByteArray) {}
+
+        override var onClientConnected: (() -> Unit)? = null
     }
 }

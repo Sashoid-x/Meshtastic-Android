@@ -18,6 +18,7 @@ package org.meshtastic.app
 
 import kotlinx.coroutines.launch
 import org.meshtastic.app.di.AndroidAppGoogleAccessors
+import org.meshtastic.app.xr.PhotorealKeyHost
 import org.meshtastic.core.common.di.graphAccessor
 
 /** Google flavor Application subclass that starts the App Functions enabled-state sync and the terrain keeper. */
@@ -32,5 +33,11 @@ class GoogleMeshUtilApplication : MeshUtilApplication() {
         applicationScope.launch { graphAccessor<AndroidAppGoogleAccessors>().appFunctionStateSync }
         applicationScope.launch { graphAccessor<AndroidAppGoogleAccessors>().terrainKeeperHost.start() }
         graphAccessor<AndroidAppGoogleAccessors>().trafficHost.start()
+        graphAccessor<AndroidAppGoogleAccessors>().tableDownloadHost.start()
+        graphAccessor<AndroidAppGoogleAccessors>().cinemaBoardsHost.start()
+        graphAccessor<AndroidAppGoogleAccessors>().tableWeatherHost.start()
+        graphAccessor<AndroidAppGoogleAccessors>().palmStatusHost.start()
+        applicationScope.launch { graphAccessor<AndroidAppGoogleAccessors>().rooftopHost.start() }
+        PhotorealKeyHost.start(this, graphAccessor<AndroidAppGoogleAccessors>().photorealFeed)
     }
 }

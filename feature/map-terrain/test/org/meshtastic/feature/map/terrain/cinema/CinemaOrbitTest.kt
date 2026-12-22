@@ -16,7 +16,16 @@
  */
 package org.meshtastic.feature.map.terrain.cinema
 
+import org.meshtastic.feature.map.terrain.spatial.Quat
 import org.meshtastic.feature.map.terrain.spatial.Vec3
+import org.meshtastic.feature.map.terrain.spatial.cross
+import org.meshtastic.feature.map.terrain.spatial.dot
+import org.meshtastic.feature.map.terrain.spatial.get
+import org.meshtastic.feature.map.terrain.spatial.minus
+import org.meshtastic.feature.map.terrain.spatial.normalized
+import org.meshtastic.feature.map.terrain.spatial.plus
+import org.meshtastic.feature.map.terrain.spatial.times
+import org.meshtastic.feature.map.terrain.spatial.unaryMinus
 import kotlin.math.PI
 import kotlin.math.acos
 import kotlin.math.asin
@@ -98,7 +107,7 @@ class CinemaOrbitTest {
     fun `turning about the spin axis runs the ground under the station back along its track`() {
         val axis = CinemaOrbit.spinAxis
         assertEquals(0f, axis.dot(up), 1e-4f)
-        val moved = CinemaQuat.axisAngle(axis, 0.01f).rotate(up)
+        val moved = Quat.axisAngle(axis, 0.01f).rotate(up)
         val northHere = (CinemaOrbit.north - up * CinemaOrbit.north.dot(up)).normalized()
         assertTrue((moved - up).dot(northHere) < 0)
     }
@@ -139,7 +148,7 @@ class CinemaOrbitTest {
 
     @Test
     fun `the globe's mesh faces out and lays the texture with north at the top`() {
-        val shape = CinemaOrbit.sphere(radius = 2f, segments = 24, rings = 12)
+        val shape = CinemaGlobe.sphere(radius = 2f, segments = 24, rings = 12)
         val vertices = 25 * 13
         assertEquals(vertices * 3, shape.positions.size)
         assertEquals(vertices * 3, shape.normals.size)
@@ -152,8 +161,8 @@ class CinemaOrbitTest {
             val p = (0..2).map { position(shape.indices[t + it]) }
             assertTrue((p[1] - p[0]).cross(p[2] - p[0]).dot(p[0] + p[1] + p[2]) > 0)
         }
-        assertEquals(0f to 1f, CinemaOrbit.textureCoordinate(latitude = 90.0, longitude = -180.0))
-        assertEquals(1f to 0f, CinemaOrbit.textureCoordinate(latitude = -90.0, longitude = 180.0))
+        assertEquals(0f to 1f, CinemaGlobe.textureCoordinate(latitude = 90.0, longitude = -180.0))
+        assertEquals(1f to 0f, CinemaGlobe.textureCoordinate(latitude = -90.0, longitude = 180.0))
         assertEquals(1f, CinemaOrbit.surfacePoint(latitude = 90.0, longitude = 0.0).y)
     }
 
@@ -162,7 +171,7 @@ class CinemaOrbitTest {
         val width = 256
         val height = 128
         for (side in CinemaEarthSide.entries) {
-            val pixels = CinemaOrbit.airGlow(side, width)
+            val pixels = CinemaGlobe.airGlow(side, width)
             assertEquals(width * height * 4, pixels.size)
             val latitude = asin(up.y.toDouble()) * 180 / PI
             val longitude = atan2(-up.z.toDouble(), up.x.toDouble()) * 180 / PI
@@ -170,6 +179,27 @@ class CinemaOrbitTest {
             val y = minOf(((90 - latitude) / 180 * height).toInt(), height - 1)
             assertTrue((pixels[(y * width + x) * 4 + 3].toInt() and 0xFF) < 10)
             assertTrue(pixels.indices.any { it % 4 == 3 && (pixels[it].toInt() and 0xFF) > 100 })
+        }
+    }
+
+    @Test
+    fun `the night shade is clear under the sun and dark opposite it`() {
+        // Apple's twilight runs from -0.25 to 0.2 of the sun's height: the subsolar point is full day and the
+        // antisolar point full night, which keeps out NIGHT_SHADE of the light, 0.85 * 255 = 216.
+        val width = 256
+        val height = width / 2
+        for (side in CinemaEarthSide.entries) {
+            val pixels = CinemaGlobe.nightShade(side, width)
+            val sun = CinemaOrbit.sunDirection(side)
+            fun alphaToward(d: Vec3): Int {
+                val latitude = asin(d.y.toDouble()) * 180 / PI
+                val longitude = atan2(-d.z.toDouble(), d.x.toDouble()) * 180 / PI
+                val x = minOf(((longitude + 180) / 360 * width).toInt(), width - 1)
+                val y = minOf(((90 - latitude) / 180 * height).toInt(), height - 1)
+                return pixels[(y * width + x) * 4 + 3].toInt() and 0xFF
+            }
+            assertEquals(0, alphaToward(sun))
+            assertEquals(216, alphaToward(-sun))
         }
     }
 }

@@ -180,8 +180,13 @@ class MeshDataHandlerImpl(
 
             PortNum.PRIVATE_APP -> {
                 val payload = packet.decoded?.payload
-                if (payload != null &&
-                    (isMeshVoicePayload(payload) || isMeshPicPayload(payload) || (!isMftPayload(payload) && isPixelArtPayload(payload)))
+                if (
+                    payload != null &&
+                    (
+                        isMeshVoicePayload(payload) ||
+                            isMeshPicPayload(payload) ||
+                            (!isMftPayload(payload) && isPixelArtPayload(payload))
+                        )
                 ) {
                     rememberDataPacket(dataPacket, myNodeNum, session = session)
                 }
@@ -758,11 +763,10 @@ class MeshDataHandlerImpl(
         source == other.source || (isFromLocal(myNodeNum) && other.isFromLocal(myNodeNum))
 
     @Suppress("MagicNumber")
-    private fun isMeshVoicePayload(payload: ByteString): Boolean =
-        payload.size in 8..200 &&
-            payload[0] == 0x5A.toByte() &&
-            payload[1] == 0x58.toByte() &&
-            ((payload[2].toInt() and 0xF0) ushr 4) == 1
+    private fun isMeshVoicePayload(payload: ByteString): Boolean = payload.size in 8..200 &&
+        payload[0] == 0x5A.toByte() &&
+        payload[1] == 0x58.toByte() &&
+        ((payload[2].toInt() and 0xF0) ushr 4) == 1
 
     @Suppress("MagicNumber")
     private fun isMeshPicPayload(payload: ByteString): Boolean =

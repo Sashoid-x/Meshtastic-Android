@@ -34,8 +34,8 @@
 package org.meshtastic.feature.messaging.zxmedia
 
 /**
- * Reassembles incoming [ZxFrame] fragments into complete MeshVoice streams (image, voice, or service), and encodes/decodes
- * the two service messages kept from MeshVoice §2.7:
+ * Reassembles incoming [ZxFrame] fragments into complete MeshVoice streams (image, voice, or service), and
+ * encodes/decodes the two service messages kept from MeshVoice §2.7:
  * - [ZxMediaType.SERVICE_READ_RECEIPT] (`read receipt`)
  * - [ZxMediaType.SERVICE_NACK_MISSING] (`missing parts request`, max 3 retries)
  */

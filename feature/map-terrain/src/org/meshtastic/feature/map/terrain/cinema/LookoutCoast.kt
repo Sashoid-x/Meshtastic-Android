@@ -14,13 +14,13 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-@file:Suppress("MagicNumber")
 
 package org.meshtastic.feature.map.terrain.cinema
 
 import org.meshtastic.core.common.util.Geodesy
 import org.meshtastic.feature.map.terrain.GeoBounds
 import org.meshtastic.feature.map.terrain.spatial.LatLon
+import org.meshtastic.feature.map.terrain.spatial.LocalFrame
 import org.meshtastic.feature.map.terrain.spatial.SpatialCircle
 import kotlin.math.PI
 import kotlin.math.cos
@@ -111,7 +111,7 @@ object LookoutCoast {
      */
     fun searchBounds(box: GeoBounds, limit: GeoBounds): GeoBounds {
         val dLat = REACH_METERS / Geodesy.METERS_PER_DEGREE_LATITUDE
-        val dLon = dLat / max(0.01, cos((box.south + box.north) / 2 * PI / 180))
+        val dLon = dLat / max(MIN_COS_LATITUDE, cos((box.south + box.north) / 2 * PI / DEGREES_PER_HALF_TURN))
         return GeoBounds(
             south = max(limit.south, box.south - dLat),
             west = max(limit.west, box.west - dLon),
@@ -187,7 +187,11 @@ object LookoutCoast {
                 }
             }
         }
-        return if (bestLength == 0) 0.0 else (bestStart + (bestLength - 1) / 2.0) / count * 360 % 360
+        return if (bestLength == 0) {
+            0.0
+        } else {
+            (bestStart + (bestLength - 1) / 2.0) / count * FULL_TURN_DEGREES % FULL_TURN_DEGREES
+        }
     }
 
     /**
@@ -209,10 +213,10 @@ object LookoutCoast {
             if (chosen.size >= count) break
             val coordinate =
                 LatLon(
-                    bounds.north - (bounds.north - bounds.south) * (candidate.index / columns + 0.5) / rows,
-                    bounds.west + (bounds.east - bounds.west) * (candidate.index % columns + 0.5) / columns,
+                    bounds.north - (bounds.north - bounds.south) * (candidate.index / columns + CELL_CENTER) / rows,
+                    bounds.west + (bounds.east - bounds.west) * (candidate.index % columns + CELL_CENTER) / columns,
                 )
-            val frame = LocalMeters(coordinate)
+            val frame = LocalFrame(coordinate)
             val clear = chosen.none { frame.of(it.coordinate).length < spacing }
             if (clear && area?.contains(coordinate) != false) {
                 chosen.add(Headland(coordinate, candidate.elevation, candidate.facing))
@@ -221,3 +225,8 @@ object LookoutCoast {
         return chosen
     }
 }
+
+private const val MIN_COS_LATITUDE = 0.01
+private const val DEGREES_PER_HALF_TURN = 180
+private const val FULL_TURN_DEGREES = 360
+private const val CELL_CENTER = 0.5

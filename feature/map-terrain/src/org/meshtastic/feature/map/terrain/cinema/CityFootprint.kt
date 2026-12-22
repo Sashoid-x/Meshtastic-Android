@@ -14,15 +14,12 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-@file:Suppress("MagicNumber")
 
 package org.meshtastic.feature.map.terrain.cinema
 
-import org.meshtastic.core.common.util.Geodesy
 import org.meshtastic.feature.map.terrain.spatial.LatLon
-import kotlin.math.PI
+import org.meshtastic.feature.map.terrain.spatial.LocalFrame
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.hypot
 
 /**
@@ -47,20 +44,6 @@ data class Meters(val east: Double, val north: Double) {
     infix fun dot(other: Meters): Double = east * other.east + north * other.north
 }
 
-/** A flat-earth frame in meters round [origin], accurate to well under a meter over a city. */
-internal class LocalMeters(private val origin: LatLon) {
-    private val perDegreeLatitude = Geodesy.METERS_PER_DEGREE_LATITUDE
-    private val perDegreeLongitude = perDegreeLatitude * cos(origin.latitude * PI / 180)
-
-    fun of(coordinate: LatLon) = Meters(
-        (coordinate.longitude - origin.longitude) * perDegreeLongitude,
-        (coordinate.latitude - origin.latitude) * perDegreeLatitude,
-    )
-
-    fun coordinate(point: Meters) =
-        LatLon(origin.latitude + point.north / perDegreeLatitude, origin.longitude + point.east / perDegreeLongitude)
-}
-
 /** Outline geometry the city rooms share. */
 internal object Footprints {
     private const val SAME_POINT_METERS = 0.01
@@ -79,8 +62,8 @@ internal object Footprints {
     /** The outline's area in square meters, close enough over a building's few tens of meters. */
     fun roofArea(outline: List<LatLon>): Double {
         val origin = outline.firstOrNull()
-        if (origin == null || outline.size < 3) return 0.0
-        val frame = LocalMeters(origin)
+        if (origin == null || outline.size < MIN_POLYGON_CORNERS) return 0.0
+        val frame = LocalFrame(origin)
         return abs(signedArea(outline.map(frame::of))) / 2
     }
 
@@ -95,9 +78,9 @@ internal object Footprints {
     }
 
     /** [outline] in meters round [frame]'s origin, cleaned and counterclockwise. Null when it encloses nothing. */
-    fun counterclockwise(outline: List<LatLon>, frame: LocalMeters): List<Meters>? {
+    fun counterclockwise(outline: List<LatLon>, frame: LocalFrame): List<Meters>? {
         val points = cleaned(outline.map(frame::of))
-        val area = if (points.size < 3) 0.0 else signedArea(points)
+        val area = if (points.size < MIN_POLYGON_CORNERS) 0.0 else signedArea(points)
         return when {
             area == 0.0 -> null
             area < 0 -> points.reversed()
@@ -110,13 +93,15 @@ internal object Footprints {
      * of the largest triangle filling it.
      */
     fun interiorPoint(outline: List<LatLon>): LatLon? {
-        val frame = outline.firstOrNull()?.let(::LocalMeters)
+        val frame = outline.firstOrNull()?.let(::LocalFrame)
         val corners = frame?.let { counterclockwise(outline, it) } ?: return null
         val roof = triangulate(corners)
         fun corner(triangle: Int, k: Int) = corners[roof[triangle + k]]
         fun area(triangle: Int) = abs(cross(corner(triangle, 0), corner(triangle, 1), corner(triangle, 2)))
-        val largest = (roof.indices step 3).maxByOrNull(::area)?.takeIf { area(it) > 0 }
-        return largest?.let { frame.coordinate((corner(it, 0) + corner(it, 1) + corner(it, 2)) * (1.0 / 3)) }
+        val largest = (roof.indices step TRIANGLE_CORNERS).maxByOrNull(::area)?.takeIf { area(it) > 0 }
+        return largest?.let {
+            frame.coordinate((corner(it, 0) + corner(it, 1) + corner(it, 2)) * (1.0 / TRIANGLE_CORNERS))
+        }
     }
 
     /** Whether the point is inside the outline, by counting the edges a line east from it crosses. */
@@ -143,7 +128,7 @@ internal object Footprints {
         val remaining = outline.indices.toMutableList()
         val result = ArrayList<Int>()
         var cut = true
-        while (remaining.size > 3 && cut) {
+        while (remaining.size > MIN_POLYGON_CORNERS && cut) {
             val ear = remaining.indices.firstOrNull { isEar(outline, remaining, it) }
             cut = ear != null
             if (ear != null) {
@@ -178,3 +163,6 @@ internal object Footprints {
     private fun cross(a: Meters, b: Meters, c: Meters): Double =
         (b.east - a.east) * (c.north - a.north) - (b.north - a.north) * (c.east - a.east)
 }
+
+private const val MIN_POLYGON_CORNERS = 3
+private const val TRIANGLE_CORNERS = 3

@@ -25,9 +25,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import okio.ByteString.Companion.toByteString
-import org.meshtastic.core.testing.FakeMeshBridgePrefs
-import org.meshtastic.core.testing.FakeRadioController
-import org.meshtastic.core.testing.FakeServiceRepository
+import org.meshtastic.core.testing.prefs.FakeMeshBridgePrefs
+import org.meshtastic.core.testing.radio.FakeRadioController
+import org.meshtastic.core.testing.radio.FakeServiceRepository
 import org.meshtastic.proto.Data
 import org.meshtastic.proto.MeshPacket
 import org.meshtastic.proto.PortNum
@@ -334,15 +334,15 @@ class MeshBridgeIntegrationTest {
         val serviceRepository = FakeServiceRepository()
         val serverManager = FakeMeshBridgeServerManager()
         val meshBridgePrefs = FakeMeshBridgePrefs()
-        val nodeRepository = org.meshtastic.core.testing.FakeNodeRepository()
+        val nodeRepository = org.meshtastic.core.testing.node.FakeNodeRepository()
 
         val myNodeNum = 0x12345678
         val longName = "Alice Node"
         nodeRepository.setMyNodeInfo(
-            org.meshtastic.core.testing.TestDataFactory.createMyNodeInfo(myNodeNum = myNodeNum),
+            org.meshtastic.core.testing.support.TestDataFactory.createMyNodeInfo(myNodeNum = myNodeNum),
         )
         nodeRepository.setOurNode(
-            org.meshtastic.core.testing.TestDataFactory.createTestNode(num = myNodeNum, longName = longName),
+            org.meshtastic.core.testing.support.TestDataFactory.createTestNode(num = myNodeNum, longName = longName),
         )
 
         val integration =
@@ -386,14 +386,14 @@ class MeshBridgeIntegrationTest {
         val serviceRepository = FakeServiceRepository()
         val serverManager = FakeMeshBridgeServerManager()
         val meshBridgePrefs = FakeMeshBridgePrefs()
-        val nodeRepository = org.meshtastic.core.testing.FakeNodeRepository()
+        val nodeRepository = org.meshtastic.core.testing.node.FakeNodeRepository()
 
         val myNodeNum = 0x12345678
         nodeRepository.setMyNodeInfo(
-            org.meshtastic.core.testing.TestDataFactory.createMyNodeInfo(myNodeNum = myNodeNum),
+            org.meshtastic.core.testing.support.TestDataFactory.createMyNodeInfo(myNodeNum = myNodeNum),
         )
         nodeRepository.setOurNode(
-            org.meshtastic.core.testing.TestDataFactory.createTestNode(num = myNodeNum, longName = "Alice"),
+            org.meshtastic.core.testing.support.TestDataFactory.createTestNode(num = myNodeNum, longName = "Alice"),
         )
 
         val integration =
@@ -414,7 +414,7 @@ class MeshBridgeIntegrationTest {
 
         // Change longName
         nodeRepository.setOurNode(
-            org.meshtastic.core.testing.TestDataFactory.createTestNode(num = myNodeNum, longName = "Bob"),
+            org.meshtastic.core.testing.support.TestDataFactory.createTestNode(num = myNodeNum, longName = "Bob"),
         )
         testScheduler.advanceUntilIdle()
 
@@ -438,7 +438,7 @@ class MeshBridgeIntegrationTest {
         val serviceRepository = FakeServiceRepository()
         val serverManager = FakeMeshBridgeServerManager()
         val meshBridgePrefs = FakeMeshBridgePrefs()
-        val nodeRepository = org.meshtastic.core.testing.FakeNodeRepository()
+        val nodeRepository = org.meshtastic.core.testing.node.FakeNodeRepository()
 
         val integration =
             MeshBridgeIntegration(
@@ -465,7 +465,7 @@ class MeshBridgeIntegrationTest {
         val serviceRepository = FakeServiceRepository()
         val serverManager = FakeMeshBridgeServerManager()
         val meshBridgePrefs = FakeMeshBridgePrefs()
-        val nodeRepository = org.meshtastic.core.testing.FakeNodeRepository()
+        val nodeRepository = org.meshtastic.core.testing.node.FakeNodeRepository()
 
         val integration =
             MeshBridgeIntegration(
@@ -486,10 +486,10 @@ class MeshBridgeIntegrationTest {
         // Radio connects and node info becomes available
         val myNodeNum = 0x19887766
         nodeRepository.setMyNodeInfo(
-            org.meshtastic.core.testing.TestDataFactory.createMyNodeInfo(myNodeNum = myNodeNum),
+            org.meshtastic.core.testing.support.TestDataFactory.createMyNodeInfo(myNodeNum = myNodeNum),
         )
         nodeRepository.setOurNode(
-            org.meshtastic.core.testing.TestDataFactory.createTestNode(num = myNodeNum, longName = "Late Node"),
+            org.meshtastic.core.testing.support.TestDataFactory.createTestNode(num = myNodeNum, longName = "Late Node"),
         )
         testScheduler.advanceUntilIdle()
 
@@ -512,14 +512,14 @@ class MeshBridgeIntegrationTest {
         val serviceRepository = FakeServiceRepository()
         val serverManager = FakeMeshBridgeServerManager()
         val meshBridgePrefs = FakeMeshBridgePrefs()
-        val nodeRepository = org.meshtastic.core.testing.FakeNodeRepository()
+        val nodeRepository = org.meshtastic.core.testing.node.FakeNodeRepository()
 
         val myNodeNum = 0x55443322
         nodeRepository.setMyNodeInfo(
-            org.meshtastic.core.testing.TestDataFactory.createMyNodeInfo(myNodeNum = myNodeNum),
+            org.meshtastic.core.testing.support.TestDataFactory.createMyNodeInfo(myNodeNum = myNodeNum),
         )
         nodeRepository.setOurNode(
-            org.meshtastic.core.testing.TestDataFactory.createTestNode(
+            org.meshtastic.core.testing.support.TestDataFactory.createTestNode(
                 num = myNodeNum,
                 longName = "",
                 shortName = "SN",

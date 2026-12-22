@@ -34,8 +34,8 @@
 package org.meshtastic.feature.messaging.zxmedia
 
 /**
- * Deterministic 32-bit integer arithmetic coder (Witten-Neal-Cleary scheme) ported from MeshVoice `ZxCodec` / `ZxImage`.
- * Pure Kotlin with zero floating-point operations so all KMP targets produce bit-identical output.
+ * Deterministic 32-bit integer arithmetic coder (Witten-Neal-Cleary scheme) ported from MeshVoice `ZxCodec` /
+ * `ZxImage`. Pure Kotlin with zero floating-point operations so all KMP targets produce bit-identical output.
  */
 @Suppress("MagicNumber", "ReturnCount")
 internal class ZxBitWriter {

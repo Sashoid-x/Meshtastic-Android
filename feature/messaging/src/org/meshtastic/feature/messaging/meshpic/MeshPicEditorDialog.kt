@@ -111,11 +111,7 @@ fun MeshPicImageCard(image: MeshPicCodec.MeshPicImage, modifier: Modifier = Modi
  */
 @Suppress("MagicNumber")
 @Composable
-fun MeshPicEditorDialog(
-    rawImage: ZxRawImage,
-    onSendPackets: (List<ByteArray>) -> Unit,
-    onDismiss: () -> Unit,
-) {
+fun MeshPicEditorDialog(rawImage: ZxRawImage, onSendPackets: (List<ByteArray>) -> Unit, onDismiss: () -> Unit) {
     var maxPackets by remember { mutableIntStateOf(4) }
     var paletteName by remember { mutableStateOf("AUTO") }
     var mode by remember { mutableStateOf(MeshPicCodec.Mode.AUTO) }
@@ -227,7 +223,8 @@ data class MeshPicGroupSummary(
     val fromLocal: Boolean,
     val assembledStream: ByteArray?,
 ) {
-    val isComplete: Boolean get() = uniquePartsCount >= partCount && assembledStream != null
+    val isComplete: Boolean
+        get() = uniquePartsCount >= partCount && assembledStream != null
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -257,10 +254,7 @@ data class MeshPicGroupSummary(
     }
 }
 
-data class MeshPicIndex(
-    val primaryGroups: Map<Long, MeshPicGroupSummary>,
-    val hiddenUuids: Set<Long>,
-)
+data class MeshPicIndex(val primaryGroups: Map<Long, MeshPicGroupSummary>, val hiddenUuids: Set<Long>)
 
 /**
  * Groups MeshPic v3 packets in [messages]. Incoming (`!fromLocal`) groups are hidden completely until ALL packets
@@ -313,18 +307,15 @@ fun buildMeshPicIndex(messages: List<Message>): MeshPicIndex {
         }
 
         val uniqueEntries = byPart.values
-        val sentCount =
-            uniqueEntries.count {
-                it.message.status == MessageStatus.ENROUTE ||
-                    it.message.status == MessageStatus.DELIVERED ||
-                    it.message.status == MessageStatus.SFPP_ROUTING ||
-                    it.message.status == MessageStatus.SFPP_CONFIRMED
-            }
-        val deliveredCount =
-            uniqueEntries.count {
+        val sentCount = uniqueEntries.count {
+            it.message.status == MessageStatus.ENROUTE ||
                 it.message.status == MessageStatus.DELIVERED ||
-                    it.message.status == MessageStatus.SFPP_CONFIRMED
-            }
+                it.message.status == MessageStatus.SFPP_ROUTING ||
+                it.message.status == MessageStatus.SFPP_CONFIRMED
+        }
+        val deliveredCount = uniqueEntries.count {
+            it.message.status == MessageStatus.DELIVERED || it.message.status == MessageStatus.SFPP_CONFIRMED
+        }
         val errorCount = uniqueEntries.count { it.message.status == MessageStatus.ERROR }
 
         primaryGroups[primary.message.uuid] =
@@ -354,8 +345,7 @@ fun MeshPicGroupCard(summary: MeshPicGroupSummary, modifier: Modifier = Modifier
         } else {
             Column(
                 modifier =
-                Modifier
-                    .widthIn(min = CARD_MIN_WIDTH_DP.dp, max = CARD_MAX_WIDTH_DP.dp)
+                Modifier.widthIn(min = CARD_MIN_WIDTH_DP.dp, max = CARD_MAX_WIDTH_DP.dp)
                     .clip(RoundedCornerShape(CARD_CORNER_RADIUS_DP.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f))
                     .border(

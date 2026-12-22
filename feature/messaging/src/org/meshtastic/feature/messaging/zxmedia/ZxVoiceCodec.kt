@@ -22,8 +22,8 @@ import org.meshtastic.core.ui.sound.ZxNativeCodec2
  * MeshVoice voice codec using native **Codec2** (`700C` = 28 bits/40 ms, `1300` = 52 bits/40 ms) via [ZxNativeCodec2],
  * with per-bit previous-frame adaptive arithmetic coding via [ZxBin] matching `ZxVoice.java` bit-for-bit.
  *
- * Stream body format (after leading [ZxMediaType.VOICE] byte):
- * `[mode: 1][numFrames: 11][arith-coded Codec2 frame bits...]`
+ * Stream body format (after leading [ZxMediaType.VOICE] byte): `[mode: 1][numFrames: 11][arith-coded Codec2 frame
+ * bits...]`
  *
  * On non-Android platforms where `libzxc2.so` is unavailable, falls back to a pure-Kotlin IMA-ADPCM stream so JVM unit
  * tests and desktop builds continue to work.
@@ -144,7 +144,8 @@ object ZxVoiceCodec {
         )
 
     data class ZxVoiceMessage(val mode: Int, val sampleRate: Int, val pcm: ShortArray) {
-        val durationSeconds: Float get() = pcm.size.toFloat() / sampleRate.coerceAtLeast(1)
+        val durationSeconds: Float
+            get() = pcm.size.toFloat() / sampleRate.coerceAtLeast(1)
 
         override fun equals(other: Any?): Boolean {
             if (this === other) return true

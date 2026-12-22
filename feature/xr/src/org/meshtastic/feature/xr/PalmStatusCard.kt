@@ -17,35 +17,40 @@
 package org.meshtastic.feature.xr
 
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCompositionContext
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.setViewTreeLifecycleOwner
-import androidx.savedstate.compose.LocalSavedStateRegistryOwner
-import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.xr.arcore.ArDevice
 import androidx.xr.arcore.Hand
 import androidx.xr.arcore.HandJointType
@@ -58,8 +63,6 @@ import androidx.xr.runtime.Session
 import androidx.xr.runtime.SessionConfigureSuccess
 import androidx.xr.runtime.math.IntSize2d
 import androidx.xr.runtime.math.Pose
-import androidx.xr.runtime.math.Quaternion
-import androidx.xr.runtime.math.Vector3
 import androidx.xr.scenecore.PanelEntity
 import androidx.xr.scenecore.scene
 import co.touchlab.kermit.Logger
@@ -73,62 +76,137 @@ import org.meshtastic.core.resources.device_sleeping
 import org.meshtastic.core.resources.disconnected
 import org.meshtastic.core.resources.live_update_unread
 import org.meshtastic.core.resources.not_connected
+import org.meshtastic.core.resources.xr_audit_hand_tracking_allow
+import org.meshtastic.core.resources.xr_audit_hand_tracking_refused
+import org.meshtastic.core.resources.xr_cinema_leave
 import org.meshtastic.feature.map.terrain.spatial.Vec3
+import org.meshtastic.feature.xr.scene.releaseEntity
+import org.meshtastic.feature.xr.scene.rememberPanelViews
+import org.meshtastic.feature.xr.scene.scenePose
+import org.meshtastic.feature.xr.scene.toQuat
+import org.meshtastic.feature.xr.scene.toVec3
 import kotlin.math.roundToInt
 
 private const val HAND_TRACKING_PERMISSION = "android.permission.HAND_TRACKING"
-private const val HEAD_TRACKING_PERMISSION = "android.permission.HEAD_TRACKING"
 private const val PREFS = "xr_palm_card"
 private const val ASKED = "hand_tracking_asked"
 private const val CARD_NAME = "palm status"
 private const val CARD_WIDTH_DP = 320
-private const val CARD_HEIGHT_DP = 180
+private const val CARD_HEIGHT_DP = 248
 
 /** The card's real width: its 22sp name is 11 mm tall, over 1.5 degrees at an arm's-length 40 cm. */
 private const val CARD_WIDTH_METERS = 0.16f
 
 /**
  * The palm-up status card, for Full Space: turning a palm up shows [status] floating over it. It asks for hand tracking
- * the first time it is shown and never again, and draws nothing while that is refused.
+ * the first time it is shown, and draws nothing while that is refused; [HandTrackingNotice] with the same [permission]
+ * says why and asks again.
  */
 @Composable
-fun PalmStatusCard(status: PalmStatus) {
+fun PalmStatusCard(
+    status: PalmStatus,
+    permission: HandTrackingPermission = rememberHandTrackingPermission(),
+    onLeaveRoom: (() -> Unit)? = null,
+) {
     val session = LocalSession.current ?: return
     val context = LocalContext.current
-    var granted by remember { mutableStateOf(context.holds(HAND_TRACKING_PERMISSION)) }
-    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
-    @Suppress("UnnecessaryLaunchedEffect") // Permission requests run once per install, never per recomposition.
+    @Suppress("UnnecessaryLaunchedEffect") // The first prompt runs once per install, never per recomposition.
     LaunchedEffect(Unit) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (!granted && !prefs.getBoolean(ASKED, false)) {
+        if (!permission.granted && !prefs.getBoolean(ASKED, false)) {
             prefs.edit().putBoolean(ASKED, true).apply()
-            request.launch(HAND_TRACKING_PERMISSION)
+            permission.request()
         }
     }
-    if (granted) PalmCardPanel(session, status)
+    if (permission.granted) PalmCardPanel(session, status, onLeaveRoom)
 }
+
+/** Hand tracking for the palm card: whether it is held, whether the user refused it, and a way to ask again. */
+@Stable
+class HandTrackingPermission internal constructor(granted: Boolean, refused: Boolean) {
+    /** Whether the app holds hand tracking now. */
+    var granted by mutableStateOf(granted)
+        internal set
+
+    /** Whether the user turned it down, so the card stays hidden until they allow it. */
+    var refused by mutableStateOf(refused)
+        internal set
+
+    internal var ask: () -> Unit = {}
+
+    /** Shows the system prompt, or the app's settings once the system no longer shows one. */
+    fun request() = ask()
+}
+
+/** A [HandTrackingPermission] that re-reads the grant each time the activity resumes, as after a trip to settings. */
+@Composable
+fun rememberHandTrackingPermission(): HandTrackingPermission {
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    val permission =
+        remember(context) {
+            val held = context.holds(HAND_TRACKING_PERMISSION)
+            val asked = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(ASKED, false)
+            HandTrackingPermission(held, refused = asked && !held)
+        }
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            permission.granted = it
+            permission.refused = !it
+        }
+    permission.ask = {
+        val rationale =
+            activity?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, HAND_TRACKING_PERMISSION) } == true
+        when (handTrackingAsk(permission.granted, permission.refused, rationale)) {
+            HandTrackingAsk.PROMPT -> launcher.launch(HAND_TRACKING_PERMISSION)
+            HandTrackingAsk.SETTINGS -> context.startActivity(appDetails(context))
+            HandTrackingAsk.NONE -> Unit
+        }
+    }
+    LifecycleResumeEffect(permission) {
+        permission.granted = context.holds(HAND_TRACKING_PERMISSION)
+        if (permission.granted) permission.refused = false
+        onPauseOrDispose {}
+    }
+    return permission
+}
+
+/** Why the palm card is missing and a button to allow hand tracking; nothing while it is held or not yet refused. */
+@Composable
+fun HandTrackingNotice(permission: HandTrackingPermission, modifier: Modifier = Modifier) {
+    if (permission.granted || !permission.refused) return
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(Res.string.xr_audit_hand_tracking_refused), style = MaterialTheme.typography.bodyLarge)
+        FilledTonalButton(onClick = permission::request, modifier = Modifier.heightIn(min = XrTargetSize)) {
+            Text(stringResource(Res.string.xr_audit_hand_tracking_allow))
+        }
+    }
+}
+
+/** The app's system settings page, where a permission the system stopped prompting for is granted. */
+internal fun appDetails(context: Context) =
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
 private fun Context.holds(permission: String) =
     ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
 /** The card as a panel that follows whichever palm is up, the hand the user does not point with first. */
 @Composable
-private fun PalmCardPanel(session: Session, status: PalmStatus) {
+private fun PalmCardPanel(session: Session, status: PalmStatus, onLeaveRoom: (() -> Unit)?) {
     val context = LocalContext.current
-    val composition = rememberCompositionContext()
-    // A view outside the activity's own tree finds neither of these by itself, and Compose will not start without.
-    val lifecycle = LocalLifecycleOwner.current
-    val savedState = LocalSavedStateRegistryOwner.current
+    val views = rememberPanelViews()
     val shown by rememberUpdatedState(status)
+    val leave by rememberUpdatedState(onLeaveRoom)
     LaunchedEffect(session) {
         val hands = trackedHands(session, context) ?: return@LaunchedEffect
-        val density = context.resources.displayMetrics.density
+        val density = views.density
         val pixels = IntSize2d((CARD_WIDTH_DP * density).roundToInt(), (CARD_HEIGHT_DP * density).roundToInt())
-        val view = ComposeView(context)
-        view.setViewTreeLifecycleOwner(lifecycle)
-        view.setViewTreeSavedStateRegistryOwner(savedState)
-        view.setParentCompositionContext(composition)
-        view.setContent { PalmStatusCardContent(shown, Modifier.fillMaxSize()) }
+        val view = views.create { PalmStatusCardContent(shown, Modifier.fillMaxSize(), leave) }
         val panel = PanelEntity.create(session, view, pixels, CARD_NAME, Pose.Identity, session.scene.activitySpace)
         panel.setScale(CARD_WIDTH_METERS / panel.size.width)
         panel.setEnabled(false)
@@ -141,7 +219,7 @@ private fun PalmCardPanel(session: Session, status: PalmStatus) {
                     if (panel.isEnabled() != (pose != null)) panel.setEnabled(pose != null)
                 }
         } finally {
-            if (!panel.isDisposed) panel.parent = null
+            releaseEntity(panel)
         }
     }
 }
@@ -149,16 +227,9 @@ private fun PalmCardPanel(session: Session, status: PalmStatus) {
 /** Both hands with hand tracking switched on, the secondary hand first; null where the session refuses it. */
 private fun trackedHands(session: Session, context: Context): List<Hand>? {
     val wanted = session.config.copy(handTracking = HandTrackingMode.BOTH)
-    // The head places the card best, but is its own permission: used when the app already holds it, never asked for.
-    val withHead =
-        if (wanted.deviceTracking == DeviceTrackingMode.DISABLED && context.holds(HEAD_TRACKING_PERMISSION)) {
-            wanted.copy(deviceTracking = DeviceTrackingMode.SPATIAL)
-        } else {
-            wanted
-        }
     val configured =
         try {
-            session.configure(withHead) is SessionConfigureSuccess
+            session.configure(wanted) is SessionConfigureSuccess
         } catch (e: SecurityException) {
             Logger.w(e) { "Hand tracking refused" }
             false
@@ -183,7 +254,7 @@ private fun trackedHands(session: Session, context: Context): List<Hand>? {
 private fun palmCardPose(session: Session, hand: Hand.State, up: BooleanArray, index: Int): Pose? {
     val joint = hand.handJoints[HandJointType.PALM]?.takeIf { hand.trackingState == TrackingState.TRACKING }
     val palm = joint?.translation?.toVec3()
-    val rotation = joint?.rotation?.let { Quat(it.x, it.y, it.z, it.w) }
+    val rotation = joint?.rotation?.toQuat()
     if (palm == null || rotation == null) {
         up[index] = false
         return null
@@ -193,11 +264,7 @@ private fun palmCardPose(session: Session, hand: Hand.State, up: BooleanArray, i
     return PalmPose.cardPose(palm, viewer)
         .takeIf { up[index] }
         ?.let { card ->
-            val inPerception =
-                Pose(
-                    Vector3(card.position.x, card.position.y, card.position.z),
-                    Quaternion(card.rotation.x, card.rotation.y, card.rotation.z, card.rotation.w),
-                )
+            val inPerception = scenePose(card.position, card.rotation)
             session.scene.perceptionSpace.transformPoseTo(inPerception, session.scene.activitySpace)
         }
 }
@@ -209,11 +276,13 @@ private fun headPosition(session: Session): Vec3? {
     return device.devicePose.translation.takeIf { device.trackingState == TrackingState.TRACKING }?.toVec3()
 }
 
-private fun Vector3.toVec3() = Vec3(x, y, z)
-
 /** The card's face: the radio's name, its link and battery, and the unread messages, in type sized for a palm. */
 @Composable
-internal fun PalmStatusCardContent(status: PalmStatus, modifier: Modifier = Modifier) {
+internal fun PalmStatusCardContent(
+    status: PalmStatus,
+    modifier: Modifier = Modifier,
+    onLeaveRoom: (() -> Unit)? = null,
+) {
     val link =
         stringResource(
             when (status.link) {
@@ -248,6 +317,12 @@ internal fun PalmStatusCardContent(status: PalmStatus, modifier: Modifier = Modi
                 text = stringResource(Res.string.live_update_unread, status.unreadMessages),
                 style = MaterialTheme.typography.headlineSmall,
             )
+            // Out of a cinema room without the orbiter, which the room can hide.
+            onLeaveRoom?.let {
+                FilledTonalButton(onClick = it, modifier = Modifier.heightIn(min = XrTargetSize)) {
+                    Text(stringResource(Res.string.xr_cinema_leave))
+                }
+            }
         }
     }
 }

@@ -26,6 +26,7 @@ import org.meshtastic.core.testing.device.FakeFirmwareReleaseRepository
 import org.meshtastic.core.testing.node.FakeNodeRepository
 import org.meshtastic.core.testing.packet.FakeMeshLogRepository
 import org.meshtastic.core.testing.platform.FakeLocaleUnitsProvider
+import org.meshtastic.core.testing.prefs.FakeUiPrefs
 import org.meshtastic.core.testing.radio.FakeRadioConfigRepository
 import org.meshtastic.feature.node.detail.FakeNodeRequestActions
 import org.meshtastic.proto.DeviceProfile
@@ -57,6 +58,7 @@ class NeighborInfoRequestGateTest {
             firmwareReleaseRepository = FakeFirmwareReleaseRepository(),
             nodeRequestActions = nodeRequestActions,
             localeUnitsProvider = FakeLocaleUnitsProvider(),
+            uiPrefs = FakeUiPrefs(),
             eventFirmwareRepository = FixedEventFirmwareRepository(),
         )
 

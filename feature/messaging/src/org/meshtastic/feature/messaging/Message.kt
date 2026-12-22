@@ -124,20 +124,18 @@ import org.meshtastic.core.ui.icon.History
 import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.icon.Send
 import org.meshtastic.core.ui.icon.Warning
+import org.meshtastic.core.ui.sound.rememberRecordAudioPermissionLauncher
 import org.meshtastic.core.ui.theme.AppTheme
 import org.meshtastic.core.ui.util.LocalTvMode
+import org.meshtastic.core.ui.util.ZxRawImage
 import org.meshtastic.core.ui.util.createClipEntry
 import org.meshtastic.core.ui.util.isFromSoftKeyboard
 import org.meshtastic.core.ui.util.rememberGetFileInfo
-import org.meshtastic.core.ui.sound.rememberRecordAudioPermissionLauncher
 import org.meshtastic.core.ui.util.rememberOpenFileLauncher
 import org.meshtastic.core.ui.util.rememberOpenMultipleDocumentsLauncher
 import org.meshtastic.core.ui.util.rememberOpenMultipleFilesLauncher
-import org.meshtastic.core.ui.util.ZxRawImage
-import org.meshtastic.core.ui.util.rememberZxImageDecoder
-import org.meshtastic.feature.messaging.meshpic.MeshPicEditorDialog
-import org.meshtastic.feature.messaging.zxmedia.ZxVoiceRecordDialog
 import org.meshtastic.core.ui.util.rememberReadBytesFromUri
+import org.meshtastic.core.ui.util.rememberZxImageDecoder
 import org.meshtastic.feature.messaging.component.ActionModeTopBar
 import org.meshtastic.feature.messaging.component.DeleteMessageDialog
 import org.meshtastic.feature.messaging.component.FormattingToolbar
@@ -152,6 +150,8 @@ import org.meshtastic.feature.messaging.component.ReplySnippet
 import org.meshtastic.feature.messaging.component.ScrollToBottomFab
 import org.meshtastic.feature.messaging.component.TranslationModelDownloadDialog
 import org.meshtastic.feature.messaging.image.MonochromeImageEditorDialog
+import org.meshtastic.feature.messaging.meshpic.MeshPicEditorDialog
+import org.meshtastic.feature.messaging.zxmedia.ZxVoiceRecordDialog
 import org.meshtastic.sdk.ConnectionState
 import kotlin.math.abs
 
@@ -179,6 +179,7 @@ private val SEND_BUTTON_TOP_PADDING = 8.dp
  * @param navigateToQuickChatOptions Callback to navigate to the quick chat options screen.
  * @param navigateToFilterSettings Callback to navigate to the message filter settings screen.
  * @param onNavigateBack Callback to navigate back from this screen.
+ * @param onOpenInPanel Opens this conversation beside the main window; null hides the action.
  */
 @Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
@@ -193,6 +194,7 @@ fun MessageScreen(
     modifier: Modifier = Modifier,
     onForwardMessage: (String) -> Unit = {},
     navigateToExtNotification: () -> Unit = {},
+    onOpenInPanel: (() -> Unit)? = null,
 ) {
     val coroutineScope = rememberCoroutineScope()
     val clipboardManager = LocalClipboard.current
@@ -283,12 +285,11 @@ fun MessageScreen(
         }
     }
     var showZxVoiceDialog by rememberSaveable { mutableStateOf(false) }
-    val requestZxVoicePermission =
-        rememberRecordAudioPermissionLauncher { granted ->
-            if (granted) {
-                showZxVoiceDialog = true
-            }
+    val requestZxVoicePermission = rememberRecordAudioPermissionLauncher { granted ->
+        if (granted) {
+            showZxVoiceDialog = true
         }
+    }
 
     var sharedContact by rememberSaveable { mutableStateOf<Node?>(null) }
     val selectedMessageIds = rememberSaveable { mutableStateOf(emptySet<Long>()) }
@@ -596,6 +597,7 @@ fun MessageScreen(
                     channelIndex = channelIndex,
                     mismatchKey = isMismatchKey,
                     onNavigateBack = { onEvent(MessageScreenEvent.NavigateBack) },
+                    onOpenInPanel = onOpenInPanel,
                     channels = channels,
                     channelIndexParam = channelIndex,
                     showQuickChat = showQuickChat,
@@ -711,36 +713,36 @@ fun MessageScreen(
         }
 
         val meshPicToEdit = pendingZxImage
-    if (meshPicToEdit != null) {
-        MeshPicEditorDialog(
-            rawImage = meshPicToEdit,
-            onSendPackets = { packets ->
-                viewModel.sendMeshPicPackets(
-                    packets = packets,
-                    contactKey = contactKey,
-                    replyId = replyingToPacketId,
-                )
-                replyingToPacketId = null
-            },
-            onDismiss = { pendingZxImage = null },
-        )
-    }
+        if (meshPicToEdit != null) {
+            MeshPicEditorDialog(
+                rawImage = meshPicToEdit,
+                onSendPackets = { packets ->
+                    viewModel.sendMeshPicPackets(
+                        packets = packets,
+                        contactKey = contactKey,
+                        replyId = replyingToPacketId,
+                    )
+                    replyingToPacketId = null
+                },
+                onDismiss = { pendingZxImage = null },
+            )
+        }
 
-    if (showZxVoiceDialog) {
-        ZxVoiceRecordDialog(
-            onSendStream = { stream ->
-                viewModel.sendZxMediaStream(
-                    stream = stream,
-                    contactKey = contactKey,
-                    replyId = replyingToPacketId,
-                )
-                replyingToPacketId = null
-            },
-            onDismiss = { showZxVoiceDialog = false },
-        )
-    }
+        if (showZxVoiceDialog) {
+            ZxVoiceRecordDialog(
+                onSendStream = { stream ->
+                    viewModel.sendZxMediaStream(
+                        stream = stream,
+                        contactKey = contactKey,
+                        replyId = replyingToPacketId,
+                    )
+                    replyingToPacketId = null
+                },
+                onDismiss = { showZxVoiceDialog = false },
+            )
+        }
 
-    if (showPinnedSheet) {
+        if (showPinnedSheet) {
             PinnedMessagesSheet(
                 pinnedMessages = pinnedMessages,
                 onDismiss = { showPinnedSheet = false },

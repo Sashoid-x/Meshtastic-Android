@@ -19,8 +19,8 @@ package org.meshtastic.feature.messaging.meshpic
 import kotlin.math.roundToInt
 
 /**
- * Color palettes for MeshPic v3 (ported from `codec_v2.py` and `codec_v3.py`).
- * Each palette entry is stored as a packed `0xFFRRGGBB` Int.
+ * Color palettes for MeshPic v3 (ported from `codec_v2.py` and `codec_v3.py`). Each palette entry is stored as a packed
+ * `0xFFRRGGBB` Int.
  */
 @Suppress("MagicNumber")
 object MeshPicPalettes {
@@ -76,10 +76,11 @@ object MeshPicPalettes {
             rgb(248, 236, 214),
         )
 
-    val GRAY16 = IntArray(16) { i ->
-        val v = (i * 255f / 15f).roundToInt()
-        rgb(v, v, v)
-    }
+    val GRAY16 =
+        IntArray(16) { i ->
+            val v = (i * 255f / 15f).roundToInt()
+            rgb(v, v, v)
+        }
 
     val VGA16 =
         intArrayOf(
@@ -239,27 +240,31 @@ object MeshPicPalettes {
         }
 
         val palette =
-            boxes.map { box ->
-                var rs = 0L
-                var gs = 0L
-                var bs = 0L
-                for (px in box) {
-                    rs += (px ushr 16) and 0xFF
-                    gs += (px ushr 8) and 0xFF
-                    bs += px and 0xFF
+            boxes
+                .map { box ->
+                    var rs = 0L
+                    var gs = 0L
+                    var bs = 0L
+                    for (px in box) {
+                        rs += (px ushr 16) and 0xFF
+                        gs += (px ushr 8) and 0xFF
+                        bs += px and 0xFF
+                    }
+                    val n = box.size.coerceAtLeast(1)
+                    rgb((rs / n).toInt(), (gs / n).toInt(), (bs / n).toInt())
                 }
-                val n = box.size.coerceAtLeast(1)
-                rgb((rs / n).toInt(), (gs / n).toInt(), (bs / n).toInt())
-            }.toMutableList()
+                .toMutableList()
         while (palette.size < colorCount) {
             palette.add(0xFF000000.toInt())
         }
-        return palette.sortedBy { c ->
-            val r = (c ushr 16) and 0xFF
-            val g = (c ushr 8) and 0xFF
-            val b = c and 0xFF
-            r * 0.299 + g * 0.587 + b * 0.114
-        }.toIntArray()
+        return palette
+            .sortedBy { c ->
+                val r = (c ushr 16) and 0xFF
+                val g = (c ushr 8) and 0xFF
+                val b = c and 0xFF
+                r * 0.299 + g * 0.587 + b * 0.114
+            }
+            .toIntArray()
     }
 
     /** Perceptually-weighted RGB squared distance matching `codec_v2._perceptual_error_rgb`. */

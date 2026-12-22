@@ -16,6 +16,7 @@
  */
 package org.meshtastic.feature.xr
 
+import android.animation.ValueAnimator
 import android.content.Context
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilledTonalIconButton
@@ -23,76 +24,99 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.xr.runtime.Session
+import androidx.xr.runtime.math.Pose
+import androidx.xr.scenecore.ExperimentalGltfAnimationApi
 import androidx.xr.scenecore.GltfModel
+import androidx.xr.scenecore.GltfModelEntity
 import androidx.xr.scenecore.ImageBasedLightingAsset
 import androidx.xr.scenecore.SpatialEnvironment.SpatialEnvironmentPreference
 import androidx.xr.scenecore.scene
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
+import org.meshtastic.core.common.util.ioDispatcher
 import org.meshtastic.core.resources.Res
-import org.meshtastic.core.resources.xr_cinema_next
+import org.meshtastic.core.resources.xr_cinema_rooms
 import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.icon.Weekend
+import org.meshtastic.feature.xr.scene.holdGltfUntilCancelled
+import org.meshtastic.feature.xr.scene.loadGltfOrNull
 import java.io.File
 
 /** Where the app keeps its cinema rooms. */
-internal fun cinemaDir(context: Context): File = File(context.filesDir, CINEMA_DIR)
+internal fun cinemaDir(context: Context): File = CinemaRoomFiles.dir(context)
 
 /** The rooms in [dir], each a `<name>.glb` beside its `<name>_ibl.zip`, by name. */
-internal fun cinemaRooms(dir: File): List<CinemaRoom> = dir.listFiles { file -> file.extension == "glb" }
-    .orEmpty()
-    .map { CinemaRoom(it.nameWithoutExtension, it, File(it.parentFile, "${it.nameWithoutExtension}$IBL_SUFFIX")) }
-    .filter { it.lighting.isFile }
-    .sortedBy { it.name }
+internal fun cinemaRooms(dir: File): List<CinemaRoom> = CinemaRoomFiles.rooms(dir)
 
-/** Steps to the next of [count] rooms on each tap; after the last, [NO_ROOM] returns to the system environment. */
+/** Opens the room picker. */
 @Composable
-internal fun CinemaButton(count: Int, index: Int, onIndexChange: (Int) -> Unit) {
-    FilledTonalIconButton(
-        onClick = { onIndexChange(if (index + 1 < count) index + 1 else NO_ROOM) },
-        modifier = Modifier.size(XrTargetSize),
-    ) {
-        Icon(MeshtasticIcons.Weekend, contentDescription = stringResource(Res.string.xr_cinema_next))
+internal fun CinemaButton(onClick: () -> Unit) {
+    FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(XrTargetSize)) {
+        Icon(MeshtasticIcons.Weekend, contentDescription = stringResource(Res.string.xr_cinema_rooms))
     }
 }
 
-/** Shows [room] as the Full Space environment, lit by its own IBL; null restores the system's. */
+/**
+ * Shows [room] while [fullSpace]: its glb as a model in the room [frame], and its IBL as the environment's sky and
+ * lighting. Null, or Home Space, where app environments do not apply, restores the system's. [onApply] is told the room
+ * once its model is up, and null when it goes.
+ */
 @Composable
-internal fun CinemaEnvironment(session: Session, room: CinemaRoom?) {
-    // The environment holds its geometry natively and a model closed under it can abort the process, so a room
-    // stays loaded for the session once shown.
-    val loaded = remember(session) { mutableMapOf<CinemaRoom, SpatialEnvironmentPreference>() }
-    LaunchedEffect(session, room) {
-        val preference = room?.let { loaded[it] ?: loadRoom(session, it)?.also { made -> loaded[it] = made } }
-        session.scene.spatialEnvironment.preferredSpatialEnvironment = preference
-    }
-    DisposableEffect(session) { onDispose { session.scene.spatialEnvironment.preferredSpatialEnvironment = null } }
-}
-
-private suspend fun loadRoom(session: Session, room: CinemaRoom): SpatialEnvironmentPreference? {
-    val geometry =
-        load(room.name) { GltfModel.create(session, room.geometry.bytes(), room.geometry.name) } ?: return null
-    val lighting =
-        try {
-            load(room.name) {
-                ImageBasedLightingAsset.createFromZip(session, room.lighting.bytes(), room.lighting.name)
-            }
-        } catch (e: CancellationException) {
-            geometry.close()
-            throw e
+internal fun CinemaEnvironment(
+    frame: RoomFrame,
+    room: CinemaRoom?,
+    fullSpace: Boolean,
+    onApply: (CinemaRoom?) -> Unit = {},
+) {
+    val session = frame.session
+    val applied by rememberUpdatedState(onApply)
+    // The environment holds its lighting natively and an asset closed under it can abort the process, so a room's
+    // lighting stays loaded for the session once shown.
+    val lit = remember(session) { mutableMapOf<CinemaRoom, SpatialEnvironmentPreference>() }
+    LaunchedEffect(frame, room, fullSpace) {
+        val environment = session.scene.spatialEnvironment
+        val shown = room?.takeIf { fullSpace }
+        environment.preferredSpatialEnvironment = shown?.let {
+            lit[it] ?: loadSky(session, it)?.also { made -> lit[it] = made }
         }
-    if (lighting == null) geometry.close()
-    return lighting?.let { SpatialEnvironmentPreference(it, geometry) }
+        val model = shown?.let { loadRoomModel(session, it) } ?: return@LaunchedEffect
+        holdGltfUntilCancelled(model, onShown = { applied(if (it != null) shown else null) }) {
+            GltfModelEntity.create(session, it, Pose.Identity, frame.entity).also(::loopAnimations)
+        }
+    }
+    DisposableEffect(session) {
+        onDispose { session.scene.spatialEnvironment.preferredSpatialEnvironment = null }
+    }
+}
+
+private suspend fun loadRoomModel(session: Session, room: CinemaRoom): GltfModel? =
+    load(room.name) { room.geometry.bytes() }?.let { loadGltfOrNull(session, it, room.geometry.name) }
+
+// Geometry stays null: where the system puts an environment's geometry is not defined, so the room is our own model.
+private suspend fun loadSky(session: Session, room: CinemaRoom): SpatialEnvironmentPreference? = load(room.name) {
+    ImageBasedLightingAsset.createFromZip(session, room.lighting.bytes(), room.lighting.name)
+}
+    ?.let { SpatialEnvironmentPreference(it, null) }
+
+/** Loops [entity]'s glTF animations, as the room's fire and props flicker, unless the system removes animations. */
+@OptIn(ExperimentalGltfAnimationApi::class)
+internal fun loopAnimations(entity: GltfModelEntity) {
+    if (!ValueAnimator.areAnimatorsEnabled()) return
+    entity.getAnimations().forEach {
+        it.loop = true
+        it.start()
+    }
 }
 
 // The Path overloads only take paths inside the APK's assets, so files go in as bytes.
-private suspend fun File.bytes(): ByteArray = withContext(Dispatchers.IO) { readBytes() }
+private suspend fun File.bytes(): ByteArray = withContext(ioDispatcher) { readBytes() }
 
 private suspend fun <T> load(name: String, create: suspend () -> T): T? = try {
     create()
@@ -103,8 +127,8 @@ private suspend fun <T> load(name: String, create: suspend () -> T): T? = try {
     null
 }
 
-private const val CINEMA_DIR = "cinema"
-private const val IBL_SUFFIX = "_ibl.zip"
-
-/** A cinema room: its near-field glb and the cmgen IBL zip made from its seat. */
-internal data class CinemaRoom(val name: String, val geometry: File, val lighting: File)
+/**
+ * A cinema room: its glb in room coordinates and the cmgen IBL zip made from its seat. [litAt], when that zip was
+ * written, tells an updated room from the one whose lighting is already loaded.
+ */
+internal data class CinemaRoom(val name: String, val geometry: File, val lighting: File, val litAt: Long = 0)

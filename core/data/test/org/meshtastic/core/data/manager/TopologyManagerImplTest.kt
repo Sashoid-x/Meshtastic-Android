@@ -16,9 +16,6 @@
  */
 package org.meshtastic.core.data.manager
 
-import dev.mokkery.answering.returns
-import dev.mokkery.every
-import dev.mokkery.mock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -30,13 +27,11 @@ import okio.ByteString.Companion.toByteString
 import org.meshtastic.core.common.di.asServiceScope
 import org.meshtastic.core.database.dao.TopologyEdgeDao
 import org.meshtastic.core.database.entity.TopologyEdge
-import org.meshtastic.core.model.MqttConnectionState
 import org.meshtastic.core.model.TopologySource
-import org.meshtastic.core.repository.MqttManager
-import org.meshtastic.core.repository.NodeManager
-import org.meshtastic.core.repository.RadioConfigRepository
+import org.meshtastic.core.testing.mqtt.FakeMqttManager
+import org.meshtastic.core.testing.node.FakeNodeManager
+import org.meshtastic.core.testing.radio.FakeRadioConfigRepository
 import org.meshtastic.proto.Data
-import org.meshtastic.proto.LocalModuleConfig
 import org.meshtastic.proto.MeshPacket
 import org.meshtastic.proto.Neighbor
 import org.meshtastic.proto.NeighborInfo
@@ -117,21 +112,9 @@ class TopologyManagerImplTest {
 
     private fun createHarness(testScope: TestScope, myNodeNum: Int = 100): Harness {
         val dao = FakeTopologyEdgeDao()
-        val nodeManager: NodeManager = mock()
-        val nodeNumFlow = MutableStateFlow<Int?>(myNodeNum)
-        every { nodeManager.myNodeNum } returns nodeNumFlow
-
-        val mqttManager: MqttManager = mock()
-        val proxyActiveFlow = MutableStateFlow(false)
-        val isClientEnabledFlow = MutableStateFlow(false)
-        val mqttStateFlow = MutableStateFlow<MqttConnectionState>(MqttConnectionState.Disconnected.Idle)
-        every { mqttManager.proxyActive } returns proxyActiveFlow
-        every { mqttManager.isClientEnabled } returns isClientEnabledFlow
-        every { mqttManager.mqttConnectionState } returns mqttStateFlow
-
-        val radioConfigRepository: RadioConfigRepository = mock()
-        val moduleConfigFlow = MutableStateFlow(LocalModuleConfig.Builder().build())
-        every { radioConfigRepository.moduleConfigFlow } returns moduleConfigFlow
+        val nodeManager = FakeNodeManager().apply { setMyNodeNum(myNodeNum) }
+        val mqttManager = FakeMqttManager()
+        val radioConfigRepository = FakeRadioConfigRepository()
 
         val manager =
             TopologyManagerImpl(
@@ -142,25 +125,13 @@ class TopologyManagerImplTest {
                 scope = testScope.backgroundScope.asServiceScope(),
             )
 
-        return Harness(
-            manager = manager,
-            dao = dao,
-            mqttManager = mqttManager,
-            nodeNumFlow = nodeNumFlow,
-            proxyActiveFlow = proxyActiveFlow,
-            isClientEnabledFlow = isClientEnabledFlow,
-            mqttStateFlow = mqttStateFlow,
-        )
+        return Harness(manager = manager, dao = dao, mqttManager = mqttManager)
     }
 
     private class Harness(
         val manager: TopologyManagerImpl,
         val dao: FakeTopologyEdgeDao,
-        val mqttManager: MqttManager,
-        val nodeNumFlow: MutableStateFlow<Int?>,
-        val proxyActiveFlow: MutableStateFlow<Boolean>,
-        val isClientEnabledFlow: MutableStateFlow<Boolean>,
-        val mqttStateFlow: MutableStateFlow<MqttConnectionState>,
+        val mqttManager: FakeMqttManager,
     )
 
     @Test
@@ -523,11 +494,11 @@ class TopologyManagerImplTest {
         val harness = createHarness(this)
         assertFalse(harness.manager.isMqttActive.value)
 
-        harness.isClientEnabledFlow.value = true
+        harness.mqttManager.isClientEnabled.value = true
         runCurrent()
         assertTrue(harness.manager.isMqttActive.value)
 
-        harness.isClientEnabledFlow.value = false
+        harness.mqttManager.isClientEnabled.value = false
         runCurrent()
         assertFalse(harness.manager.isMqttActive.value)
     }

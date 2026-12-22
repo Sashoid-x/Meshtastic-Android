@@ -26,7 +26,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -64,11 +63,16 @@ fun SpatialShell(inputs: SpatialShellInputs, modifier: Modifier = Modifier, cont
     if (openAtLaunch && session != null) RequestFullSpace(session)
     val tableAvailable by rememberArTableAvailable(context, spatial)
     var tableShown by rememberSaveable { mutableStateOf(opensArTableAtLaunch(context)) }
-    val rooms = remember(context, session) { if (session == null) emptyList() else cinemaRooms(cinemaDir(context)) }
-    val roomIndex = rememberSaveable { mutableIntStateOf(NO_ROOM) }
+    val rooms = remember(context, session) { InstalledRooms(cinemaDir(context).takeIf { session != null }) }
+    val roomName = rememberSaveable { mutableStateOf<String?>(null) }
     val focus = rememberNodeFocus(session) { mapShown.value = true }
-    val fullSpace = remember(focus, rooms) { FullSpaceState(openAtLaunch, focus, rooms, mapShown, roomIndex) }
+    val fullSpace = remember(focus, rooms) { FullSpaceState(openAtLaunch, focus, rooms, mapShown, roomName) }
     val openDeskTable = if (tableAvailable) ({ tableShown = true }) else null
+    if (session != null) {
+        TrackXrSpace()
+        ReleaseQrCodesWith(session)
+        TrackCinemaRooms(rooms, fullSpace.room, spatial)
+    }
     Box(modifier.fillMaxSize()) {
         // Off XR, the map's toolbar opens the table on the camera through this.
         CompositionLocalProvider(
@@ -78,10 +82,17 @@ fun SpatialShell(inputs: SpatialShellInputs, modifier: Modifier = Modifier, cont
         ) {
             content()
         }
-        // Outside the Full Space branch: its rooms stay loaded while the app is in Home Space.
-        if (session != null) CinemaEnvironment(session, rooms.getOrNull(roomIndex.intValue))
+        // Outside the Full Space branch, so its loaded rooms are kept for the return from Home Space.
+        val frame = session?.let { rememberRoomFrame(it, fullSpace.appliedRoom, spatial) }
+        if (frame != null) {
+            CinemaEnvironment(frame, fullSpace.room, fullSpace = spatial) {
+                fullSpace.appliedRoom = it
+            }
+        }
         if (spatial) {
-            SpatialFullSpace(inputs, fullSpace)
+            if (frame != null) CinemaRoomProps(frame, fullSpace.room)
+            ChirpyCompanion(inputs.unreadMessages, fullSpace.screenPanel)
+            SpatialFullSpace(inputs, fullSpace, frame)
         } else {
             HomeSpaceToggle()
             // On a phone the same table stands on a real surface, through the camera.
@@ -90,11 +101,21 @@ fun SpatialShell(inputs: SpatialShellInputs, modifier: Modifier = Modifier, cont
     }
 }
 
-/** The node "Show in 3D" asked for, until the map has centered on it. [show] is null without an XR session. */
+/**
+ * The node "Show in 3D" asked for: [nodeId] until the map has centered on it, [selectedNodeId] until another is asked
+ * for. [show] is null without an XR session.
+ */
 @Stable
-internal class NodeFocus(private val state: MutableState<Long?>, val show: ((Int) -> Unit)?) {
+internal class NodeFocus(
+    private val state: MutableState<Long?>,
+    private val selected: MutableState<Long?>,
+    val show: ((Int) -> Unit)?,
+) {
     val nodeId: Long?
         get() = state.value
+
+    val selectedNodeId: Long?
+        get() = selected.value
 
     fun clear() {
         state.value = null
@@ -105,16 +126,18 @@ internal class NodeFocus(private val state: MutableState<Long?>, val show: ((Int
 @Composable
 private fun rememberNodeFocus(session: Session?, onShow: () -> Unit): NodeFocus {
     val state = rememberSaveable { mutableStateOf<Long?>(null) }
+    val selected = rememberSaveable { mutableStateOf<Long?>(null) }
     val shown by rememberUpdatedState(onShow)
     return remember(session) {
         val show = session?.let { xr ->
             { nodeNum: Int ->
                 state.value = nodeNum.toLong()
+                selected.value = nodeNum.toLong()
                 shown()
                 xr.scene.requestFullSpace()
             }
         }
-        NodeFocus(state, show)
+        NodeFocus(state, selected, show)
     }
 }
 
@@ -122,13 +145,13 @@ internal const val NO_ROOM = -1
 
 /**
  * Opens the terrain table on the camera, for a phone's map toolbar: null on Android XR, where the orbiter's map button
- * opens it beside the panel, on unsupported ARCore devices, and outside [SpatialShell].
+ * opens it in front of the panel, on unsupported ARCore devices, and outside [SpatialShell].
  */
 @Suppress("CompositionLocalAllowlist") // Platform capability, matching core:ui map providers.
 val LocalOpenDeskTable = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 /** Elevates dialogs in Full Space; [SpatialDialog] opens a plain window in Home Space. */
-private val SpatialDialogHost: DialogHost = { onDismissRequest, properties, content ->
+internal val SpatialDialogHost: DialogHost = { onDismissRequest, properties, content ->
     // SpatialDialog remembers its first content lambda with no key; read the latest through state.
     val currentContent by rememberUpdatedState(content)
     SpatialDialog(

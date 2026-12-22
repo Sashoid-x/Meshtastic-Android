@@ -31,9 +31,12 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import org.meshtastic.core.common.util.CommonUri
 import org.meshtastic.core.navigation.ContactsRoute
 import org.meshtastic.core.navigation.NodesRoute
+import org.meshtastic.core.navigation.PanelOpener
+import org.meshtastic.core.navigation.PanelTarget
 import org.meshtastic.core.navigation.SettingsRoute
 import org.meshtastic.core.navigation.replaceLast
 import org.meshtastic.core.ui.component.ScrollToTopEvent
+import org.meshtastic.core.ui.component.openAction
 import org.meshtastic.feature.messaging.QuickChatScreen
 import org.meshtastic.feature.messaging.QuickChatViewModel
 import org.meshtastic.feature.messaging.ui.contact.AdaptiveContactsScreen
@@ -45,13 +48,8 @@ import org.meshtastic.feature.messaging.ui.sharing.ShareScreen
 fun EntryProviderScope<NavKey>.contactsGraph(
     backStack: NavBackStack<NavKey>,
     scrollToTopEvents: Flow<ScrollToTopEvent> = MutableSharedFlow(),
-    // Routed through the app-shell UIViewModel so pending imports land on the same instance
-    // observed by SharedDialogs. The entry must NOT resolve its own UIViewModel via metroViewModel()
-    // because rememberViewModelStoreNavEntryDecorator gives each NavKey its own ViewModelStore,
-    // which would split the producer and consumer of requestChannelSet / sharedContactRequested.
-    // Mandatory: a no-op default can silently recreate the ownership regression by hiding a
-    // missing wiring at a call site. Callers must wire the app-shell handler explicitly.
     onHandleDeepLink: (CommonUri, onInvalid: () -> Unit) -> Unit,
+    panelOpener: PanelOpener? = null,
 ) {
     entry<ContactsRoute.Contacts>(metadata = { ListDetailSceneStrategy.listPane() }) {
         ContactsEntryContent(
@@ -78,6 +76,7 @@ fun EntryProviderScope<NavKey>.contactsGraph(
             onNavigateBack = dropUnlessResumed { backStack.removeLastOrNull() },
             onForwardMessage = { text -> backStack.add(ContactsRoute.Share(text)) },
             navigateToExtNotification = dropUnlessResumed { backStack.add(SettingsRoute.ExtNotification) },
+            onOpenInPanel = panelOpener.openAction(PanelTarget.Chat(contactKey)),
         )
     }
 

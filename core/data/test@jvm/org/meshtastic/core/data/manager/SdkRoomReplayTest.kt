@@ -65,12 +65,14 @@ import org.meshtastic.core.testing.packet.FakeStoreForwardPacketHandler
 import org.meshtastic.core.testing.packet.FakeTelemetryPacketHandler
 import org.meshtastic.core.testing.platform.FakeMeshNotificationManager
 import org.meshtastic.core.testing.platform.FakePlatformAnalytics
+import org.meshtastic.core.testing.prefs.FakeAppPreferences
 import org.meshtastic.core.testing.prefs.FakeMeshBeaconPrefs
 import org.meshtastic.core.testing.prefs.FakeMeshLogPrefs
 import org.meshtastic.core.testing.prefs.FakeNotificationPrefs
 import org.meshtastic.core.testing.radio.FakeRadioConfigRepository
 import org.meshtastic.core.testing.radio.FakeRadioInterfaceService
 import org.meshtastic.core.testing.radio.FakeServiceRepository
+import org.meshtastic.core.testing.topology.FakeTopologyManager
 import org.meshtastic.proto.ChannelSet
 import org.meshtastic.proto.ChannelSettings
 import org.meshtastic.proto.Data
@@ -566,7 +568,9 @@ internal fun createRoomReplayProjection(
             meshBeaconRepository = MeshBeaconRepository(beaconPrefs, scope),
             radioInterfaceService = radio,
             activeConversationTracker = ActiveConversationTracker(),
+            uiPrefs = FakeAppPreferences().ui,
             scope = serviceScope,
+            topologyManager = FakeTopologyManager(),
         )
     val recordingData =
         object : MeshDataHandler by data {

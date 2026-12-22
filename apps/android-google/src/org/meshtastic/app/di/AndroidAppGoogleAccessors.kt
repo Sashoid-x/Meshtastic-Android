@@ -20,8 +20,14 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesTo
 import org.meshtastic.app.ai.appfunctions.AppFunctionStateSync
 import org.meshtastic.app.ai.appfunctions.MeshtasticAppFunctions
+import org.meshtastic.app.xr.CinemaBoardsHost
+import org.meshtastic.app.xr.PalmStatusHost
+import org.meshtastic.app.xr.RooftopHost
+import org.meshtastic.app.xr.TableDownloadHost
+import org.meshtastic.app.xr.TableWeatherHost
 import org.meshtastic.app.xr.TerrainKeeperHost
 import org.meshtastic.app.xr.TrafficHost
+import org.meshtastic.feature.xr.PhotorealFeed
 
 /** Bindings read by google-flavor Android services, which the graph does not construct. */
 @ContributesTo(AppScope::class)
@@ -30,4 +36,10 @@ interface AndroidAppGoogleAccessors {
     val appFunctionStateSync: AppFunctionStateSync
     val terrainKeeperHost: TerrainKeeperHost
     val trafficHost: TrafficHost
+    val tableDownloadHost: TableDownloadHost
+    val cinemaBoardsHost: CinemaBoardsHost
+    val tableWeatherHost: TableWeatherHost
+    val palmStatusHost: PalmStatusHost
+    val rooftopHost: RooftopHost
+    val photorealFeed: PhotorealFeed
 }

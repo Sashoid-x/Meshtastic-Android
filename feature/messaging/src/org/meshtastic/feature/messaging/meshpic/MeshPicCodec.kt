@@ -94,7 +94,8 @@ object MeshPicCodec {
         private var acc = 0
         private var nbits = 0
 
-        val byteSize: Int get() = buf.size + if (nbits > 0) 1 else 0
+        val byteSize: Int
+            get() = buf.size + if (nbits > 0) 1 else 0
 
         fun writeBits(value: Int, count: Int) {
             for (i in count - 1 downTo 0) {
@@ -240,11 +241,7 @@ object MeshPicCodec {
         val hasOrig = if (encW != origW || encH != origH) 1 else 0
         val isAuto = if (paletteId == MeshPicPalettes.AUTO_ID) 1 else 0
         val b0 =
-            ((kind and 0x3) shl 6) or
-                ((engine and 0x3) shl 4) or
-                (hasOrig shl 3) or
-                (isAuto shl 2) or
-                (submode and 0x3)
+            ((kind and 0x3) shl 6) or ((engine and 0x3) shl 4) or (hasOrig shl 3) or (isAuto shl 2) or (submode and 0x3)
         val out = ArrayList<Byte>()
         out.add(b0.toByte())
         out.add((paletteId and 0xFF).toByte())
@@ -304,14 +301,17 @@ object MeshPicCodec {
                 colors = 2
                 bpp = 1
             }
+
             KIND_V2 -> {
                 colors = 8
                 bpp = 3
             }
+
             KIND_V3_4BIT -> {
                 colors = 16
                 bpp = 4
             }
+
             else -> return null
         }
 
@@ -322,6 +322,7 @@ object MeshPicCodec {
                 paletteName = "MONO1"
                 palette = MeshPicPalettes.MONO1
             }
+
             isAuto == 1 -> {
                 val palBytes = colors * 3
                 if (pos + palBytes > stream.size) return null
@@ -335,11 +336,13 @@ object MeshPicCodec {
                 pos += palBytes
                 paletteName = if (kind == KIND_V2) "AUTO8" else "AUTO16"
             }
+
             kind == KIND_V2 -> {
                 val entry = MeshPicPalettes.FIXED_8[paletteId] ?: return null
                 paletteName = entry.first
                 palette = entry.second
             }
+
             else -> {
                 val entry = MeshPicPalettes.FIXED_16[paletteId] ?: return null
                 paletteName = entry.first
@@ -505,34 +508,37 @@ object MeshPicCodec {
         val acArrays = Array(nCh) { DoubleArray(coords.size) }
 
         for (c in 0 until nCh) {
-            val plane = Array(eh) { y ->
-                DoubleArray(ew) { x ->
-                    val px = small[y * ew + x]
-                    if (isGray) {
-                        val r = ((px ushr 16) and 0xFF) / 255.0
-                        val g = ((px ushr 8) and 0xFF) / 255.0
-                        val b = (px and 0xFF) / 255.0
-                        r * 0.299 + g * 0.587 + b * 0.114
-                    } else {
-                        val shift = (2 - c) * 8
-                        ((px ushr shift) and 0xFF) / 255.0
+            val plane =
+                Array(eh) { y ->
+                    DoubleArray(ew) { x ->
+                        val px = small[y * ew + x]
+                        if (isGray) {
+                            val r = ((px ushr 16) and 0xFF) / 255.0
+                            val g = ((px ushr 8) and 0xFF) / 255.0
+                            val b = (px and 0xFF) / 255.0
+                            r * 0.299 + g * 0.587 + b * 0.114
+                        } else {
+                            val shift = (2 - c) * 8
+                            ((px ushr shift) and 0xFF) / 255.0
+                        }
                     }
                 }
-            }
-            val tmp = Array(eh) { y ->
-                DoubleArray(ew) { u ->
-                    var sum = 0.0
-                    for (x in 0 until ew) sum += plane[y][x] * cw[u][x]
-                    sum
+            val tmp =
+                Array(eh) { y ->
+                    DoubleArray(ew) { u ->
+                        var sum = 0.0
+                        for (x in 0 until ew) sum += plane[y][x] * cw[u][x]
+                        sum
+                    }
                 }
-            }
-            val dct = Array(eh) { v ->
-                DoubleArray(ew) { u ->
-                    var sum = 0.0
-                    for (y in 0 until eh) sum += ch[v][y] * tmp[y][u]
-                    sum
+            val dct =
+                Array(eh) { v ->
+                    DoubleArray(ew) { u ->
+                        var sum = 0.0
+                        for (y in 0 until eh) sum += ch[v][y] * tmp[y][u]
+                        sum
+                    }
                 }
-            }
             dcBytes[c] = ((dct[0][0] / dcMax).coerceIn(0.0, 1.0) * 255.0).roundToInt().toByte()
             for (i in coords.indices) {
                 val (v, u) = coords[i]
@@ -602,29 +608,31 @@ object MeshPicCodec {
         val br = BitReader(payload.copyOfRange(nCh + 1, payload.size))
         val dcMax = sqrt((hdr.encW * hdr.encH).toDouble()).coerceAtLeast(1.0)
 
-        val channels = Array(nCh) { c ->
-            val dct = Array(hdr.encH) { DoubleArray(hdr.encW) }
-            dct[0][0] = (dcBytes[c] / 255.0) * dcMax
-            val count = br.readExpGolombSigned().coerceIn(0, coords.size)
-            for (i in 0 until count) {
-                val (v, u) = coords[i]
-                dct[v][u] = br.readExpGolombSigned() * qStep
-            }
-            val tmp = Array(hdr.encH) { y ->
-                DoubleArray(hdr.encW) { u ->
+        val channels =
+            Array(nCh) { c ->
+                val dct = Array(hdr.encH) { DoubleArray(hdr.encW) }
+                dct[0][0] = (dcBytes[c] / 255.0) * dcMax
+                val count = br.readExpGolombSigned().coerceIn(0, coords.size)
+                for (i in 0 until count) {
+                    val (v, u) = coords[i]
+                    dct[v][u] = br.readExpGolombSigned() * qStep
+                }
+                val tmp =
+                    Array(hdr.encH) { y ->
+                        DoubleArray(hdr.encW) { u ->
+                            var sum = 0.0
+                            for (v in 0 until hdr.encH) sum += ch[v][y] * dct[v][u]
+                            sum
+                        }
+                    }
+                DoubleArray(hdr.encW * hdr.encH) { idx ->
+                    val y = idx / hdr.encW
+                    val x = idx % hdr.encW
                     var sum = 0.0
-                    for (v in 0 until hdr.encH) sum += ch[v][y] * dct[v][u]
-                    sum
+                    for (u in 0 until hdr.encW) sum += tmp[y][u] * cw[u][x]
+                    sum.coerceIn(0.0, 1.0)
                 }
             }
-            DoubleArray(hdr.encW * hdr.encH) { idx ->
-                val y = idx / hdr.encW
-                val x = idx % hdr.encW
-                var sum = 0.0
-                for (u in 0 until hdr.encW) sum += tmp[y][u] * cw[u][x]
-                sum.coerceIn(0.0, 1.0)
-            }
-        }
 
         val argbSmall =
             IntArray(hdr.encW * hdr.encH) { i ->
@@ -719,6 +727,7 @@ object MeshPicCodec {
                 palette = MeshPicPalettes.MONO1
                 isGray = true
             }
+
             "AUTO8" -> {
                 kind = KIND_V2
                 bpp = 3
@@ -726,6 +735,7 @@ object MeshPicCodec {
                 palette = MeshPicPalettes.buildAdaptivePalette(argb, 8)
                 isGray = false
             }
+
             "AUTO16" -> {
                 kind = KIND_V3_4BIT
                 bpp = 4
@@ -733,6 +743,7 @@ object MeshPicCodec {
                 palette = MeshPicPalettes.buildAdaptivePalette(argb, 16)
                 isGray = false
             }
+
             else -> {
                 val fixed = MeshPicPalettes.fixedByName(resolvedPalName) ?: (10 to MeshPicPalettes.GRAY16)
                 paletteId = fixed.first
@@ -798,12 +809,13 @@ object MeshPicCodec {
                 dct?.second ?: bestSharp
             } else {
                 bestSharp
-            } ?: run {
-                val tiny = resizeArgb(argb, width, height, 8, 8)
-                val idx = MeshPicPalettes.quantize(tiny, 8, 8, palette, dither = false)
-                val h = packHeader(kind, ENGINE_RAW, 0, paletteId, palette, 8, 8, width, height)
-                h + encodeRaw(idx, bpp).second
             }
+                ?: run {
+                    val tiny = resizeArgb(argb, width, height, 8, 8)
+                    val idx = MeshPicPalettes.quantize(tiny, 8, 8, palette, dither = false)
+                    val h = packHeader(kind, ENGINE_RAW, 0, paletteId, palette, 8, 8, width, height)
+                    h + encodeRaw(idx, bpp).second
+                }
 
         val hdr = unpackHeader(finalStream)
         val engineName =
@@ -898,8 +910,24 @@ object MeshPicCodec {
                 val c01 = src[y1 * sw + x0]
                 val c11 = src[y1 * sw + x1]
 
-                val r = bilerp((c00 ushr 16) and 0xFF, (c10 ushr 16) and 0xFF, (c01 ushr 16) and 0xFF, (c11 ushr 16) and 0xFF, fx, fy)
-                val g = bilerp((c00 ushr 8) and 0xFF, (c10 ushr 8) and 0xFF, (c01 ushr 8) and 0xFF, (c11 ushr 8) and 0xFF, fx, fy)
+                val r =
+                    bilerp(
+                        (c00 ushr 16) and 0xFF,
+                        (c10 ushr 16) and 0xFF,
+                        (c01 ushr 16) and 0xFF,
+                        (c11 ushr 16) and 0xFF,
+                        fx,
+                        fy,
+                    )
+                val g =
+                    bilerp(
+                        (c00 ushr 8) and 0xFF,
+                        (c10 ushr 8) and 0xFF,
+                        (c01 ushr 8) and 0xFF,
+                        (c11 ushr 8) and 0xFF,
+                        fx,
+                        fy,
+                    )
                 val b = bilerp(c00 and 0xFF, c10 and 0xFF, c01 and 0xFF, c11 and 0xFF, fx, fy)
                 dst[y * dw + x] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
             }

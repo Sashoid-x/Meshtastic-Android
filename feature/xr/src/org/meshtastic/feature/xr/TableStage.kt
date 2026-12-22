@@ -14,12 +14,9 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-@file:Suppress("MagicNumber")
 
 package org.meshtastic.feature.xr
 
-import android.os.Handler
-import android.os.Looper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +38,7 @@ import androidx.xr.scenecore.InteractableComponent
 import androidx.xr.scenecore.KhronosUnlitMaterial
 import androidx.xr.scenecore.MeshEntity
 import androidx.xr.scenecore.MeshSubsetTopology
+import androidx.xr.scenecore.PanelEntity
 import androidx.xr.scenecore.Space
 import androidx.xr.scenecore.VertexAttribute
 import androidx.xr.scenecore.VertexAttributeType
@@ -54,6 +52,8 @@ import org.meshtastic.feature.map.terrain.spatial.SpatialWheelDrag
 import org.meshtastic.feature.map.terrain.spatial.SpatialWheelLayout
 import org.meshtastic.feature.map.terrain.spatial.SpatialWheelMotion
 import org.meshtastic.feature.map.terrain.spatial.Vec3
+import org.meshtastic.feature.xr.scene.mainExecutor
+import org.meshtastic.feature.xr.scene.releaseEntity
 import java.util.concurrent.Executor
 import kotlin.math.PI
 
@@ -70,6 +70,7 @@ internal class TableStage(
     val rootScale: Float,
     private val plate: Plate,
     private val handle: CustomMesh,
+    val grab: TableGrab = TableGrab(),
 ) {
     /** Each hand's ray on the plate, with the wheel's yaw as it fell. */
     val plateHits: SharedFlow<PlateHit> = plate.hits
@@ -77,14 +78,15 @@ internal class TableStage(
     /** Puts the controls where the root is now; set while they are up. */
     var placeControls: (() -> Unit)? = null
     private var rootPose: Pose? = null
+    private val home = root.parent
 
     /** The root's pose in the main panel's frame, as of now. */
-    fun currentRootPose(): Pose = root.getPose().also { rootPose = it }
+    fun currentRootPose(): Pose = root.poseIn(home).also { rootPose = it }
 
     /** The system moves the root without telling the app, so each frame asks where it is and moves the controls. */
     fun followRoot() {
         if (isGone) return
-        if (root.getPose() != rootPose) placeControls?.invoke()
+        if (root.poseIn(home) != rootPose) placeControls?.invoke()
     }
 
     private var ground: (() -> Unit)? = null
@@ -160,6 +162,7 @@ internal class TableStage(
 @Composable
 internal fun rememberTableStage(
     session: Session,
+    host: WallScreen?,
     motion: SpatialWheelMotion,
     tipped: Boolean,
     description: String,
@@ -168,20 +171,18 @@ internal fun rememberTableStage(
     var stage by remember { mutableStateOf<TableStage?>(null) }
     val report by rememberUpdatedState(onTable)
     // The wheel's input callbacks and its per-frame steps share one state, so both run on the main thread.
-    val mainExecutor = remember {
-        val handler = Handler(Looper.getMainLooper())
-        Executor { handler.post(it) }
-    }
-    LaunchedEffect(session, tipped) {
+    LaunchedEffect(session, tipped, host) {
         // Before any entity: a cancel while this suspends would leave them in the scene with nothing to dispose them.
         val material = KhronosUnlitMaterial.create(session, AlphaMode.OPAQUE)
         material.setBaseColorFactor(Vector4(1f, 1f, 1f, 1f))
         val handle = createMesh(session, handleMeshData(TABLE_DISK_RADIUS))
-        val root = createRoot(session, tipped, handle, material, mainExecutor)
+        val grab = TableGrab()
+        val panel = host?.panel ?: session.scene.mainPanelEntity
+        val root = createRoot(session, panel, tipped, handle, material, mainExecutor, grab)
         root.entity.contentDescription = description
         val wheel = Entity.create(session, "wheel", Pose(Vector3.Zero, yawRotation(motion.shown)), root.entity)
         val plate = createPlate(session, root.entity, PlateSpec(TABLE_DISK_RADIUS, material, motion), mainExecutor)
-        val made = TableStage(root.entity, wheel, material, root.scale, plate, handle)
+        val made = TableStage(root.entity, wheel, material, root.scale, plate, handle, grab)
         made.hang(root.bar)
         stage = made
         report(made.root)
@@ -200,30 +201,31 @@ internal fun rememberTableStage(
  * Entities go before the meshes and material they borrow: the native side aborts if either is released while an entity
  * still holds it, and detaching an entity does not release it.
  */
-@Suppress("DEPRECATION")
 internal fun destroy(entities: List<Entity>, meshes: List<CustomMesh>) {
-    entities.forEach { it.dispose() }
+    entities.forEach(::releaseEntity)
     meshes.forEach { it.close() }
 }
 
 /**
- * A root beside the main panel's right edge, scaled so the table is its real size whatever the panel's scale. The root
- * draws the grab bar at the table's front: the system moves an entity by its own shape, so pinching the bar carries the
- * whole table, and the ring around the wheel is left for turning it.
+ * A root in front of the main panel and under its lower edge, in the central band of view, scaled so the table is its
+ * real size whatever the panel's scale. The root draws the grab bar at the table's front: the system moves an entity by
+ * its own shape, so pinching the bar carries the whole table, and the ring around the wheel is left for turning it.
  */
 private fun createRoot(
     session: Session,
+    panel: PanelEntity,
     tipped: Boolean,
     handle: CustomMesh,
     material: KhronosUnlitMaterial,
     executor: Executor,
+    grab: TableGrab,
 ): Root {
-    val panel = session.scene.mainPanelEntity
     val size = panel.size
     val scale = panel.getScale(Space.ACTIVITY)
     val fit = SpatialVolumeFit(TABLE_VOLUME_METERS, TABLE_VOLUME_METERS, TABLE_DISK_RADIUS)
     val reach = fit.diskRadius + SpatialWheelLayout.REACH + TABLE_GAP_METERS
-    val at = Vector3((size.width / 2f + reach / scale), -size.height * DROP_FRACTION, 0f)
+    // The far rim stays in front of the panel, so the panel's lower edge shows over the ground.
+    val at = Vector3(0f, -size.height / 2f - TABLE_DROP_METERS / scale, reach / scale)
     val pose =
         if (tipped) {
             // In front of the panel's lower half, its far side tipped up, so the console's camera sees the table
@@ -245,6 +247,7 @@ private fun createRoot(
             val direction = Vec3(event.direction.x, event.direction.y, event.direction.z)
             when (event.action) {
                 InputEvent.Action.DOWN -> {
+                    grab.onDown?.invoke()
                     val grip = bar.getPose(Space.ACTIVITY).translation
                     val away = Vector3(grip.x - origin.x, grip.y - origin.y, grip.z - origin.z)
                     drag = RayDrag(origin, direction, away.length)
@@ -264,7 +267,10 @@ private fun createRoot(
 
                 InputEvent.Action.UP,
                 InputEvent.Action.CANCEL,
-                -> drag = null
+                -> {
+                    drag = null
+                    grab.onUp?.invoke()
+                }
 
                 else -> Unit
             }
@@ -280,7 +286,8 @@ private class Root(val entity: Entity, val bar: Entity, val scale: Float)
 private fun handleMeshData(diskRadius: Float): TerrainMeshData {
     val acc = MeshAccumulator()
     val front = diskRadius + SpatialWheelLayout.REACH + HANDLE_GAP
-    acc.box(0f, PLATE_TOP - HANDLE_DROP, front, HANDLE_HALF_LENGTH, HANDLE_HALF, HANDLE_HALF, Rgb(0.82f, 0.84f, 0.88f))
+    val color = Rgb(HANDLE_RED, HANDLE_GREEN, HANDLE_BLUE)
+    acc.box(0f, PLATE_TOP - HANDLE_DROP, front, HANDLE_HALF_LENGTH, HANDLE_HALF, HANDLE_HALF, color)
     return acc.build()
 }
 
@@ -294,7 +301,7 @@ private fun createPlate(session: Session, root: Entity, spec: PlateSpec, mainExe
     val acc = MeshAccumulator()
     // Out past the knobs, so the ring around the wheel is there to point at and drag.
     val radius = diskRadius + SpatialWheelLayout.REACH + PLATE_MARGIN
-    acc.disk(radius, PLATE_TOP - 2 * PLATE_HALF, PLATE_TOP, Rgb(0.1f, 0.1f, 0.12f))
+    acc.disk(radius, PLATE_TOP - 2 * PLATE_HALF, PLATE_TOP, Rgb(PLATE_RED, PLATE_GREEN, PLATE_BLUE))
     val mesh = createMesh(session, acc.build())
     val entity = MeshEntity.create(session, mesh, listOf(material), 0, Pose.Identity, root)
     var drag: SpatialWheelDrag? = null
@@ -363,12 +370,12 @@ internal fun createMesh(session: Session, data: TerrainMeshData): CustomMesh {
     var maxY = -Float.MAX_VALUE
     var maxZ = -Float.MAX_VALUE
     for (i in 0 until data.vertexCount) {
-        minX = minOf(minX, data.positions[i * 3])
-        maxX = maxOf(maxX, data.positions[i * 3])
-        minY = minOf(minY, data.positions[i * 3 + 1])
-        maxY = maxOf(maxY, data.positions[i * 3 + 1])
-        minZ = minOf(minZ, data.positions[i * 3 + 2])
-        maxZ = maxOf(maxZ, data.positions[i * 3 + 2])
+        minX = minOf(minX, data.positions[i * POSITION_STRIDE])
+        maxX = maxOf(maxX, data.positions[i * POSITION_STRIDE])
+        minY = minOf(minY, data.positions[i * POSITION_STRIDE + 1])
+        maxY = maxOf(maxY, data.positions[i * POSITION_STRIDE + 1])
+        minZ = minOf(minZ, data.positions[i * POSITION_STRIDE + 2])
+        maxZ = maxOf(maxZ, data.positions[i * POSITION_STRIDE + 2])
     }
     return CustomMesh.BuilderFromMeshData(session, layout)
         .addVertexData(data.vertexBuffer())
@@ -380,13 +387,13 @@ internal fun createMesh(session: Session, data: TerrainMeshData): CustomMesh {
 
 /** A rotation about +y by [radians], the sense the wheel's yaw is in. */
 internal fun yawRotation(radians: Float): Quaternion =
-    Quaternion.fromAxisAngle(Vector3.Up, radians * 180f / PI.toFloat())
+    Quaternion.fromAxisAngle(Vector3.Up, radians * DEGREES_PER_HALF_TURN / PI.toFloat())
 
 /** The map is a circle in a square one model unit on a side, whatever ground it shows. */
 internal const val TABLE_DISK_RADIUS = 0.5f
 private const val TABLE_VOLUME_METERS = 0.8f
 private const val TABLE_GAP_METERS = 0.12f
-private const val DROP_FRACTION = 0.25f
+private const val TABLE_DROP_METERS = 0.15f
 private const val PLATE_HALF = 0.004f
 private const val PLATE_MARGIN = 0.012f
 private const val HANDLE_GAP = 0.04f
@@ -404,3 +411,11 @@ private const val PLATE_HIT_BUFFER = 64
 private const val HAND_LEFT = 0
 private const val HAND_RIGHT = 1
 private const val HAND_OTHER = 2
+private const val HANDLE_RED = 0.82f
+private const val HANDLE_GREEN = 0.84f
+private const val HANDLE_BLUE = 0.88f
+private const val PLATE_RED = 0.1f
+private const val PLATE_GREEN = 0.1f
+private const val PLATE_BLUE = 0.12f
+private const val POSITION_STRIDE = 3
+private const val DEGREES_PER_HALF_TURN = 180f

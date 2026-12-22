@@ -215,9 +215,7 @@ fun ZxVoiceMessageCard(messageId: String, voice: ZxVoiceCodec.ZxVoiceMessage, mo
     }
 }
 
-/**
- * Aggregated state of a multi-part MeshVoice image/voice transfer computed from the messages in the chat list.
- */
+/** Aggregated state of a multi-part MeshVoice image/voice transfer computed from the messages in the chat list. */
 data class ZxMediaGroupSummary(
     val primaryUuid: Long,
     val msgId: Int,
@@ -229,7 +227,8 @@ data class ZxMediaGroupSummary(
     val fromLocal: Boolean,
     val assembledStream: ByteArray?,
 ) {
-    val isComplete: Boolean get() = uniquePartsCount >= partCount && assembledStream != null
+    val isComplete: Boolean
+        get() = uniquePartsCount >= partCount && assembledStream != null
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -259,14 +258,11 @@ data class ZxMediaGroupSummary(
     }
 }
 
-data class ZxMediaIndex(
-    val primaryGroups: Map<Long, ZxMediaGroupSummary>,
-    val hiddenUuids: Set<Long>,
-)
+data class ZxMediaIndex(val primaryGroups: Map<Long, ZxMediaGroupSummary>, val hiddenUuids: Set<Long>)
 
 /**
- * Groups all [ZxFrame] packets in [messages] by `(fromLocal, user.id, msgId)` so each multi-part MeshVoice image or voice
- * message renders as a single chat bubble with live send/receive progress.
+ * Groups all [ZxFrame] packets in [messages] by `(fromLocal, user.id, msgId)` so each multi-part MeshVoice image or
+ * voice message renders as a single chat bubble with live send/receive progress.
  */
 fun buildZxMediaIndex(messages: List<Message>): ZxMediaIndex {
     data class Key(val fromLocal: Boolean, val senderNum: Int, val msgId: Int)
@@ -327,18 +323,15 @@ fun buildZxMediaIndex(messages: List<Message>): ZxMediaIndex {
         }
 
         val uniqueEntries = byPart.values
-        val sentCount =
-            uniqueEntries.count {
-                it.message.status == MessageStatus.ENROUTE ||
-                    it.message.status == MessageStatus.DELIVERED ||
-                    it.message.status == MessageStatus.SFPP_ROUTING ||
-                    it.message.status == MessageStatus.SFPP_CONFIRMED
-            }
-        val deliveredCount =
-            uniqueEntries.count {
+        val sentCount = uniqueEntries.count {
+            it.message.status == MessageStatus.ENROUTE ||
                 it.message.status == MessageStatus.DELIVERED ||
-                    it.message.status == MessageStatus.SFPP_CONFIRMED
-            }
+                it.message.status == MessageStatus.SFPP_ROUTING ||
+                it.message.status == MessageStatus.SFPP_CONFIRMED
+        }
+        val deliveredCount = uniqueEntries.count {
+            it.message.status == MessageStatus.DELIVERED || it.message.status == MessageStatus.SFPP_CONFIRMED
+        }
         val errorCount = uniqueEntries.count { it.message.status == MessageStatus.ERROR }
 
         primaryGroups[primary.message.uuid] =
@@ -395,12 +388,13 @@ fun ZxMediaGroupCard(summary: ZxMediaGroupSummary, modifier: Modifier = Modifier
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         when {
             picture != null -> ZxImageMessageCard(picture = picture)
+
             voice != null -> ZxVoiceMessageCard(messageId = summary.primaryUuid.toString(), voice = voice)
+
             else -> {
                 Column(
                     modifier =
-                    Modifier
-                        .widthIn(min = CARD_MIN_WIDTH_DP.dp, max = CARD_MAX_WIDTH_DP.dp)
+                    Modifier.widthIn(min = CARD_MIN_WIDTH_DP.dp, max = CARD_MAX_WIDTH_DP.dp)
                         .clip(RoundedCornerShape(CARD_CORNER_RADIUS_DP.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f))
                         .border(
@@ -437,11 +431,7 @@ fun ZxMediaGroupCard(summary: ZxMediaGroupSummary, modifier: Modifier = Modifier
  */
 @Suppress("MagicNumber")
 @Composable
-fun ZxImageEditorDialog(
-    rawImage: ZxRawImage,
-    onSendStream: (ByteArray) -> Unit,
-    onDismiss: () -> Unit,
-) {
+fun ZxImageEditorDialog(rawImage: ZxRawImage, onSendStream: (ByteArray) -> Unit, onDismiss: () -> Unit) {
     var packetBudget by remember { mutableIntStateOf(4) }
     var useColor by remember { mutableStateOf(true) }
 
@@ -564,7 +554,7 @@ fun ZxVoiceRecordDialog(onSendStream: (ByteArray) -> Unit, onDismiss: () -> Unit
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = if (isRecording) "Запись… $seconds.${tenths} с / 15 с" else "Подготовка микрофона…",
+                        text = if (isRecording) "Запись… $seconds.$tenths с / 15 с" else "Подготовка микрофона…",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -628,7 +618,10 @@ fun ZxVoiceRecordDialog(onSendStream: (ByteArray) -> Unit, onDismiss: () -> Unit
 
                     Text(
                         text =
-                        "${NumberFormatter.format(trimDurationSec, 1)} с · ${encoded.size} байт · $partCount сообщ.",
+                        "${NumberFormatter.format(
+                            trimDurationSec,
+                            1,
+                        )} с · ${encoded.size} байт · $partCount сообщ.",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

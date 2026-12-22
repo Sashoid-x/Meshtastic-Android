@@ -116,10 +116,10 @@ class SignalSurveyRepositoryImplTest {
             )
     }
 
-    private fun heardNow() = MeshPacket.Builder()
+    private fun heardNow(from: Int = 0x1234, rxTime: Int = (clock / 1000).toInt()) = MeshPacket.Builder()
         .also { wb ->
-            wb.from = 0x1234
-            wb.rx_time = (clock / 1000).toInt()
+            wb.from = from
+            wb.rx_time = rxTime
             wb.rx_rssi = -101
             wb.rx_snr = 4.5f
             wb.transport_mechanism = MeshPacket.TransportMechanism.TRANSPORT_LORA

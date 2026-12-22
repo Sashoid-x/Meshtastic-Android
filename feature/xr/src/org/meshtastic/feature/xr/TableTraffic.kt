@@ -18,7 +18,6 @@ package org.meshtastic.feature.xr
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
@@ -26,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.xr.compose.platform.LocalSession
 import androidx.xr.compose.platform.LocalSpatialCapabilities
 import androidx.xr.runtime.Session
@@ -34,12 +34,15 @@ import androidx.xr.runtime.math.Vector3
 import androidx.xr.scenecore.CustomMesh
 import androidx.xr.scenecore.Entity
 import androidx.xr.scenecore.MeshEntity
-import kotlinx.coroutines.Dispatchers
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import org.meshtastic.core.common.util.ioDispatcher
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.xr_table_traffic
 import org.meshtastic.feature.map.terrain.spatial.LatLon
@@ -47,8 +50,9 @@ import org.meshtastic.feature.map.terrain.spatial.SpatialPacketEvent
 import org.meshtastic.feature.map.terrain.spatial.SpatialPulse
 import org.meshtastic.feature.map.terrain.spatial.SpatialTraffic
 import org.meshtastic.feature.map.terrain.spatial.SpatialTrafficScene
+import org.meshtastic.feature.map.terrain.spatial.SpatialUnits.NANOS_PER_SECOND
 import org.meshtastic.feature.map.terrain.spatial.Vec3
-import java.io.File
+import org.meshtastic.feature.xr.di.rememberXrAccessors
 
 /** A packet the radio heard live, with where its sender and the connected radio stand when they have positions. */
 class TableTrafficPacket(
@@ -65,7 +69,9 @@ fun interface TableTrafficFeed {
 }
 
 /** The feed the traffic overlay reads, set by the app; with none it offers no chip and draws nothing. */
-object TableTrafficSource {
+@SingleIn(AppScope::class)
+@Inject
+class TableTrafficSource {
     val feed = MutableStateFlow<TableTrafficFeed?>(null)
 }
 
@@ -107,7 +113,7 @@ internal class PulseCues(private val gapSeconds: Double = TRAFFIC_CUE_GAP_SECOND
 internal object TableTraffic : TableOverlay {
     @Composable
     override fun parts(): TableOverlayParts {
-        val feed = TableTrafficSource.feed.collectAsState().value
+        val feed = rememberXrAccessors().tableTrafficSource.feed.collectAsStateWithLifecycle().value
         var shown by rememberSaveable { mutableStateOf(true) }
         return TableOverlayParts(
             chip = {
@@ -129,9 +135,9 @@ private fun TrafficEntities(feed: TableTrafficFeed, stage: TableStage?, ground: 
         val table = stage ?: return@LaunchedEffect
         val land = ground ?: return@LaunchedEffect
         val dots = TrafficDots.create(session, table)
-        val engine = SpatialAudioEngine(session)
+        var shared: SpatialAudioEngine? = null
         try {
-            engine.load(File(cacheDir, "xr-cues"), Dispatchers.IO)
+            val engine = SessionAudio.acquire(session, cacheDir, ioDispatcher).also { shared = it }
             val pins = TrafficPins {
                 if (land.circle.contains(it)) land.geometry.surfacePosition(it, PULSE_LIFT) else null
             }
@@ -162,7 +168,7 @@ private fun TrafficEntities(feed: TableTrafficFeed, stage: TableStage?, ground: 
                 }
             }
         } finally {
-            engine.close()
+            shared?.let(SessionAudio::release)
             dots.close()
         }
     }
@@ -218,7 +224,6 @@ private fun Vec3.toVector() = Vector3(x, y, z)
 /** The least time between two traffic cues, so a busy mesh is a pulse now and then rather than a din. */
 internal const val TRAFFIC_CUE_GAP_SECONDS = 2.0
 
-private const val NANOS_PER_SECOND = 1_000_000_000.0
 private const val PULSE_RADIUS = 0.006f
 private const val PULSE_LIFT = 0.01f
 private val PULSE_COLOR = Rgb(r = 0.55f, g = 0.95f, b = 1f)

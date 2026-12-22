@@ -33,13 +33,18 @@ import org.meshtastic.core.common.BuildConfigProvider
 import org.meshtastic.core.common.state.HiddenFeaturesUnlock
 import org.meshtastic.core.common.util.CommonUri
 import org.meshtastic.core.domain.usecase.settings.ExportDataUseCase
+import org.meshtastic.core.domain.usecase.settings.ExportMessagesUseCase
 import org.meshtastic.core.domain.usecase.settings.ExportNodeDatabaseUseCase
+import org.meshtastic.core.domain.usecase.settings.ImportMessagesFromCsvUseCase
+import org.meshtastic.core.domain.usecase.settings.ImportMessagesUseCase
 import org.meshtastic.core.domain.usecase.settings.IsOtaCapableUseCase
 import org.meshtastic.core.domain.usecase.settings.SetMeshLogSettingsUseCase
 import org.meshtastic.core.model.MeshLog
+import org.meshtastic.core.testing.FakeAppUpdateService
 import org.meshtastic.core.testing.database.FakeDatabaseManager
 import org.meshtastic.core.testing.node.FakeNodeRepository
 import org.meshtastic.core.testing.packet.FakeMeshLogRepository
+import org.meshtastic.core.testing.packet.FakePacketRepository
 import org.meshtastic.core.testing.platform.FakeApplicationCoroutineScope
 import org.meshtastic.core.testing.platform.FakeBuildConfigProvider
 import org.meshtastic.core.testing.platform.FakeFileService
@@ -100,6 +105,7 @@ class SettingsViewModelTest {
             )
         val exportDataUseCase = ExportDataUseCase(nodeRepository, meshLogRepository)
         val exportNodeDatabaseUseCase = ExportNodeDatabaseUseCase(nodeRepository)
+        val packetRepository = FakePacketRepository()
 
         viewModel =
             SettingsViewModel(
@@ -114,9 +120,13 @@ class SettingsViewModelTest {
                 setMeshLogSettingsUseCase = setMeshLogSettingsUseCase,
                 exportDataUseCase = exportDataUseCase,
                 exportNodeDatabaseUseCase = exportNodeDatabaseUseCase,
+                exportMessagesUseCase = ExportMessagesUseCase(packetRepository),
+                importMessagesUseCase = ImportMessagesUseCase(packetRepository),
+                importMessagesFromCsvUseCase = ImportMessagesFromCsvUseCase(packetRepository),
                 isOtaCapableUseCase = isOtaCapableUseCase,
                 fileService = fileService,
                 hiddenFeaturesUnlock = HiddenFeaturesUnlock(),
+                appUpdateService = FakeAppUpdateService(),
             )
     }
 

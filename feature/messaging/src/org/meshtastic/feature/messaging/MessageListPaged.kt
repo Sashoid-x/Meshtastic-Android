@@ -312,7 +312,8 @@ private fun MessageListPagedContent(
                 val hasSameNext =
                     message != null && visuallyNextMessage != null && isSameGroup(message, visuallyNextMessage)
 
-                if (message != null &&
+                if (
+                    message != null &&
                     message.uuid !in zxMediaIndex.hiddenUuids &&
                     message.uuid !in meshPicIndex.hiddenUuids
                 ) {

@@ -14,8 +14,6 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-@file:Suppress("MagicNumber")
-
 package org.meshtastic.feature.xr
 
 import android.content.Context
@@ -75,10 +73,11 @@ import org.meshtastic.feature.xr.table.groundAt
 /**
  * The mesh's ground as a round table beside the app panel: a [CustomMesh] heightfield on a turning wheel with compass
  * letters, and a zoom slider in an orbiter. Draws nothing without 3D content, so it only shows in Full Space. A
- * [focusNodeId] zooms in on that node once it has a position, then calls [onFocus].
+ * [focusNodeId] zooms in on that node once it has a position, then calls [onFocus]; a [focusPoint] centers on its
+ * coordinate at its zoom with buildings on, then calls [onFocusPoint].
  */
 @Composable
-fun SpatialTerrainMap(
+internal fun SpatialTerrainMap(
     nodes: List<SpatialNodeSnapshot>,
     waypoints: List<SpatialWaypointSnapshot>,
     imagery: List<TerrainImagery>,
@@ -93,6 +92,9 @@ fun SpatialTerrainMap(
     focusNodeId: Long? = null,
     onFocus: () -> Unit = {},
     cards: TableCardSource? = null,
+    focusPoint: RooftopFocus? = null,
+    onFocusPoint: () -> Unit = {},
+    host: WallScreen? = null,
 ) {
     // Null until the source says it has some, so the chip is only offered when it does something.
     val buildings by
@@ -101,9 +103,7 @@ fun SpatialTerrainMap(
         }
     val session = LocalSession.current
     if (session == null || !LocalSpatialCapabilities.current.isContent3dEnabled) return
-    // Taken once the first position arrives: node updates after that must not move the circle, reset the zoom or
-    // restart the build.
-    val taken = remember(nodes.isNotEmpty()) { SpatialMapArea.meshCircle(withLocalAnchor(nodes)) }
+    val taken = rememberTakenCircle(nodes, focusPoint)
     if (taken == null) return Notice(stringResource(Res.string.xr_terrain_empty), modifier)
     val zoom = rememberTableZoom(taken, nodes, focusNodeId, onFocus)
     val full = zoom.full
@@ -119,6 +119,7 @@ fun SpatialTerrainMap(
     val layer = imagery.firstOrNull { it.id == layerId }
     var buildingsShown by rememberSaveable { mutableStateOf(true) }
     val raised = buildings?.takeIf { buildingsShown }
+    FocusPointEffect(zoom, focusPoint, onBuildings = { buildingsShown = true }, onDone = onFocusPoint)
     var linksShown by rememberSaveable { mutableStateOf(true) }
     val lines = NodeLines(route, if (linksShown) meshLinks else emptyList())
     val places = rememberPlaces(buildingSource)
@@ -131,7 +132,7 @@ fun SpatialTerrainMap(
     val demo = remember(context) { debugSwitch(context, "MeshXrCity") || debugSwitch(context, "MeshXrPeaks") }
     DisposableEffect(http) { onDispose { http.close() } }
 
-    val stage = rememberTableStage(session, motion, tipped, stringResource(Res.string.xr_terrain_map), onTable)
+    val stage = rememberTableStage(session, host, motion, tipped, stringResource(Res.string.xr_terrain_map), onTable)
     TerrainEntities(
         stage,
         session,
@@ -150,7 +151,7 @@ fun SpatialTerrainMap(
     NodeEntities(stage, session, ground, nodes, waypoints, lines, motion, buildDispatcher, onLayer = { nodeLayer = it })
     TableFrames(stage, ground, nodeLayer, motion, nodes, demo)
 
-    TableControls(stage, session) {
+    TableControls(stage, session, host) {
         MapControls(credits(layer, raised, places)) {
             LayerChips(imagery, layer, onSelect = { layerId = it?.id }) {
                 ToggleChip(stringResource(Res.string.map_offline_terrain_contours), contoursShown) {
@@ -169,6 +170,34 @@ fun SpatialTerrainMap(
         }
     }
     StatusNotice(status, modifier)
+}
+
+/**
+ * The circle taken once the first position arrives: node updates after that must not move it. With no positions, a
+ * focus point alone gives it, and keeps it after the request is cleared.
+ */
+@Composable
+private fun rememberTakenCircle(nodes: List<SpatialNodeSnapshot>, focusPoint: RooftopFocus?): SpatialCircle? {
+    var kept by remember { mutableStateOf<LatLon?>(null) }
+    val lastPoint = focusPoint?.center ?: kept
+    LaunchedEffect(focusPoint) { focusPoint?.let { kept = it.center } }
+    return remember(nodes.isNotEmpty(), lastPoint.takeIf { nodes.isEmpty() }) {
+        SpatialMapArea.meshCircle(withLocalAnchor(nodes))
+            ?: lastPoint?.let { SpatialCircle(it.latitude, it.longitude, FOCUS_POINT_RADIUS_METERS) }
+    }
+}
+
+/** Centers [zoom] on [focus] once per request with buildings on ([onBuildings]), then calls [onDone]. */
+@Composable
+private fun FocusPointEffect(zoom: TableZoom, focus: RooftopFocus?, onBuildings: () -> Unit, onDone: () -> Unit) {
+    val buildings by rememberUpdatedState(onBuildings)
+    val done by rememberUpdatedState(onDone)
+    LaunchedEffect(zoom, focus) {
+        val point = focus ?: return@LaunchedEffect
+        zoom.focusAt(point.center, point.zoom)
+        buildings()
+        done()
+    }
 }
 
 /** [table]'s zoom as overlays drive it, focusing among the [nodes] drawn now. */
@@ -209,6 +238,14 @@ private class TableZoom(full: SpatialCircle) {
 
     /** Rebuilds at [zoom] around the current center, as letting go of the slider there would. */
     fun setZoom(zoom: Double) {
+        slider = SpatialZoom.sliderFor(zoom, full.radiusMeters).toFloat()
+        commit()
+    }
+
+    /** Closes in on [point] at [zoom], moving [full] onto it first when it lies outside. */
+    fun focusAt(point: LatLon, zoom: Double) {
+        if (!full.contains(point)) full = SpatialCircle(point.latitude, point.longitude, full.radiusMeters)
+        center = point
         slider = SpatialZoom.sliderFor(zoom, full.radiusMeters).toFloat()
         commit()
     }
@@ -302,11 +339,11 @@ internal fun withLocalAnchor(nodes: List<SpatialNodeSnapshot>): List<SpatialNode
 
 @Composable
 private fun Notice(text: String, modifier: Modifier = Modifier, alignment: Alignment = Alignment.Center) {
-    Box(modifier.fillMaxSize().padding(24.dp), contentAlignment = alignment) {
+    Box(modifier.fillMaxSize().padding(NOTICE_MARGIN), contentAlignment = alignment) {
         Surface(shape = MaterialTheme.shapes.large, tonalElevation = 3.dp) {
             Text(
                 text,
-                modifier = Modifier.padding(16.dp).widthIn(max = 360.dp),
+                modifier = Modifier.padding(NOTICE_PADDING).widthIn(max = 360.dp),
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
             )
@@ -319,6 +356,12 @@ private fun debugSwitch(context: Context, tag: String) = opensMapAtLaunch(contex
 
 // A pinch let go within this many table units of where it went down is a tap; the map is one unit across.
 private const val TAP_SLOP = 0.02f
+
+// Twice the closest the table zooms, so a focus point with no mesh around it still zooms to its limit.
+private const val FOCUS_POINT_RADIUS_METERS = 2000.0
+
+private val NOTICE_MARGIN = 24.dp
+private val NOTICE_PADDING = 16.dp
 
 internal enum class TerrainStatus {
     Loading,

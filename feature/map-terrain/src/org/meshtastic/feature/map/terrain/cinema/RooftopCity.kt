@@ -14,13 +14,13 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-@file:Suppress("MagicNumber")
 
 package org.meshtastic.feature.map.terrain.cinema
 
 import org.meshtastic.core.common.util.Geodesy
 import org.meshtastic.feature.map.terrain.GeoBounds
 import org.meshtastic.feature.map.terrain.spatial.LatLon
+import org.meshtastic.feature.map.terrain.spatial.LocalFrame
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.acos
@@ -107,7 +107,7 @@ object RooftopCity {
     /** The box of buildings to decode round [site]. */
     fun bounds(site: RooftopSite): GeoBounds {
         val dLat = RADIUS_METERS / Geodesy.METERS_PER_DEGREE_LATITUDE
-        val dLon = dLat / cos(site.coordinate.latitude * PI / 180)
+        val dLon = dLat / cos(site.coordinate.latitude * PI / DEGREES_PER_HALF_TURN)
         return GeoBounds(
             south = site.coordinate.latitude - dLat,
             west = site.coordinate.longitude - dLon,
@@ -128,7 +128,7 @@ object RooftopCity {
         grounds: List<Double?>,
         triangleBudget: Int = TRIANGLE_BUDGET,
     ): List<CityBuilding> {
-        val frame = LocalMeters(site.coordinate)
+        val frame = LocalFrame(site.coordinate)
         val home = site.facing?.let { RooftopSites.towerBehind(site.coordinate, it) } ?: site.coordinate
         val placed =
             footprints
@@ -148,7 +148,7 @@ object RooftopCity {
 
     private fun place(
         site: RooftopSite,
-        frame: LocalMeters,
+        frame: LocalFrame,
         home: LatLon,
         footprint: CityFootprint,
         ground: Double,
@@ -162,7 +162,7 @@ object RooftopCity {
         val height = max(footprint.heightMeters ?: DEFAULT_HEIGHT_METERS, 1.0)
         val bottom = ground + footprint.minHeightMeters.coerceIn(0.0, height - 1)
         val top = ground + height
-        val visible = site.isSkyDeck || top - eye > -nearest * tan(DECK_DIP_DEGREES * PI / 180)
+        val visible = site.isSkyDeck || top - eye > -nearest * tan(DECK_DIP_DEGREES * PI / DEGREES_PER_HALF_TURN)
         return outline
             ?.takeIf { nearest <= RADIUS_METERS && visible }
             ?.let { corners ->
@@ -177,12 +177,16 @@ object RooftopCity {
      * [MAX_SPAN_DEGREES] from the eye. A flat piece spanning more would cut inside the room's sphere.
      */
     fun wallGrid(p: Meters, q: Meters, bottom: Double, top: Double, eye: Double): WallGrid {
-        val nearest = max(1.0, minOf(p.length, q.length, ((p + q) * 0.5).length))
+        val nearest = max(1.0, minOf(p.length, q.length, ((p + q) * MIDPOINT_WEIGHT).length))
         val lengths = p.length * q.length
-        val turn = if (lengths == 0.0) 0.0 else acos(((p dot q) / lengths).coerceIn(-1.0, 1.0)) * 180 / PI
-        val rise = (atan((top - eye) / nearest) - atan((bottom - eye) / nearest)) * 180 / PI
+        val turn =
+            if (lengths == 0.0) 0.0 else acos(((p dot q) / lengths).coerceIn(-1.0, 1.0)) * DEGREES_PER_HALF_TURN / PI
+        val rise = (atan((top - eye) / nearest) - atan((bottom - eye) / nearest)) * DEGREES_PER_HALF_TURN / PI
         val across = max(ceil((q - p).length / SEGMENT_METERS), ceil(turn / MAX_SPAN_DEGREES)).toInt()
         val up = ceil(rise / MAX_SPAN_DEGREES).toInt()
         return WallGrid(across.coerceIn(1, MAX_ACROSS), up.coerceIn(1, MAX_UP))
     }
 }
+
+private const val DEGREES_PER_HALF_TURN = 180
+private const val MIDPOINT_WEIGHT = 0.5

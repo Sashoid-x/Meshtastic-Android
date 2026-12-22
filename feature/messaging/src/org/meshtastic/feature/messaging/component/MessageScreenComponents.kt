@@ -116,6 +116,7 @@ import org.meshtastic.core.resources.unknown
 import org.meshtastic.core.ui.component.MeshtasticDialog
 import org.meshtastic.core.ui.component.MeshtasticTextDialog
 import org.meshtastic.core.ui.component.NodeKeyStatusIcon
+import org.meshtastic.core.ui.component.OpenInPanelButton
 import org.meshtastic.core.ui.component.SecurityIcon
 import org.meshtastic.core.ui.icon.ArrowBack
 import org.meshtastic.core.ui.icon.ArrowDownward
@@ -450,6 +451,7 @@ fun MessageTopBar(
     onPhotoHostingClick: (() -> Unit)? = null,
     onZxImageClick: (() -> Unit)? = null,
     onZxVoiceClick: (() -> Unit)? = null,
+    onOpenInPanel: (() -> Unit)? = null,
 ) = TopAppBar(
     modifier = modifier,
     title = {
@@ -471,6 +473,7 @@ fun MessageTopBar(
         }
     },
     actions = {
+        OpenInPanelButton(onOpenInPanel)
         if (onPinnedMessagesClick != null) {
             IconButton(onClick = onPinnedMessagesClick) {
                 Box {

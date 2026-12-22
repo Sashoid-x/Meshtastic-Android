@@ -5,6 +5,7 @@ product:
 apply:
   - //kmp-library.module-template.yaml
   - //kmp-compose.module-template.yaml
+  - //metro.module-template.yaml
 
 # Maven Central, after CI's mirror of it (kotlin-toolchain-setup), for artifacts newer than the mirror's daily sync.
 repositories:
@@ -12,14 +13,16 @@ repositories:
     url: https://repo.maven.apache.org/maven2
 
 dependencies:
+  - //core/cinema-catalog: exported
   - //core/model
+  - //core/navigation
   - //core/common
+  - //core/di
   - //core/network
   - //core/repository
   - //core/resources
   - //core/ui
   - //feature/map-terrain
-  - //feature/node
   - $libs.androidx.activity.compose
   - $libs.kermit
   - $libs.kotlinx.coroutines.core

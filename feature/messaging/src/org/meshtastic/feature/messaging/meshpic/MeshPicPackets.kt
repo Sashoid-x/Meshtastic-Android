@@ -63,11 +63,7 @@ object MeshPicPackets {
         return crc xor 0xFFFFFFFF.toInt()
     }
 
-    fun splitPackets(
-        stream: ByteArray,
-        maxBytes: Int = MAX_BYTES,
-        maxPackets: Int = MAX_PACKETS,
-    ): List<ByteArray> {
+    fun splitPackets(stream: ByteArray, maxBytes: Int = MAX_BYTES, maxPackets: Int = MAX_PACKETS): List<ByteArray> {
         require(maxPackets in 1..MAX_PACKETS) { "maxPackets must be in 1..$MAX_PACKETS" }
         val payloadCap = maxBytes - HEADER_BYTES
         require(payloadCap > 0) { "maxBytes too small for MeshPic v3 header" }

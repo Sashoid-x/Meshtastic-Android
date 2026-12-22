@@ -26,8 +26,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import org.meshtastic.core.model.AppUpdateCheckState
-import org.meshtastic.core.testing.FakeBuildConfigProvider
-import org.meshtastic.core.testing.FakeUiPrefs
+import org.meshtastic.core.testing.platform.FakeBuildConfigProvider
+import org.meshtastic.core.testing.prefs.FakeUiPrefs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs

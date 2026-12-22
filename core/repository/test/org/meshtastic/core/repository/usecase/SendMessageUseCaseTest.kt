@@ -475,8 +475,8 @@ class SendMessageUseCaseTest {
         // Act — dest node not in repository
         useCase("Hello unknown", "${NodeAddress.PKC_CHANNEL_INDEX}!unknown0", null)
 
-        radioController.sentSharedContacts.size shouldBe 0
-        radioController.favoritedNodes.size shouldBe 0
+        assertEquals(0, radioController.sentSharedContacts.size)
+        assertEquals(0, radioController.favoritedNodes.size)
     }
 
     @Test
@@ -500,7 +500,7 @@ class SendMessageUseCaseTest {
         // Act — dest node has mismatched key
         useCase("Hello mismatch", "${NodeAddress.PKC_CHANNEL_INDEX}!12345678", null)
 
-        radioController.sentSharedContacts.size shouldBe 0
-        radioController.favoritedNodes.size shouldBe 0
+        assertEquals(0, radioController.sentSharedContacts.size)
+        assertEquals(0, radioController.favoritedNodes.size)
     }
 }

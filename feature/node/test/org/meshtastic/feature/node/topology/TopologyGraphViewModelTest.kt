@@ -28,8 +28,8 @@ import org.meshtastic.core.model.MqttProbeStatus
 import org.meshtastic.core.model.TopologySource
 import org.meshtastic.core.repository.MqttManager
 import org.meshtastic.core.repository.TopologyManager
-import org.meshtastic.core.testing.FakeNodeRepository
-import org.meshtastic.core.testing.TestDataFactory
+import org.meshtastic.core.testing.node.FakeNodeRepository
+import org.meshtastic.core.testing.support.TestDataFactory
 import org.meshtastic.proto.MeshPacket
 import org.meshtastic.proto.MqttClientProxyMessage
 import kotlin.test.BeforeTest
