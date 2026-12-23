@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.meshtastic.appshell.MeshtasticMainScreen
 import org.meshtastic.core.navigation.MultiBackstack
+import org.meshtastic.feature.automation.navigation.automationGraph
 import org.meshtastic.feature.intro.AppIntroGate
 
 /**
@@ -39,7 +40,11 @@ fun DesktopMainScreen(
 ) {
     AppIntroGate(appIntroCompleted, onAppIntroComplete) {
         Surface(modifier = modifier.fillMaxSize()) {
-            MeshtasticMainScreen(multiBackstack = multiBackstack, hostModifier = Modifier.padding(bottom = 24.dp))
+            MeshtasticMainScreen(
+                multiBackstack = multiBackstack,
+                hostModifier = Modifier.padding(bottom = 24.dp),
+                additionalEntries = { scope, backStack -> scope.automationGraph(backStack) },
+            )
         }
     }
 }

@@ -238,7 +238,7 @@ fun MessageItem(
     onShowSnackbar: suspend (String) -> Unit = {},
     onForwardMessage: (String) -> Unit = {},
     navigateToExtNotification: () -> Unit = {},
-    zxMediaSummary: org.meshtastic.feature.messaging.zxmedia.ZxMediaGroupSummary? = null,
+    meshVoiceSummary: org.meshtastic.feature.messaging.meshvoice.MeshVoiceGroupSummary? = null,
     meshPicSummary: org.meshtastic.feature.messaging.meshpic.MeshPicGroupSummary? = null,
 ) = Column(
     modifier =
@@ -312,30 +312,16 @@ fun MessageItem(
             }
         }
     val rtttlSong = remember(bodyText) { RtttlParser.parse(bodyText) }
-    val zxImage =
+    val meshVoice =
         remember(message.rawBytes, message.portNum) {
             val rawBytes = message.rawBytes
             if (
                 message.portNum == org.meshtastic.proto.PortNum.PRIVATE_APP.value &&
                 rawBytes != null &&
-                org.meshtastic.feature.messaging.zxmedia.ZxMediaType.typeOf(rawBytes) ==
-                org.meshtastic.feature.messaging.zxmedia.ZxMediaType.IMAGE
+                org.meshtastic.feature.messaging.meshvoice.MeshVoiceType.typeOf(rawBytes) ==
+                org.meshtastic.feature.messaging.meshvoice.MeshVoiceType.VOICE
             ) {
-                org.meshtastic.feature.messaging.zxmedia.ZxImageCodec.decodeStream(rawBytes)
-            } else {
-                null
-            }
-        }
-    val zxVoice =
-        remember(message.rawBytes, message.portNum) {
-            val rawBytes = message.rawBytes
-            if (
-                message.portNum == org.meshtastic.proto.PortNum.PRIVATE_APP.value &&
-                rawBytes != null &&
-                org.meshtastic.feature.messaging.zxmedia.ZxMediaType.typeOf(rawBytes) ==
-                org.meshtastic.feature.messaging.zxmedia.ZxMediaType.VOICE
-            ) {
-                org.meshtastic.feature.messaging.zxmedia.ZxVoiceCodec.decodeStream(rawBytes)
+                org.meshtastic.feature.messaging.meshvoice.MeshVoiceCodec.decodeStream(rawBytes)
             } else {
                 null
             }
@@ -941,14 +927,12 @@ fun MessageItem(
                         )
                     } else if (meshPicSummary != null) {
                         org.meshtastic.feature.messaging.meshpic.MeshPicGroupCard(summary = meshPicSummary)
-                    } else if (zxMediaSummary != null) {
-                        org.meshtastic.feature.messaging.zxmedia.ZxMediaGroupCard(summary = zxMediaSummary)
-                    } else if (zxImage != null) {
-                        org.meshtastic.feature.messaging.zxmedia.ZxImageMessageCard(picture = zxImage)
-                    } else if (zxVoice != null) {
-                        org.meshtastic.feature.messaging.zxmedia.ZxVoiceMessageCard(
+                    } else if (meshVoiceSummary != null) {
+                        org.meshtastic.feature.messaging.meshvoice.MeshVoiceGroupCard(summary = meshVoiceSummary)
+                    } else if (meshVoice != null) {
+                        org.meshtastic.feature.messaging.meshvoice.MeshVoiceMessageCard(
                             messageId = message.uuid.toString(),
-                            voice = zxVoice,
+                            voice = meshVoice,
                         )
                     } else if (rtttlSong != null) {
                         RtttlPlayerCard(

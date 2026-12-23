@@ -19,8 +19,6 @@ package org.meshtastic.core.automation.model
 import org.meshtastic.core.database.entity.AutomationRuleEntity
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
 
 class AutomationMappersTest {
 

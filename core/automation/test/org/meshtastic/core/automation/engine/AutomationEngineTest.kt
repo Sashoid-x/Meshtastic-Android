@@ -33,8 +33,6 @@ import org.meshtastic.core.automation.trigger.TriggerSource
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
 
 /**
  * Unit tests for [AutomationEngine].

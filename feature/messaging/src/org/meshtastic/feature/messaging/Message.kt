@@ -127,15 +127,15 @@ import org.meshtastic.core.ui.icon.Warning
 import org.meshtastic.core.ui.sound.rememberRecordAudioPermissionLauncher
 import org.meshtastic.core.ui.theme.AppTheme
 import org.meshtastic.core.ui.util.LocalTvMode
-import org.meshtastic.core.ui.util.ZxRawImage
+import org.meshtastic.core.ui.util.MeshPicRawImage
 import org.meshtastic.core.ui.util.createClipEntry
 import org.meshtastic.core.ui.util.isFromSoftKeyboard
 import org.meshtastic.core.ui.util.rememberGetFileInfo
+import org.meshtastic.core.ui.util.rememberMeshPicImageDecoder
 import org.meshtastic.core.ui.util.rememberOpenFileLauncher
 import org.meshtastic.core.ui.util.rememberOpenMultipleDocumentsLauncher
 import org.meshtastic.core.ui.util.rememberOpenMultipleFilesLauncher
 import org.meshtastic.core.ui.util.rememberReadBytesFromUri
-import org.meshtastic.core.ui.util.rememberZxImageDecoder
 import org.meshtastic.feature.messaging.component.ActionModeTopBar
 import org.meshtastic.feature.messaging.component.DeleteMessageDialog
 import org.meshtastic.feature.messaging.component.FormattingToolbar
@@ -151,7 +151,7 @@ import org.meshtastic.feature.messaging.component.ScrollToBottomFab
 import org.meshtastic.feature.messaging.component.TranslationModelDownloadDialog
 import org.meshtastic.feature.messaging.image.MonochromeImageEditorDialog
 import org.meshtastic.feature.messaging.meshpic.MeshPicEditorDialog
-import org.meshtastic.feature.messaging.zxmedia.ZxVoiceRecordDialog
+import org.meshtastic.feature.messaging.meshvoice.MeshVoiceRecordDialog
 import org.meshtastic.sdk.ConnectionState
 import kotlin.math.abs
 
@@ -272,22 +272,22 @@ fun MessageScreen(
 
     val openPhotoHostingLauncher = rememberOpenMultipleFilesLauncher(handleSelectedMediaUris)
     val openJunkDataMediaLauncher = rememberOpenMultipleDocumentsLauncher(handleSelectedMediaUris)
-    val decodeZxImage = rememberZxImageDecoder()
-    var pendingZxImage by remember { mutableStateOf<ZxRawImage?>(null) }
-    val openZxImageLauncher = rememberOpenFileLauncher { uri ->
+    val decodeMeshPicImage = rememberMeshPicImageDecoder()
+    var pendingMeshPicImage by remember { mutableStateOf<MeshPicRawImage?>(null) }
+    val openMeshPicImageLauncher = rememberOpenFileLauncher { uri ->
         if (uri != null) {
             coroutineScope.launch {
-                val raw = decodeZxImage(uri)
+                val raw = decodeMeshPicImage(uri)
                 if (raw != null) {
-                    pendingZxImage = raw
+                    pendingMeshPicImage = raw
                 }
             }
         }
     }
-    var showZxVoiceDialog by rememberSaveable { mutableStateOf(false) }
-    val requestZxVoicePermission = rememberRecordAudioPermissionLauncher { granted ->
+    var showMeshVoiceDialog by rememberSaveable { mutableStateOf(false) }
+    val requestMeshVoicePermission = rememberRecordAudioPermissionLauncher { granted ->
         if (granted) {
-            showZxVoiceDialog = true
+            showMeshVoiceDialog = true
         }
     }
 
@@ -299,6 +299,8 @@ fun MessageScreen(
     val textCompressionEnabled by viewModel.textCompressionEnabled.collectAsStateWithLifecycle()
     val pixelArtEnabled by viewModel.pixelArtEnabled.collectAsStateWithLifecycle()
     val photoHostingEnabled by viewModel.photoHostingEnabled.collectAsStateWithLifecycle()
+    val meshPicEnabled by viewModel.meshPicEnabled.collectAsStateWithLifecycle()
+    val meshVoiceEnabled by viewModel.meshVoiceEnabled.collectAsStateWithLifecycle()
     val photoHostingProvider by viewModel.photoHostingProvider.collectAsStateWithLifecycle()
     val linkPreviewEnabled by viewModel.linkPreviewEnabled.collectAsStateWithLifecycle()
     val showBellButton by viewModel.showBellButton.collectAsStateWithLifecycle()
@@ -616,6 +618,8 @@ fun MessageScreen(
                     isDirectMessage = isDirectMessageConversation,
                     pixelArtEnabled = pixelArtEnabled,
                     photoHostingEnabled = photoHostingEnabled,
+                    meshPicEnabled = meshPicEnabled,
+                    meshVoiceEnabled = meshVoiceEnabled,
                     pinnedMessagesCount = if (pinnedMessagesEnabled) pinnedMessages.size else 0,
                     onPinnedMessagesClick =
                     if (pinnedMessagesEnabled) {
@@ -635,8 +639,8 @@ fun MessageScreen(
                             openPhotoHostingLauncher("image/*")
                         }
                     },
-                    onZxImageClick = { openZxImageLauncher("image/*") },
-                    onZxVoiceClick = { requestZxVoicePermission() },
+                    onMeshPicClick = { openMeshPicImageLauncher("image/*") },
+                    onMeshVoiceClick = { requestMeshVoicePermission() },
                 )
             }
         },
@@ -712,7 +716,7 @@ fun MessageScreen(
             )
         }
 
-        val meshPicToEdit = pendingZxImage
+        val meshPicToEdit = pendingMeshPicImage
         if (meshPicToEdit != null) {
             MeshPicEditorDialog(
                 rawImage = meshPicToEdit,
@@ -724,21 +728,21 @@ fun MessageScreen(
                     )
                     replyingToPacketId = null
                 },
-                onDismiss = { pendingZxImage = null },
+                onDismiss = { pendingMeshPicImage = null },
             )
         }
 
-        if (showZxVoiceDialog) {
-            ZxVoiceRecordDialog(
+        if (showMeshVoiceDialog) {
+            MeshVoiceRecordDialog(
                 onSendStream = { stream ->
-                    viewModel.sendZxMediaStream(
+                    viewModel.sendMeshVoiceStream(
                         stream = stream,
                         contactKey = contactKey,
                         replyId = replyingToPacketId,
                     )
                     replyingToPacketId = null
                 },
-                onDismiss = { showZxVoiceDialog = false },
+                onDismiss = { showMeshVoiceDialog = false },
             )
         }
 
@@ -788,6 +792,8 @@ fun MessageScreen(
                             textCompressionEnabled = textCompressionEnabled,
                             pixelArtEnabled = pixelArtEnabled,
                             photoHostingEnabled = photoHostingEnabled,
+                            meshPicEnabled = meshPicEnabled,
+                            meshVoiceEnabled = meshVoiceEnabled,
                             linkPreviewEnabled = linkPreviewEnabled,
                             pinnedMessagesEnabled = pinnedMessagesEnabled,
                         ),

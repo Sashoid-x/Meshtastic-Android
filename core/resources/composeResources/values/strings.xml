@@ -1952,6 +1952,11 @@
     <string name="mesh_hud_waiting_sensor">Waiting for the orientation sensor</string>
     <string name="mesh_hud_watch_step">Watch where you walk</string>
     <string name="mesh_map_location">Mesh Map Location</string>
+    <string name="mesh_pic_messaging">MeshPic</string>
+    <string name="mesh_pic_messaging_summary">Send and view images with the MeshPic v3 codec</string>
+    <string name="mesh_voice_message">MeshVoice</string>
+    <string name="mesh_voice_messaging">MeshVoice</string>
+    <string name="mesh_voice_messaging_summary">Record and play voice messages over the mesh</string>
     <!-- MESHTASTIC -->
     <string name="meshtastic">Meshtastic</string>
     <string name="meshtastic_alerts_notifications">Alert notifications</string>
@@ -3445,6 +3450,5 @@
     <string name="zh_TW" translatable="false">繁體中文</string>
     <string name="zoom_in">Zoom in</string>
     <string name="zoom_out">Zoom out</string>
-    <string name="zx_voice_message">MeshVoice</string>
 </resources>
 

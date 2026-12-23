@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -70,6 +71,7 @@ import org.meshtastic.core.resources.zh_TW
 import org.meshtastic.core.ui.component.ListItem
 import org.meshtastic.core.ui.component.ListScrollbar
 import org.meshtastic.core.ui.component.MeshtasticDialog
+import org.meshtastic.core.ui.icon.AppSettingsAlt
 import org.meshtastic.core.ui.icon.ChevronRight
 import org.meshtastic.core.ui.icon.Device
 import org.meshtastic.core.ui.icon.Distance
@@ -81,6 +83,7 @@ import org.meshtastic.core.ui.icon.List
 import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.icon.SettingsRemote
 import org.meshtastic.core.ui.icon.Wifi
+import org.meshtastic.core.ui.theme.StatusColors.StatusGreen
 import org.meshtastic.core.ui.util.isBluetoothSupported
 import org.meshtastic.core.ui.util.rememberNotificationPermissionState
 import org.meshtastic.feature.settings.component.AppInfoSection
@@ -454,7 +457,10 @@ private fun ColumnScope.AppScreenLinks(appFunctionsAvailable: Boolean, onNavigat
     ListItem(
         text = stringResource(Res.string.adv_settings),
         supportingText = stringResource(Res.string.adv_settings_summary),
-        leadingIcon = MeshtasticIcons.SettingsRemote,
+        leadingIcon = MeshtasticIcons.AppSettingsAlt,
+        textColor = MaterialTheme.colorScheme.StatusGreen,
+        leadingIconTint = MaterialTheme.colorScheme.StatusGreen,
+        trailingIconTint = MaterialTheme.colorScheme.StatusGreen,
     ) {
         onNavigate(SettingsRoute.AdvSettings)
     }

@@ -121,8 +121,9 @@ class RecordingSnackbarManager : SnackbarManager() {
         withDismissAction: Boolean,
         duration: SnackbarDuration,
         onAction: (() -> Unit)?,
+        onDismiss: (() -> Unit)?,
     ) {
-        shown += SnackbarEvent(message, actionLabel, withDismissAction, duration, onAction)
+        shown += SnackbarEvent(message, actionLabel, withDismissAction, duration, onAction, onDismiss)
         onShown()
     }
 }

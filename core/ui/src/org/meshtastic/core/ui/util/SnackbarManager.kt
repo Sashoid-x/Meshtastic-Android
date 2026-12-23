@@ -46,6 +46,7 @@ open class SnackbarManager {
         val withDismissAction: Boolean = false,
         val duration: SnackbarDuration = SnackbarDuration.Short,
         val onAction: (() -> Unit)? = null,
+        val onDismiss: (() -> Unit)? = null,
     )
 
     private val _events = Channel<SnackbarEvent>(Channel.BUFFERED)
@@ -57,6 +58,7 @@ open class SnackbarManager {
         withDismissAction: Boolean = false,
         duration: SnackbarDuration = if (actionLabel != null) SnackbarDuration.Long else SnackbarDuration.Short,
         onAction: (() -> Unit)? = null,
+        onDismiss: (() -> Unit)? = null,
     ) {
         _events.trySend(
             SnackbarEvent(
@@ -65,6 +67,7 @@ open class SnackbarManager {
                 withDismissAction = withDismissAction,
                 duration = duration,
                 onAction = onAction,
+                onDismiss = onDismiss,
             ),
         )
     }

@@ -31,6 +31,7 @@ import org.meshtastic.core.model.TopologySource
 import org.meshtastic.core.testing.mqtt.FakeMqttManager
 import org.meshtastic.core.testing.node.FakeNodeManager
 import org.meshtastic.core.testing.radio.FakeRadioConfigRepository
+import org.meshtastic.core.testing.support.TestDataFactory
 import org.meshtastic.proto.Data
 import org.meshtastic.proto.MeshPacket
 import org.meshtastic.proto.Neighbor
@@ -125,13 +126,14 @@ class TopologyManagerImplTest {
                 scope = testScope.backgroundScope.asServiceScope(),
             )
 
-        return Harness(manager = manager, dao = dao, mqttManager = mqttManager)
+        return Harness(manager = manager, dao = dao, mqttManager = mqttManager, nodeManager = nodeManager)
     }
 
     private class Harness(
         val manager: TopologyManagerImpl,
         val dao: FakeTopologyEdgeDao,
         val mqttManager: FakeMqttManager,
+        val nodeManager: FakeNodeManager,
     )
 
     @Test
@@ -245,6 +247,40 @@ class TopologyManagerImplTest {
 
         val edge = harness.dao.getEdge(100, 200)
         assertNull(edge)
+    }
+
+    @Test
+    fun `relayed packet creates relay-to-us and sender-to-relay edges`() = runTest {
+        val harness = createHarness(this, myNodeNum = 100)
+        // The relay node (full num 0x1234) forwards a packet from 200 to us; the firmware only stamps its last byte.
+        harness.nodeManager.setNodes(listOf(TestDataFactory.createTestNode(num = 0x1234, lastHeard = 1_700_000_000)))
+
+        val packet =
+            MeshPacket.Builder()
+                .from(200)
+                .to(100)
+                .hop_start(3)
+                .hop_limit(2) // relayed through 0x1234
+                .relay_node(0x34)
+                .rx_snr(7.5f)
+                .rx_rssi(-60)
+                .build()
+
+        harness.manager.processPacket(packet, TopologySource.LOCAL_RADIO)
+        runCurrent()
+
+        // Direct hop: we heard the relay directly, with measured metrics.
+        val relayToUs = harness.dao.getEdge(100, 0x1234)
+        assertNotNull(relayToUs)
+        assertEquals(7.5f, relayToUs.bestSnr)
+        assertEquals(-60, relayToUs.bestRssi)
+        assertEquals(TopologySource.LOCAL_RADIO, relayToUs.source)
+
+        // Inferred hop: the sender reached the relay, SNR unknown.
+        val senderToRelay = harness.dao.getEdge(200, 0x1234)
+        assertNotNull(senderToRelay)
+        assertEquals(0.0f, senderToRelay.bestSnr)
+        assertEquals(TopologySource.LOCAL_RADIO, senderToRelay.source)
     }
 
     @Test

@@ -67,6 +67,7 @@ fun MeshtasticMainScreen(
     analytics: PlatformAnalytics? = null,
     unknownDestination: ((key: NavKey, backStack: NavBackStack<NavKey>) -> NavEntry<NavKey>)? = null,
     panelViewModel: PanelViewModel = metroViewModel(),
+    additionalEntries: (EntryProviderScope<NavKey>, NavBackStack<NavKey>) -> Unit = { _, _ -> },
 ) {
     val backStack = multiBackstack.activeBackStack
     val settingsRadioConfigViewModelProvider = rememberSettingsRadioConfigViewModelProvider(backStack)
@@ -89,6 +90,7 @@ fun MeshtasticMainScreen(
                     settingsRadioConfigViewModelProvider,
                     panelViewModel.opener,
                 )
+                additionalEntries(this, backStack)
             }
             val provider =
                 if (unknownDestination == null) {

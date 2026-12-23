@@ -149,6 +149,20 @@ class UiPrefsImpl(private val dataStore: UiDataStore, dispatchers: CoroutineDisp
         scope.launch { dataStore.edit { it[KEY_PIXEL_ART_ENABLED] = enabled } }
     }
 
+    override val meshPicEnabled: StateFlow<Boolean> =
+        dataStore.data.map { it[KEY_MESH_PIC_ENABLED] ?: true }.stateIn(scope, SharingStarted.Eagerly, true)
+
+    override fun setMeshPicEnabled(enabled: Boolean) {
+        scope.launch { dataStore.edit { it[KEY_MESH_PIC_ENABLED] = enabled } }
+    }
+
+    override val meshVoiceEnabled: StateFlow<Boolean> =
+        dataStore.data.map { it[KEY_MESH_VOICE_ENABLED] ?: true }.stateIn(scope, SharingStarted.Eagerly, true)
+
+    override fun setMeshVoiceEnabled(enabled: Boolean) {
+        scope.launch { dataStore.edit { it[KEY_MESH_VOICE_ENABLED] = enabled } }
+    }
+
     override val photoHostingProvider: StateFlow<PhotoHostingProvider> =
         dataStore.data
             .map { prefs ->
@@ -397,6 +411,7 @@ class UiPrefsImpl(private val dataStore: UiDataStore, dispatchers: CoroutineDisp
     override fun setAutoTopologyDiscoveryIntervalMinutes(minutes: Int) {
         scope.launch { dataStore.edit { it[KEY_AUTO_TOPOLOGY_DISCOVERY_INTERVAL_MINUTES] = minutes } }
     }
+
     override val radioSetupOfferedNodes: StateFlow<Set<Int>> =
         dataStore.data
             .map { prefs -> prefs[KEY_RADIO_SETUP_OFFERED].orEmpty().mapNotNull { it.toIntOrNull() }.toSet() }
@@ -633,6 +648,8 @@ class UiPrefsImpl(private val dataStore: UiDataStore, dispatchers: CoroutineDisp
         val KEY_SHOW_FULL_MESSAGE_TIMESTAMPS = booleanPrefsKey("show-full-message-timestamps")
         val KEY_TEXT_COMPRESSION_ENABLED = booleanPrefsKey("text-compression-enabled")
         val KEY_PIXEL_ART_ENABLED = booleanPrefsKey("pixel-art-enabled")
+        val KEY_MESH_PIC_ENABLED = booleanPrefsKey("mesh-pic-enabled")
+        val KEY_MESH_VOICE_ENABLED = booleanPrefsKey("mesh-voice-enabled")
         val KEY_PHOTO_HOSTING_ENABLED = booleanPrefsKey("photo-hosting-enabled")
         val KEY_PHOTO_HOSTING_PROVIDER = stringPrefsKey("photo-hosting-provider")
         val KEY_INSERT_PHOTO_LINK_ENABLED = booleanPrefsKey("insert-photo-link")

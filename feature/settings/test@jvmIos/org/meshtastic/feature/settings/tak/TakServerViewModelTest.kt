@@ -88,6 +88,7 @@ private class CapturingSnackbarManager : SnackbarManager() {
         withDismissAction: Boolean,
         duration: SnackbarDuration,
         onAction: (() -> Unit)?,
+        onDismiss: (() -> Unit)?,
     ) {
         messages += message
     }

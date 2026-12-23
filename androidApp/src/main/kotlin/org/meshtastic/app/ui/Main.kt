@@ -34,6 +34,7 @@ import org.meshtastic.core.common.di.graphAccessor
 import org.meshtastic.core.navigation.rememberMultiBackstack
 import org.meshtastic.core.ui.navigation.startDestination
 import org.meshtastic.core.ui.viewmodel.UIViewModel
+import org.meshtastic.feature.automation.navigation.automationGraph
 
 @Composable
 fun MainScreen(viewModel: UIViewModel = metroViewModel()) {
@@ -51,5 +52,6 @@ fun MainScreen(viewModel: UIViewModel = metroViewModel()) {
                 WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
             ),
         analytics = analytics,
+        additionalEntries = { scope, backStack -> scope.automationGraph(backStack) },
     )
 }

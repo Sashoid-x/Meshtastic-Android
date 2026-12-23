@@ -180,14 +180,7 @@ class MeshDataHandlerImpl(
 
             PortNum.PRIVATE_APP -> {
                 val payload = packet.decoded?.payload
-                if (
-                    payload != null &&
-                    (
-                        isMeshVoicePayload(payload) ||
-                            isMeshPicPayload(payload) ||
-                            (!isMftPayload(payload) && isPixelArtPayload(payload))
-                        )
-                ) {
+                if (payload != null && isMeshMediaPayload(payload)) {
                     rememberDataPacket(dataPacket, myNodeNum, session = session)
                 }
             }
@@ -622,10 +615,8 @@ class MeshDataHandlerImpl(
             PortNum.PRIVATE_APP.value -> {
                 val payload = dataPacket.bytes
                 val isImage = payload != null && isPixelArtPayload(payload)
-                val isFirstMeshVoicePart =
-                    payload != null && isMeshVoicePayload(payload) && (payload[5].toInt() and 0xFF) == 0
-                val isFirstMeshPicPart =
-                    payload != null && isMeshPicPayload(payload) && ((payload[0].toInt() ushr 3) and 0x7) == 0
+                val isFirstMeshVoicePart = payload != null && isFirstMeshVoicePart(payload)
+                val isFirstMeshPicPart = payload != null && isFirstMeshPicPart(payload)
                 if (isImage || isFirstMeshVoicePart || isFirstMeshPicPart) {
                     val message = getStringSuspend(Res.string.message_image_preview)
                     val isBroadcast = dataPacket.destination is NodeAddress.Broadcast
@@ -771,6 +762,18 @@ class MeshDataHandlerImpl(
     @Suppress("MagicNumber")
     private fun isMeshPicPayload(payload: ByteString): Boolean =
         payload.size in 3..200 && ((payload[0].toInt() ushr 6) and 0x3) == 0b11
+
+    private fun isMeshMediaPayload(payload: ByteString): Boolean = isMeshVoicePayload(payload) ||
+        isMeshPicPayload(payload) ||
+        (!isMftPayload(payload) && isPixelArtPayload(payload))
+
+    @Suppress("MagicNumber")
+    private fun isFirstMeshVoicePart(payload: ByteString): Boolean =
+        isMeshVoicePayload(payload) && (payload[5].toInt() and 0xFF) == 0
+
+    @Suppress("MagicNumber")
+    private fun isFirstMeshPicPart(payload: ByteString): Boolean =
+        isMeshPicPayload(payload) && ((payload[0].toInt() ushr 3) and 0x7) == 0
 
     @Suppress("MagicNumber")
     private fun isMftPayload(payload: ByteString): Boolean = payload.size >= 4 &&

@@ -181,8 +181,8 @@ jobs:
           scripts/sign-release.sh "$RUNNER_TEMP/signing" unsigned/androidApp-google-release.aab out/androidApp-google-release.aab
           tools="$ANDROID_HOME/build-tools/$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort -V | tail -1)"
           badging=$("$tools/aapt2" dump badging out/androidApp-google-release.apk)
-          if ! grep -q "package: name='com.geeksville.mesh' versionCode='$VERSION_CODE' versionName='$VERSION_NAME ($VERSION_CODE) google'" <<<"$badging"; then
-            echo "::error::the APK is not com.geeksville.mesh with versionCode $VERSION_CODE and versionName $VERSION_NAME ($VERSION_CODE) google"
+          if ! grep -q "package: name='com.geeksville.mesh.adv' versionCode='$VERSION_CODE' versionName='$VERSION_NAME ($VERSION_CODE) google'" <<<"$badging"; then
+            echo "::error::the APK is not com.geeksville.mesh.adv with versionCode $VERSION_CODE and versionName $VERSION_NAME ($VERSION_CODE) google"
             grep '^package:' <<<"$badging" || true
             exit 1
           fi
@@ -202,8 +202,8 @@ jobs:
           echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $RUNNER_TEMP/bundletool.jar" | sha256sum -c --quiet
           manifest() { java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle out/androidApp-google-release.aab "$@"; }
           aab="$(manifest --xpath /manifest/@package) $(manifest --xpath /manifest/@android:versionCode) $(manifest --xpath /manifest/@android:versionName)"
-          if [ "$aab" != "com.geeksville.mesh $VERSION_CODE $VERSION_NAME ($VERSION_CODE) google" ]; then
-            echo "::error::the AAB is '$aab', not com.geeksville.mesh $VERSION_CODE $VERSION_NAME ($VERSION_CODE) google"
+          if [ "$aab" != "com.geeksville.mesh.adv $VERSION_CODE $VERSION_NAME ($VERSION_CODE) google" ]; then
+            echo "::error::the AAB is '$aab', not com.geeksville.mesh.adv $VERSION_CODE $VERSION_NAME ($VERSION_CODE) google"
             exit 1
           fi
           debuggable=$(manifest --xpath /manifest/application/@android:debuggable)
@@ -318,8 +318,8 @@ jobs:
           ids="$RUNNER_TEMP/ids"
           mapping="$RUNNER_TEMP/mapping.txt"
           gunzip -c "$RUNNER_TEMP/mapping/mapping-google-$VERSION_CODE.txt.gz" > "$mapping"
-          app_id=$(jq -r '.client[] | select(.client_info.android_client_info.package_name == "com.geeksville.mesh") | .client_info.mobilesdk_app_id' <<<"$GSERVICES")
-          [[ $app_id =~ ^1:[0-9]+:android:[0-9a-f]+$ ]] || { echo "::error::no Firebase app id for com.geeksville.mesh in GSERVICES: '$app_id'"; exit 1; }
+          app_id=$(jq -r '.client[] | select(.client_info.android_client_info.package_name == "com.geeksville.mesh.adv") | .client_info.mobilesdk_app_id' <<<"$GSERVICES")
+          [[ $app_id =~ ^1:[0-9]+:android:[0-9a-f]+$ ]] || { echo "::error::no Firebase app id for com.geeksville.mesh.adv in GSERVICES: '$app_id'"; exit 1; }
           dd=(jvm-mappings upload "$mapping" --build-id-file "$ids/datadog.buildId"
             --service-name org.meshtastic --version "$VERSION_NAME ($VERSION_CODE) google" --variant google)
           if [ "$DRY_RUN" = true ]; then
@@ -389,8 +389,8 @@ jobs:
           scripts/sign-release.sh "$RUNNER_TEMP/signing" unsigned/androidApp-foss-universal-release.apk out/androidApp-foss-universal-release.apk
           tools="$ANDROID_HOME/build-tools/$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort -V | tail -1)"
           badging=$("$tools/aapt2" dump badging out/androidApp-foss-universal-release.apk)
-          if ! grep -q "package: name='com.geeksville.mesh' versionCode='$VERSION_CODE' versionName='$VERSION_NAME ($VERSION_CODE) foss'" <<<"$badging"; then
-            echo "::error::the APK is not com.geeksville.mesh with versionCode $VERSION_CODE and versionName $VERSION_NAME ($VERSION_CODE) foss"
+          if ! grep -q "package: name='com.geeksville.mesh.adv' versionCode='$VERSION_CODE' versionName='$VERSION_NAME ($VERSION_CODE) foss'" <<<"$badging"; then
+            echo "::error::the APK is not com.geeksville.mesh.adv with versionCode $VERSION_CODE and versionName $VERSION_NAME ($VERSION_CODE) foss"
             grep '^package:' <<<"$badging" || true
             exit 1
           fi

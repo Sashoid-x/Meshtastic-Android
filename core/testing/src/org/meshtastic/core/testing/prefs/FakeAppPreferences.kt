@@ -178,6 +178,18 @@ class FakeUiPrefs : UiPrefs {
         pixelArtEnabled.value = enabled
     }
 
+    override val meshPicEnabled = MutableStateFlow(true)
+
+    override fun setMeshPicEnabled(enabled: Boolean) {
+        meshPicEnabled.value = enabled
+    }
+
+    override val meshVoiceEnabled = MutableStateFlow(true)
+
+    override fun setMeshVoiceEnabled(enabled: Boolean) {
+        meshVoiceEnabled.value = enabled
+    }
+
     override val photoHostingProvider = MutableStateFlow(PhotoHostingProvider.MESHPIC)
 
     override fun setPhotoHostingProvider(provider: PhotoHostingProvider) {

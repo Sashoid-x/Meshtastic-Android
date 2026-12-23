@@ -34,6 +34,7 @@ internal class RecordingSnackbarManager : SnackbarManager() {
         withDismissAction: Boolean,
         duration: SnackbarDuration,
         onAction: (() -> Unit)?,
+        onDismiss: (() -> Unit)?,
     ) {
         messages += message
     }

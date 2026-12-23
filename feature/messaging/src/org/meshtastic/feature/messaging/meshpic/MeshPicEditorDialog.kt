@@ -14,6 +14,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+@file:Suppress("LongMethod", "LoopWithTooManyJumpStatements")
+
 package org.meshtastic.feature.messaging.meshpic
 
 import androidx.compose.foundation.Canvas
@@ -46,6 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,9 +59,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.meshtastic.core.model.Message
 import org.meshtastic.core.model.MessageStatus
-import org.meshtastic.core.ui.util.ZxRawImage
+import org.meshtastic.core.ui.util.MeshPicRawImage
 import org.meshtastic.proto.PortNum
 import kotlin.math.roundToInt
 
@@ -111,24 +116,30 @@ fun MeshPicImageCard(image: MeshPicCodec.MeshPicImage, modifier: Modifier = Modi
  */
 @Suppress("MagicNumber")
 @Composable
-fun MeshPicEditorDialog(rawImage: ZxRawImage, onSendPackets: (List<ByteArray>) -> Unit, onDismiss: () -> Unit) {
+fun MeshPicEditorDialog(rawImage: MeshPicRawImage, onSendPackets: (List<ByteArray>) -> Unit, onDismiss: () -> Unit) {
     var maxPackets by remember { mutableIntStateOf(4) }
     var paletteName by remember { mutableStateOf("AUTO") }
     var mode by remember { mutableStateOf(MeshPicCodec.Mode.AUTO) }
 
-    val encoded =
-        remember(rawImage, maxPackets, paletteName, mode) {
-            MeshPicCodec.encode(
-                argb = rawImage.argb,
-                width = rawImage.width,
-                height = rawImage.height,
-                paletteName = paletteName,
-                maxPackets = maxPackets,
-                mode = mode,
-            )
+    val encoded by
+        produceState<MeshPicCodec.EncodedResult?>(initialValue = null, rawImage, maxPackets, paletteName, mode) {
+            value =
+                withContext(Dispatchers.Default) {
+                    MeshPicCodec.encode(
+                        argb = rawImage.argb,
+                        width = rawImage.width,
+                        height = rawImage.height,
+                        paletteName = paletteName,
+                        maxPackets = maxPackets,
+                        mode = mode,
+                    )
+                }
         }
-    val preview = remember(encoded) { MeshPicCodec.decodeStream(encoded.stream) }
-    val totalBytes = remember(encoded) { encoded.packets.sumOf { it.size } }
+    val preview by
+        produceState<MeshPicCodec.MeshPicImage?>(initialValue = null, encoded) {
+            value = withContext(Dispatchers.Default) { encoded?.let { MeshPicCodec.decodeStream(it.stream) } }
+        }
+    val totalBytes = remember(encoded) { encoded?.packets?.sumOf { it.size } ?: 0 }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -139,15 +150,21 @@ fun MeshPicEditorDialog(rawImage: ZxRawImage, onSendPackets: (List<ByteArray>) -
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (preview != null) {
-                    MeshPicImageCard(image = preview)
-                    Text(
-                        text =
-                        "${encoded.encW}×${encoded.encH} · ${encoded.modeName} · ${encoded.paletteName} · " +
-                            "$totalBytes байт · ${encoded.packets.size}/$maxPackets пак.",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                if (preview != null && encoded != null) {
+                    val previewImage = preview
+                    val enc = encoded
+                    if (previewImage != null && enc != null) {
+                        MeshPicImageCard(image = previewImage)
+                        Text(
+                            text =
+                            "${enc.encW}×${enc.encH} · ${enc.modeName} · ${enc.paletteName} · " +
+                                "$totalBytes байт · ${enc.packets.size}/$maxPackets пак.",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
 
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -195,8 +212,9 @@ fun MeshPicEditorDialog(rawImage: ZxRawImage, onSendPackets: (List<ByteArray>) -
         },
         confirmButton = {
             Button(
+                enabled = encoded != null,
                 onClick = {
-                    onSendPackets(encoded.packets)
+                    encoded?.let { onSendPackets(it.packets) }
                     onDismiss()
                 },
             ) {
@@ -338,10 +356,14 @@ fun buildMeshPicIndex(messages: List<Message>): MeshPicIndex {
 /** Single chat bubble card for a MeshPic v3 image with optional sender delivery status footer. */
 @Composable
 fun MeshPicGroupCard(summary: MeshPicGroupSummary, modifier: Modifier = Modifier) {
-    val image = remember(summary.assembledStream) { summary.assembledStream?.let { MeshPicCodec.decodeStream(it) } }
+    val image by
+        produceState<MeshPicCodec.MeshPicImage?>(initialValue = null, summary.assembledStream) {
+            value = withContext(Dispatchers.Default) { summary.assembledStream?.let { MeshPicCodec.decodeStream(it) } }
+        }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (image != null) {
-            MeshPicImageCard(image = image)
+        val imageValue = image
+        if (imageValue != null) {
+            MeshPicImageCard(image = imageValue)
         } else {
             Column(
                 modifier =

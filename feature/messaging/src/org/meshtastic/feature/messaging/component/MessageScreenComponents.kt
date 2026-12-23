@@ -445,12 +445,14 @@ fun MessageTopBar(
     isDirectMessage: Boolean = false,
     pixelArtEnabled: Boolean = true,
     photoHostingEnabled: Boolean = false,
+    meshPicEnabled: Boolean = true,
+    meshVoiceEnabled: Boolean = true,
     pinnedMessagesCount: Int = 0,
     onPinnedMessagesClick: (() -> Unit)? = null,
     onPixelArtClick: (() -> Unit)? = null,
     onPhotoHostingClick: (() -> Unit)? = null,
-    onZxImageClick: (() -> Unit)? = null,
-    onZxVoiceClick: (() -> Unit)? = null,
+    onMeshPicClick: (() -> Unit)? = null,
+    onMeshVoiceClick: (() -> Unit)? = null,
     onOpenInPanel: (() -> Unit)? = null,
 ) = TopAppBar(
     modifier = modifier,
@@ -490,16 +492,18 @@ fun MessageTopBar(
         val showAttachButton =
             (pixelArtEnabled && onPixelArtClick != null) ||
                 (photoHostingEnabled && onPhotoHostingClick != null) ||
-                onZxImageClick != null ||
-                onZxVoiceClick != null
+                (meshPicEnabled && onMeshPicClick != null) ||
+                (meshVoiceEnabled && onMeshVoiceClick != null)
         if (showAttachButton) {
             AttachmentMenuButton(
                 pixelArtEnabled = pixelArtEnabled,
                 photoHostingEnabled = photoHostingEnabled,
+                meshPicEnabled = meshPicEnabled,
+                meshVoiceEnabled = meshVoiceEnabled,
                 onPixelArtClick = onPixelArtClick,
                 onPhotoHostingClick = onPhotoHostingClick,
-                onZxImageClick = onZxImageClick,
-                onZxVoiceClick = onZxVoiceClick,
+                onMeshPicClick = onMeshPicClick,
+                onMeshVoiceClick = onMeshVoiceClick,
             )
         }
         IconButton(onClick = onSearchClick) {
@@ -529,10 +533,12 @@ fun MessageTopBar(
 private fun AttachmentMenuButton(
     pixelArtEnabled: Boolean,
     photoHostingEnabled: Boolean,
+    meshPicEnabled: Boolean,
+    meshVoiceEnabled: Boolean,
     onPixelArtClick: (() -> Unit)?,
     onPhotoHostingClick: (() -> Unit)?,
-    onZxImageClick: (() -> Unit)? = null,
-    onZxVoiceClick: (() -> Unit)? = null,
+    onMeshPicClick: (() -> Unit)? = null,
+    onMeshVoiceClick: (() -> Unit)? = null,
 ) {
     var attachMenuExpanded by remember { mutableStateOf(false) }
     Box {
@@ -563,22 +569,22 @@ private fun AttachmentMenuButton(
                     leadingIcon = { Icon(imageVector = MeshtasticIcons.Upload, contentDescription = null) },
                 )
             }
-            if (onZxImageClick != null) {
+            if (meshPicEnabled && onMeshPicClick != null) {
                 DropdownMenuItem(
                     text = { Text("MeshPic") },
                     onClick = {
                         attachMenuExpanded = false
-                        onZxImageClick()
+                        onMeshPicClick()
                     },
                     leadingIcon = { Icon(imageVector = MeshtasticIcons.Image, contentDescription = null) },
                 )
             }
-            if (onZxVoiceClick != null) {
+            if (meshVoiceEnabled && onMeshVoiceClick != null) {
                 DropdownMenuItem(
                     text = { Text("MeshVoice") },
                     onClick = {
                         attachMenuExpanded = false
-                        onZxVoiceClick()
+                        onMeshVoiceClick()
                     },
                     leadingIcon = { Icon(imageVector = MeshtasticIcons.AttachFile, contentDescription = null) },
                 )

@@ -266,6 +266,10 @@ class MessageViewModel(
 
     val pixelArtEnabled: StateFlow<Boolean> = uiPrefs.pixelArtEnabled
 
+    val meshPicEnabled: StateFlow<Boolean> = uiPrefs.meshPicEnabled
+
+    val meshVoiceEnabled: StateFlow<Boolean> = uiPrefs.meshVoiceEnabled
+
     val photoHostingEnabled: StateFlow<Boolean> = uiPrefs.photoHostingEnabled
 
     val photoHostingProvider: StateFlow<PhotoHostingProvider> = uiPrefs.photoHostingProvider
@@ -572,20 +576,20 @@ class MessageViewModel(
     }
 
     /** Sends a complete MeshVoice stream as <=200-byte frames on [PortNum.PRIVATE_APP]. */
-    fun sendZxMediaStream(
+    fun sendMeshVoiceStream(
         stream: ByteArray,
         contactKey: String = "0${NodeAddress.ID_BROADCAST}",
         replyId: Int? = null,
     ) {
         safeLaunch(errorEvents = sendErrorEvents, tag = "sendMeshVoice") {
-            val msgId = (nowMillis and 0xFFFFL).toInt()
+            val msgId = (nowMillis and MESH_VOICE_MESSAGE_ID_MASK).toInt()
             val frames =
-                org.meshtastic.feature.messaging.zxmedia.ZxFrameCodec.splitIntoFrames(
+                org.meshtastic.feature.messaging.meshvoice.MeshVoiceFrameCodec.splitIntoFrames(
                     msgId = msgId,
                     stream = stream,
                 )
             for (frame in frames) {
-                val encoded = org.meshtastic.feature.messaging.zxmedia.ZxFrameCodec.encodeFrame(frame)
+                val encoded = org.meshtastic.feature.messaging.meshvoice.MeshVoiceFrameCodec.encodeFrame(frame)
                 sendMessageUseCase.invoke(
                     text = "",
                     contactKey = contactKey,
@@ -594,7 +598,7 @@ class MessageViewModel(
                     bytes = okio.ByteString.of(*encoded),
                 )
                 if (frames.size > 1) {
-                    kotlinx.coroutines.delay(ZX_FRAME_SEND_DELAY_MS)
+                    kotlinx.coroutines.delay(MESH_VOICE_FRAME_SEND_DELAY_MS)
                 }
             }
         }
@@ -616,7 +620,7 @@ class MessageViewModel(
                     bytes = okio.ByteString.of(*pkt),
                 )
                 if (packets.size > 1) {
-                    kotlinx.coroutines.delay(ZX_FRAME_SEND_DELAY_MS)
+                    kotlinx.coroutines.delay(MESH_VOICE_FRAME_SEND_DELAY_MS)
                 }
             }
         }
@@ -893,7 +897,8 @@ class MessageViewModel(
         private const val SEARCH_DEBOUNCE_MS = 300L
         private const val MIN_SEARCH_LENGTH = 2
         private const val DRAFT_PERSISTENCE_DELAY_MS = 300L
-        private const val ZX_FRAME_SEND_DELAY_MS = 120L
+        private const val MESH_VOICE_FRAME_SEND_DELAY_MS = 120L
+        private const val MESH_VOICE_MESSAGE_ID_MASK = 0xFFFFL
         private const val KEY_DRAFT_MESSAGE_PREFIX = "draftMessage:"
 
         /** Saved-state drafts are keyed per conversation; one shared entry would leak text between them. */

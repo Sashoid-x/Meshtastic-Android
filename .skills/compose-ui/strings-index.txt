@@ -1880,6 +1880,11 @@ mesh_hud_turn_right
 mesh_hud_waiting_sensor
 mesh_hud_watch_step
 mesh_map_location
+mesh_pic_messaging
+mesh_pic_messaging_summary
+mesh_voice_message
+mesh_voice_messaging
+mesh_voice_messaging_summary
 ### MESHTASTIC ###
 meshtastic
 meshtastic_alerts_notifications
@@ -3334,7 +3339,6 @@ zh_CN
 zh_TW
 zoom_in
 zoom_out
-zx_voice_message
 ### SCHEMA (generated, values/schema_strings.xml) ###
 schema_ambientlighting_blue
 schema_ambientlighting_blue_description

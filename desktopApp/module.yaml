@@ -44,6 +44,7 @@ dependencies:
   - //feature/node
   - //feature/messaging
   - //feature/connections
+  - //feature/automation-ui
   - //feature/map
   - //feature/coverage
   - //feature/discovery

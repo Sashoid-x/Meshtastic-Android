@@ -29,10 +29,12 @@ dependencies:
   - //core/barcode
   - //core/takserver
   - //core/meshbridge
+  - //core/automation
   - //appShell
   - //feature/intro
   - //feature/messaging
   - //feature/connections
+  - //feature/automation-ui
   - //feature/map
   - //feature/coverage
   - //feature/node

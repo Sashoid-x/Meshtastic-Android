@@ -791,7 +791,9 @@ class FakePacketRepository :
         }
     }
 
-    override suspend fun setPinnedMessage(uuid: Long, pinned: Boolean) {}
+    override suspend fun setPinnedMessage(uuid: Long, pinned: Boolean) {
+        /* no-op for tests */
+    }
 
     override fun getPinnedMessages(contactKey: String, getNode: suspend (String?) -> Node): Flow<List<Message>> =
         flowOf(emptyList())

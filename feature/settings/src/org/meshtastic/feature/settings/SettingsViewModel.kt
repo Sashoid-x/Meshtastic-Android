@@ -229,6 +229,18 @@ class SettingsViewModel(
         uiPrefs.setPixelArtEnabled(enabled)
     }
 
+    val meshPicEnabled = uiPrefs.meshPicEnabled
+
+    fun setMeshPicEnabled(enabled: Boolean) {
+        uiPrefs.setMeshPicEnabled(enabled)
+    }
+
+    val meshVoiceEnabled = uiPrefs.meshVoiceEnabled
+
+    fun setMeshVoiceEnabled(enabled: Boolean) {
+        uiPrefs.setMeshVoiceEnabled(enabled)
+    }
+
     val photoHostingEnabled = uiPrefs.photoHostingEnabled
 
     fun setPhotoHostingEnabled(enabled: Boolean) {

@@ -19,8 +19,6 @@ package org.meshtastic.core.automation.util
 import org.meshtastic.core.automation.engine.TriggerEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
 
 class TemplateResolverTest {
 
@@ -51,7 +49,10 @@ class TemplateResolverTest {
             "Node {node_name} ({node_id}) sent '{text}' with emoji {emoji}. Battery: {battery_level}%, Temp: {temperature}, Distance: {distance_km}, Hops: {hops}"
         val resolved = TemplateResolver.resolve(template, event)
 
-        assertEquals("Node Base Station (12345678) sent 'Hello mesh!' with emoji 🚨. Battery: 85%, Temp: 22.5°C, Distance: 2.5 km, Hops: 2", resolved)
+        assertEquals(
+            "Node Base Station (12345678) sent 'Hello mesh!' with emoji 🚨. Battery: 85%, Temp: 22.5°C, Distance: 2.5 km, Hops: 2",
+            resolved,
+        )
     }
 
     @Test
@@ -80,7 +81,10 @@ class TemplateResolverTest {
             "From {NODE_ID} ({SHORT_NAME} / {LONG_NAME}) ch:{CHANNEL} via {TRANSPORT} SNR:{SNR} RSSI:{RSSI} hops:{HOPS}/{NUMBER_HOPS} {RABBIT_HOPS} via {LAST_HOP}. Ver:{VERSION} Up:{DURATION} [{FEATURES}] Nodes:{NODECOUNT} Dir:{DIRECTCOUNT} Tot:{TOTALNODES} On:{ONLINENODES}"
         val resolved = TemplateResolver.resolve(template, event)
 
-        assertEquals("From !12345678 (RALP / Relay Alpha) ch:1 via LoRa SNR:7.5 dB RSSI:-68 dBm hops:3/3 🐇🐇🐇 via Beta. Ver:2.8.3-advanced-3 Up:1d 1h [LoRa, MQTT, Automation] Nodes:15 Dir:4 Tot:42 On:8", resolved)
+        assertEquals(
+            "From !12345678 (RALP / Relay Alpha) ch:1 via LoRa SNR:7.5 dB RSSI:-68 dBm hops:3/3 🐇🐇🐇 via Beta. Ver:2.8.3-advanced-3 Up:1d 1h [LoRa, MQTT, Automation] Nodes:15 Dir:4 Tot:42 On:8",
+            resolved,
+        )
     }
 
     @Test

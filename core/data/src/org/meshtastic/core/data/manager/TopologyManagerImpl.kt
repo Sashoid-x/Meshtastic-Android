@@ -31,6 +31,7 @@ import org.meshtastic.core.common.util.nowMillis
 import org.meshtastic.core.database.dao.TopologyEdgeDao
 import org.meshtastic.core.database.entity.TopologyEdge
 import org.meshtastic.core.model.MqttConnectionState
+import org.meshtastic.core.model.Node
 import org.meshtastic.core.model.NodeAddress
 import org.meshtastic.core.model.TopologySource
 import org.meshtastic.core.model.neighborInfo
@@ -49,6 +50,7 @@ private const val MIN_PLAUSIBLE_SNR = -100
 private const val MAX_PLAUSIBLE_SNR = 50.0f
 private const val RETENTION_WINDOW_MS = 604_800_000L // 7 days in ms
 
+@Suppress("TooManyFunctions")
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 class TopologyManagerImpl(
@@ -125,6 +127,7 @@ class TopologyManagerImpl(
 
         if (source == TopologySource.LOCAL_RADIO && packet.via_mqtt != true) {
             handleDirectRadio(packet, now)
+            handleRelayedRadio(packet, now)
         }
     }
 
@@ -292,6 +295,54 @@ class TopologyManagerImpl(
                 )
             topologyEdgeDao.upsertEdgeWithPriority(edge)
             logger.d { "Direct radio edge: $fromNode <-> $myNodeNum (snr=${packet.rx_snr} dB)" }
+        }
+    }
+
+    /**
+     * Relayed packets (`hop_limit < hop_start`) carry the relay node that forwarded them to us. We heard the relay
+     * directly, so a `relay <-> us` edge has measured SNR/RSSI; the `sender -> relay` hop is inferred with no SNR. This
+     * is the main source of non-MQTT edges beyond our immediate neighbors (meshgraph's "relayed path").
+     */
+    @Suppress("ReturnCount")
+    private suspend fun handleRelayedRadio(packet: MeshPacket, now: Long) {
+        if (packet.hop_start <= 0 || packet.hop_limit >= packet.hop_start || packet.relay_node == 0) return
+
+        val myNodeNum = nodeManager.myNodeNum.value ?: 0
+        if (!isValidTopologyNode(myNodeNum)) return
+
+        val relayNode =
+            Node.getRelayNode(packet.relay_node, nodeManager.nodeDBbyNodeNum.values.toList(), myNodeNum) ?: return
+        val relayNum = relayNode.num
+        if (!isValidTopologyNode(relayNum) || relayNum == myNodeNum) return
+
+        // Direct hop: we received it from the relay, with measured radio metrics.
+        topologyEdgeDao.upsertEdgeWithPriority(
+            TopologyEdge.create(
+                from = relayNum,
+                to = myNodeNum,
+                bestSnr = packet.rx_snr,
+                bestRssi = packet.rx_rssi ?: 0,
+                lastSeen = now,
+                source = TopologySource.LOCAL_RADIO,
+            ),
+        )
+
+        // Inferred hop: the sender reached the relay (no direct SNR measurement).
+        val fromNode = packet.from
+        if (isValidTopologyNode(fromNode) && fromNode != relayNum) {
+            topologyEdgeDao.upsertEdgeWithPriority(
+                TopologyEdge.create(
+                    from = fromNode,
+                    to = relayNum,
+                    bestSnr = 0.0f,
+                    bestRssi = 0,
+                    lastSeen = now,
+                    source = TopologySource.LOCAL_RADIO,
+                ),
+            )
+            logger.d { "Relayed radio path: $fromNode -> $relayNum -> $myNodeNum" }
+        } else {
+            logger.d { "Relayed radio edge: $relayNum <-> $myNodeNum (snr=${packet.rx_snr} dB)" }
         }
     }
 }

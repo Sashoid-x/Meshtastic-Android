@@ -77,6 +77,7 @@ class MessageViewModelTranslationTest {
             withDismissAction: Boolean,
             duration: SnackbarDuration,
             onAction: (() -> Unit)?,
+            onDismiss: (() -> Unit)?,
         ) {
             messages += message
         }

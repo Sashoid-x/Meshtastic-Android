@@ -55,8 +55,9 @@ fun MeshtasticSnackbarProvider(
                     withDismissAction = event.withDismissAction,
                     duration = event.duration,
                 )
-            if (result == SnackbarResult.ActionPerformed) {
-                event.onAction?.invoke()
+            when (result) {
+                SnackbarResult.ActionPerformed -> event.onAction?.invoke()
+                SnackbarResult.Dismissed -> event.onDismiss?.invoke()
             }
         }
     }

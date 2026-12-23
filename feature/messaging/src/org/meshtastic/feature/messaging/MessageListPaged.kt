@@ -130,6 +130,8 @@ internal data class MessageListPagedState(
     val textCompressionEnabled: Boolean = false,
     val pixelArtEnabled: Boolean = true,
     val photoHostingEnabled: Boolean = true,
+    val meshPicEnabled: Boolean = true,
+    val meshVoiceEnabled: Boolean = true,
     val linkPreviewEnabled: Boolean = true,
     val pinnedMessagesEnabled: Boolean = true,
 )
@@ -270,17 +272,25 @@ private fun MessageListPagedContent(
         onBackCompleted = { openReactionBarFor = null },
     )
 
-    val zxMediaIndex =
-        remember(state.messages.itemSnapshotList.items) {
-            org.meshtastic.feature.messaging.zxmedia.buildZxMediaIndex(
-                state.messages.itemSnapshotList.items.filterNotNull(),
-            )
+    val meshVoiceIndex =
+        remember(state.messages.itemSnapshotList.items, state.meshVoiceEnabled) {
+            if (state.meshVoiceEnabled) {
+                org.meshtastic.feature.messaging.meshvoice.buildMeshVoiceIndex(
+                    state.messages.itemSnapshotList.items.filterNotNull(),
+                )
+            } else {
+                org.meshtastic.feature.messaging.meshvoice.MeshVoiceIndex(emptyMap(), emptySet())
+            }
         }
     val meshPicIndex =
-        remember(state.messages.itemSnapshotList.items) {
-            org.meshtastic.feature.messaging.meshpic.buildMeshPicIndex(
-                state.messages.itemSnapshotList.items.filterNotNull(),
-            )
+        remember(state.messages.itemSnapshotList.items, state.meshPicEnabled) {
+            if (state.meshPicEnabled) {
+                org.meshtastic.feature.messaging.meshpic.buildMeshPicIndex(
+                    state.messages.itemSnapshotList.items.filterNotNull(),
+                )
+            } else {
+                org.meshtastic.feature.messaging.meshpic.MeshPicIndex(emptyMap(), emptySet())
+            }
         }
 
     Box(
@@ -314,10 +324,10 @@ private fun MessageListPagedContent(
 
                 if (
                     message != null &&
-                    message.uuid !in zxMediaIndex.hiddenUuids &&
+                    message.uuid !in meshVoiceIndex.hiddenUuids &&
                     message.uuid !in meshPicIndex.hiddenUuids
                 ) {
-                    val zxMediaSummary = zxMediaIndex.primaryGroups[message.uuid]
+                    val meshVoiceSummary = meshVoiceIndex.primaryGroups[message.uuid]
                     val meshPicSummary = meshPicIndex.primaryGroups[message.uuid]
                     val isFirstUnread = state.hasUnreadMessages && unreadDividerIndex == index
                     // Note: Do not use Modifier.animateItem() here. In CMP inside ThreePaneScaffold's
@@ -347,7 +357,7 @@ private fun MessageListPagedContent(
                                 inSelectionMode = inSelectionMode,
                                 coroutineScope = coroutineScope,
                                 haptics = haptics,
-                                zxMediaSummary = zxMediaSummary,
+                                meshVoiceSummary = meshVoiceSummary,
                                 meshPicSummary = meshPicSummary,
                                 isDirectMessageConversation = isDirectMessageConversation,
                                 listState = listState,
@@ -370,7 +380,7 @@ private fun MessageListPagedContent(
                             inSelectionMode = inSelectionMode,
                             coroutineScope = coroutineScope,
                             haptics = haptics,
-                            zxMediaSummary = zxMediaSummary,
+                            meshVoiceSummary = meshVoiceSummary,
                             meshPicSummary = meshPicSummary,
                             isDirectMessageConversation = isDirectMessageConversation,
                             listState = listState,
@@ -423,7 +433,7 @@ private fun RenderPagedChatMessageRow(
     openReactionBarFor: Long?,
     onOpenReactionBarChange: (Long?) -> Unit,
     quickEmojis: List<String>,
-    zxMediaSummary: org.meshtastic.feature.messaging.zxmedia.ZxMediaGroupSummary? = null,
+    meshVoiceSummary: org.meshtastic.feature.messaging.meshvoice.MeshVoiceGroupSummary? = null,
     meshPicSummary: org.meshtastic.feature.messaging.meshpic.MeshPicGroupSummary? = null,
 ) {
     val ourNode = state.ourNode ?: return
@@ -467,7 +477,7 @@ private fun RenderPagedChatMessageRow(
         onDelete = { handlers.onDeleteMessages(listOf(message.uuid)) },
         onClickChip = handlers.onClickChip,
         resolveMention = resolveMention,
-        zxMediaSummary = zxMediaSummary,
+        meshVoiceSummary = meshVoiceSummary,
         meshPicSummary = meshPicSummary,
         onStatusClick = { onShowStatusDialog(message) },
         onReply = { handlers.onReply(message) },

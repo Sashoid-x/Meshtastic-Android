@@ -992,6 +992,7 @@ actual fun rememberShareFileOrUrl(): (filePath: String?, url: String) -> Unit {
         }
     }
 }
+
 private const val SHARED_QR_DIR = "shared_qr"
 private const val PNG_QUALITY = 100
 

@@ -24,7 +24,6 @@ import org.meshtastic.core.repository.usecase.SendMessageUseCase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class DefaultActionExecutorTest {
@@ -204,7 +203,10 @@ class DefaultActionExecutorTest {
         executor.execute(AutomationAction.SendReaction(emoji = "👍"), event, dryRun = false)
 
         assertEquals(1, sentReactions.size)
-        assertEquals(SentReactionRecord(emoji = "👍", replyId = 42, contactKey = "0^all", isAutomation = true), sentReactions.first())
+        assertEquals(
+            SentReactionRecord(emoji = "👍", replyId = 42, contactKey = "0^all", isAutomation = true),
+            sentReactions.first(),
+        )
     }
 
     @Test
@@ -220,7 +222,10 @@ class DefaultActionExecutorTest {
         executor.execute(AutomationAction.SendReaction(emoji = "🔥", destNodeId = 0x1234), event, dryRun = false)
 
         assertEquals(1, sentReactions.size)
-        assertEquals(SentReactionRecord(emoji = "🔥", replyId = 99, contactKey = "0!00001234", isAutomation = true), sentReactions.first())
+        assertEquals(
+            SentReactionRecord(emoji = "🔥", replyId = 99, contactKey = "0!00001234", isAutomation = true),
+            sentReactions.first(),
+        )
     }
 
     @Test
@@ -236,7 +241,10 @@ class DefaultActionExecutorTest {
         executor.execute(AutomationAction.SendReaction(emoji = "{HOP_REACTION}"), event, dryRun = false)
 
         assertEquals(1, sentReactions.size)
-        assertEquals(SentReactionRecord(emoji = "2️⃣", replyId = 100, contactKey = "0^all", isAutomation = true), sentReactions.first())
+        assertEquals(
+            SentReactionRecord(emoji = "2️⃣", replyId = 100, contactKey = "0^all", isAutomation = true),
+            sentReactions.first(),
+        )
     }
 
     @Test

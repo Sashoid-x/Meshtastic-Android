@@ -23,6 +23,11 @@
 *.jks
 keystore.properties
 
+# Built APKs / AABs
+*.apk
+*.apk.idsig
+*.aab
+
 # AGP profiling traces
 *.trace
 

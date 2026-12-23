@@ -43,7 +43,9 @@ class FakeMqttManager : MqttManager {
         isClientEnabled.value = enabled
     }
 
-    override fun restoreClientState() {}
+    override fun restoreClientState() {
+        /* no-op for tests */
+    }
 
     private val active = MutableStateFlow(false)
 

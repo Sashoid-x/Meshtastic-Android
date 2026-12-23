@@ -16,6 +16,7 @@
  */
 package org.meshtastic.core.ui.viewmodel
 
+import androidx.compose.material3.SnackbarDuration
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavKey
@@ -360,7 +361,12 @@ class UIViewModel(
                         snackbarManager.showSnackbar(
                             message = message,
                             actionLabel = action,
+                            withDismissAction = true,
+                            // Only the close button or the action dismisses it; an auto-dismiss must not reopen the
+                            // dialog.
+                            duration = SnackbarDuration.Indefinite,
                             onAction = { showUpdateDialog() },
+                            onDismiss = { showUpdateDialog() },
                         )
                     }
                 }

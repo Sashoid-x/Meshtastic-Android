@@ -29,7 +29,14 @@ import kotlin.math.sqrt
  *   `SEPIA8`.
  * - Modes: `auto`, `sharp`, `photo` (competing `RAW`, `RLE_GR`, `CTX_ARITH`, and `DCT_DITHER`).
  */
-@Suppress("MagicNumber", "ReturnCount", "LoopWithTooManyJumpStatements", "NestedBlockDepth", "TooManyFunctions")
+@Suppress(
+    "MagicNumber",
+    "ReturnCount",
+    "LoopWithTooManyJumpStatements",
+    "NestedBlockDepth",
+    "TooManyFunctions",
+    "LongMethod",
+)
 object MeshPicCodec {
     enum class Mode(val label: String) {
         AUTO("Авто"),

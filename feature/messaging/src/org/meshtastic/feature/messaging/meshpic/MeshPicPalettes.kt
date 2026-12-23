@@ -165,16 +165,12 @@ object MeshPicPalettes {
 
     fun fixedByName(name: String): Pair<Int, IntArray>? {
         val upper = name.uppercase()
-        for ((id, entry) in FIXED_8) {
-            if (entry.first == upper) return id to entry.second
-        }
-        for ((id, entry) in FIXED_16) {
-            if (entry.first == upper) return id to entry.second
-        }
-        return null
+        return FIXED_8.entries.firstOrNull { it.value.first == upper }?.let { it.key to it.value.second }
+            ?: FIXED_16.entries.firstOrNull { it.value.first == upper }?.let { it.key to it.value.second }
     }
 
     /** Builds a median-cut adaptive palette of [colorCount] colors sorted by luma. */
+    @Suppress("LongMethod")
     fun buildAdaptivePalette(argb: IntArray, colorCount: Int): IntArray {
         val sampleStep = (argb.size / 4096).coerceAtLeast(1)
         val pixels = ArrayList<Int>(argb.size / sampleStep + 1)

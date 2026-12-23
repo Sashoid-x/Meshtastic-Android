@@ -100,6 +100,10 @@ import org.meshtastic.core.resources.link_preview_setting
 import org.meshtastic.core.resources.link_preview_setting_summary
 import org.meshtastic.core.resources.mesh_bridge
 import org.meshtastic.core.resources.mesh_bridge_enabled_desc
+import org.meshtastic.core.resources.mesh_pic_messaging
+import org.meshtastic.core.resources.mesh_pic_messaging_summary
+import org.meshtastic.core.resources.mesh_voice_messaging
+import org.meshtastic.core.resources.mesh_voice_messaging_summary
 import org.meshtastic.core.resources.okay
 import org.meshtastic.core.resources.photo_duration_12_hours
 import org.meshtastic.core.resources.photo_duration_14_days
@@ -176,6 +180,8 @@ fun AdvSettingsScreen(
     val ourNode by settingsViewModel.ourNodeInfo.collectAsStateWithLifecycle()
     val textCompressionEnabled by settingsViewModel.textCompressionEnabled.collectAsStateWithLifecycle()
     val pixelArtEnabled by settingsViewModel.pixelArtEnabled.collectAsStateWithLifecycle()
+    val meshPicEnabled by settingsViewModel.meshPicEnabled.collectAsStateWithLifecycle()
+    val meshVoiceEnabled by settingsViewModel.meshVoiceEnabled.collectAsStateWithLifecycle()
     val photoHostingProvider by settingsViewModel.photoHostingProvider.collectAsStateWithLifecycle()
     val imgbbApiKey by settingsViewModel.imgbbApiKey.collectAsStateWithLifecycle()
     val imgbbExpiration by settingsViewModel.imgbbExpiration.collectAsStateWithLifecycle()
@@ -387,6 +393,8 @@ fun AdvSettingsScreen(
             meshpicRetention = meshpicRetention,
             linkPreviewEnabled = linkPreviewEnabled,
             pixelArtEnabled = pixelArtEnabled,
+            meshPicEnabled = meshPicEnabled,
+            meshVoiceEnabled = meshVoiceEnabled,
             reactionNotificationMode = reactionNotificationMode,
             pinnedMessagesEnabled = pinnedMessagesEnabled,
             pressureInMmHg = pressureInMmHg,
@@ -401,6 +409,8 @@ fun AdvSettingsScreen(
             onImgbbExpirationChange = settingsViewModel::setImgbbExpiration,
             onMeshpicRetentionChange = settingsViewModel::setMeshpicRetention,
             onPixelArtChange = settingsViewModel::setPixelArtEnabled,
+            onMeshPicChange = settingsViewModel::setMeshPicEnabled,
+            onMeshVoiceChange = settingsViewModel::setMeshVoiceEnabled,
             onReactionNotificationModeChange = settingsViewModel::setReactionNotificationMode,
             onPinnedMessagesChange = settingsViewModel::setPinnedMessagesEnabled,
             onPressureInMmHgChange = settingsViewModel::setPressureInMmHg,
@@ -427,6 +437,8 @@ private fun AdvSettingsContent(
     meshpicRetention: MeshpicRetention,
     linkPreviewEnabled: Boolean,
     pixelArtEnabled: Boolean,
+    meshPicEnabled: Boolean,
+    meshVoiceEnabled: Boolean,
     reactionNotificationMode: ReactionNotificationMode,
     pinnedMessagesEnabled: Boolean,
     pressureInMmHg: Boolean,
@@ -441,6 +453,8 @@ private fun AdvSettingsContent(
     onImgbbExpirationChange: (ImgbbExpiration) -> Unit,
     onMeshpicRetentionChange: (MeshpicRetention) -> Unit,
     onPixelArtChange: (Boolean) -> Unit,
+    onMeshPicChange: (Boolean) -> Unit,
+    onMeshVoiceChange: (Boolean) -> Unit,
     onReactionNotificationModeChange: (ReactionNotificationMode) -> Unit,
     onPinnedMessagesChange: (Boolean) -> Unit,
     onPressureInMmHgChange: (Boolean) -> Unit,
@@ -613,6 +627,20 @@ private fun AdvSettingsContent(
                 checked = pixelArtEnabled,
                 enabled = true,
                 onCheckedChange = onPixelArtChange,
+            )
+            SwitchPreference(
+                title = stringResource(Res.string.mesh_pic_messaging),
+                summary = stringResource(Res.string.mesh_pic_messaging_summary),
+                checked = meshPicEnabled,
+                enabled = true,
+                onCheckedChange = onMeshPicChange,
+            )
+            SwitchPreference(
+                title = stringResource(Res.string.mesh_voice_messaging),
+                summary = stringResource(Res.string.mesh_voice_messaging_summary),
+                checked = meshVoiceEnabled,
+                enabled = true,
+                onCheckedChange = onMeshVoiceChange,
             )
         }
 

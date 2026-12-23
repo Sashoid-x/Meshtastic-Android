@@ -2173,6 +2173,10 @@
     <string name="pinned_messages_title">Закреплённые сообщения</string>
     <string name="pixel_art_messaging">Пиксель-Арт</string>
     <string name="pixel_art_messaging_summary">Редактор и отправка монохромных изображений</string>
+    <string name="mesh_pic_messaging">MeshPic</string>
+    <string name="mesh_pic_messaging_summary">Отправка и просмотр изображений кодеком MeshPic v3</string>
+    <string name="mesh_voice_messaging">MeshVoice</string>
+    <string name="mesh_voice_messaging_summary">Запись и воспроизведение голосовых сообщений в сети</string>
     <string name="play">Воспроизвести</string>
     <string name="stop">Остановить</string>
     <plurals name="plurals_hours">
@@ -3022,6 +3026,6 @@
     <string name="media_playback_error">Не удалось воспроизвести файл</string>
     <string name="media_video">Видео</string>
     <string name="action_attach">Прикрепить</string>
-    <string name="zx_voice_message">MeshVoice</string>
+    <string name="mesh_voice_message">MeshVoice</string>
     <string name="topology_details">Детали узла</string>
 </resources>

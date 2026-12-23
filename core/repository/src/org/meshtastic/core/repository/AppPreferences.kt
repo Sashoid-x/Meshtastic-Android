@@ -163,6 +163,16 @@ interface UiPrefs {
 
     fun setPixelArtEnabled(enabled: Boolean)
 
+    /** Whether the MeshPic v3 image codec messaging is enabled. */
+    val meshPicEnabled: StateFlow<Boolean>
+
+    fun setMeshPicEnabled(enabled: Boolean)
+
+    /** Whether MeshVoice (Codec2) voice messaging is enabled. */
+    val meshVoiceEnabled: StateFlow<Boolean>
+
+    fun setMeshVoiceEnabled(enabled: Boolean)
+
     /** Selected photo hosting provider (DISABLED, MESHPIC, MESHAPP). */
     val photoHostingProvider: StateFlow<org.meshtastic.core.model.PhotoHostingProvider>
 
