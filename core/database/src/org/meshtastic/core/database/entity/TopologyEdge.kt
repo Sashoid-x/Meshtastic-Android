@@ -18,6 +18,7 @@ package org.meshtastic.core.database.entity
 
 import androidx.room3.ColumnInfo
 import androidx.room3.Entity
+import androidx.room3.Ignore
 import androidx.room3.Index
 import org.meshtastic.core.model.TopologySource
 
@@ -45,6 +46,14 @@ data class TopologyEdge(
     @ColumnInfo(name = "last_seen") val lastSeen: Long,
     @ColumnInfo(name = "source") val source: TopologySource,
 ) {
+    /**
+     * True when this edge carries a real measured SNR. `bestSnr == 0.0f` is the "no measurement" sentinel used for
+     * inferred links (relay paths, unknown neighbor/traceroute reports); such edges must not be shown on the graph.
+     */
+    @Ignore
+    val hasMeasuredSnr: Boolean
+        get() = bestSnr != 0.0f
+
     companion object {
         /** Constructs a [TopologyEdge] with normalized node numbers ([node1] <= [node2]). */
         fun create(

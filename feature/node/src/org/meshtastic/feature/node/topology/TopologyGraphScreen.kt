@@ -177,12 +177,6 @@ private const val COLOR_SNR_POOR = 0xFFFF9800
 private const val COLOR_SNR_CRITICAL = 0xFFF44336
 private const val COLOR_SNR_UNKNOWN = 0xFF9E9E9E
 
-/**
- * `bestSnr == 0.0f` is the "no measurement" sentinel (see `TopologyEdgeDao.mergeEdges`); it must render as an unknown
- * link rather than as a real 0 dB reading.
- */
-private fun TopologyEdge.hasMeasuredSnr(): Boolean = bestSnr != 0.0f
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
@@ -557,7 +551,7 @@ fun TopologyGraphScreen(
                                 val isSelected = uiState.selectedEdge == edge
                                 val (color, strokeWidth, pathEffect) =
                                     when {
-                                        !edge.hasMeasuredSnr() -> Triple(strokeUnknown, 2.0f, dashEffect)
+                                        !edge.hasMeasuredSnr -> Triple(strokeUnknown, 2.0f, dashEffect)
                                         edge.bestSnr >= 2.0f -> Triple(strokeExcellent, 4.5f, null)
                                         edge.bestSnr >= -4.0f -> Triple(strokeGood, 3.5f, null)
                                         edge.bestSnr >= -10.0f -> Triple(strokeFair, 3.0f, null)
@@ -810,7 +804,6 @@ fun TopologyGraphScreen(
                     LegendItem(Color(COLOR_SNR_FAIR), "≥ -10 dB")
                     LegendItem(Color(COLOR_SNR_POOR), "≥ -16 dB")
                     LegendItem(Color(COLOR_SNR_CRITICAL), "< -16 dB")
-                    LegendItem(Color(COLOR_SNR_UNKNOWN), "—")
                 }
             }
         }
@@ -949,7 +942,7 @@ fun TopologyGraphScreen(
                             peerNode?.user?.short_name?.takeIf { it.isNotBlank() }
                                 ?: "!${peerNum.toUInt().toString(16).padStart(8, '0')}"
 
-                        val snrMeasured = edge.hasMeasuredSnr()
+                        val snrMeasured = edge.hasMeasuredSnr
                         val snrFormatted = if (snrMeasured) NumberFormatter.format(edge.bestSnr, 1) else "—"
 
                         OutlinedCard(

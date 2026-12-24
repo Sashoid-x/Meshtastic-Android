@@ -250,7 +250,7 @@ class TopologyManagerImplTest {
     }
 
     @Test
-    fun `relayed packet creates relay-to-us and sender-to-relay edges`() = runTest {
+    fun `relayed packet creates only the measured relay-to-us edge`() = runTest {
         val harness = createHarness(this, myNodeNum = 100)
         // The relay node (full num 0x1234) forwards a packet from 200 to us; the firmware only stamps its last byte.
         harness.nodeManager.setNodes(listOf(TestDataFactory.createTestNode(num = 0x1234, lastHeard = 1_700_000_000)))
@@ -276,11 +276,9 @@ class TopologyManagerImplTest {
         assertEquals(-60, relayToUs.bestRssi)
         assertEquals(TopologySource.LOCAL_RADIO, relayToUs.source)
 
-        // Inferred hop: the sender reached the relay, SNR unknown.
+        // The sender -> relay hop is never measured by us, so no inferred edge is fabricated.
         val senderToRelay = harness.dao.getEdge(200, 0x1234)
-        assertNotNull(senderToRelay)
-        assertEquals(0.0f, senderToRelay.bestSnr)
-        assertEquals(TopologySource.LOCAL_RADIO, senderToRelay.source)
+        assertNull(senderToRelay)
     }
 
     @Test

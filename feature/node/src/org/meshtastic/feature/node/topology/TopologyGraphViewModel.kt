@@ -165,13 +165,17 @@ class TopologyGraphViewModel(
             val durationMs = filterState.period.durationMs
             val cutoff = if (durationMs != null) now - durationMs else 0L
 
+            // The graph shows only real, measured links. `bestSnr == 0f` is the "no measurement" sentinel for
+            // inferred relay paths and unknown neighbor/traceroute reports, which would overload the graph.
+            val measuredEdges = rawEdges.filter { it.hasMeasuredSnr }
+
             val periodEdges =
                 if (durationMs != null) {
-                    rawEdges.filter { it.lastSeen >= cutoff }
+                    measuredEdges.filter { it.lastSeen >= cutoff }
                 } else {
-                    rawEdges
+                    measuredEdges
                 }
-            val hiddenByPeriod = rawEdges.size - periodEdges.size
+            val hiddenByPeriod = measuredEdges.size - periodEdges.size
 
             val filteredEdges =
                 if (!filterState.showMqtt) {
@@ -197,7 +201,7 @@ class TopologyGraphViewModel(
 
             TopologyGraphUiState(
                 edges = filteredEdges,
-                totalEdgesCount = rawEdges.size,
+                totalEdgesCount = measuredEdges.size,
                 hiddenByPeriodCount = hiddenByPeriod,
                 hiddenByMqttCount = hiddenByMqtt,
                 nodesByNum = nodeState.nodeMap,

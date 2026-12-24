@@ -124,6 +124,24 @@ class TopologyGraphViewModelTest {
     }
 
     @Test
+    fun `edges without a measured SNR are hidden from the graph`() = runTest {
+        val now = nowMillis
+        val measured = TopologyEdge.create(1, 2, 5f, -80, now, TopologySource.LOCAL_RADIO)
+        val inferred = TopologyEdge.create(2, 3, 0f, 0, now, TopologySource.LOCAL_RADIO)
+        topologyManager.edgesFlow.value = listOf(measured, inferred)
+
+        viewModel.uiState.test {
+            var state = awaitItem()
+            if (state.edges.isEmpty()) {
+                state = awaitItem()
+            }
+            assertEquals(listOf(measured), state.edges)
+            assertEquals(1, state.totalEdgesCount)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `hiding MQTT data filters out MQTT edges but keeps local edges`() = runTest {
         val now = nowMillis
         val edgeLocal = TopologyEdge.create(1, 2, 5f, -80, now, TopologySource.LOCAL_RADIO)

@@ -300,8 +300,8 @@ class TopologyManagerImpl(
 
     /**
      * Relayed packets (`hop_limit < hop_start`) carry the relay node that forwarded them to us. We heard the relay
-     * directly, so a `relay <-> us` edge has measured SNR/RSSI; the `sender -> relay` hop is inferred with no SNR. This
-     * is the main source of non-MQTT edges beyond our immediate neighbors (meshgraph's "relayed path").
+     * directly, so a `relay <-> us` edge has measured SNR/RSSI. The `sender -> relay` hop is never measured by us, so
+     * we don't fabricate an edge for it — the graph only shows connections we actually observed.
      */
     @Suppress("ReturnCount")
     private suspend fun handleRelayedRadio(packet: MeshPacket, now: Long) {
@@ -326,26 +326,6 @@ class TopologyManagerImpl(
                 source = TopologySource.LOCAL_RADIO,
             ),
         )
-
-        // Inferred hop: only for a single-relay packet (`hop_start - hop_limit == 1`) does the sender reach the relay
-        // directly. A deeper path would falsely connect the sender straight to the relay through unknown
-        // intermediaries, so we only add the always-correct `relay <-> us` link above.
-        val fromNode = packet.from
-        val isSingleRelay = packet.hop_start - packet.hop_limit == 1
-        if (isSingleRelay && isValidTopologyNode(fromNode) && fromNode != relayNum) {
-            topologyEdgeDao.upsertEdgeWithPriority(
-                TopologyEdge.create(
-                    from = fromNode,
-                    to = relayNum,
-                    bestSnr = 0.0f,
-                    bestRssi = 0,
-                    lastSeen = now,
-                    source = TopologySource.LOCAL_RADIO,
-                ),
-            )
-            logger.d { "Relayed radio path: $fromNode -> $relayNum -> $myNodeNum" }
-        } else {
-            logger.d { "Relayed radio edge: $relayNum <-> $myNodeNum (snr=${packet.rx_snr} dB)" }
-        }
+        logger.d { "Relayed radio edge: $relayNum <-> $myNodeNum (snr=${packet.rx_snr} dB)" }
     }
 }
