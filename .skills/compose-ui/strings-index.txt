@@ -2931,6 +2931,7 @@ topology_snr_excellent
 topology_snr_fair
 topology_snr_good
 topology_snr_poor
+topology_snr_unknown
 topology_source_direct
 topology_source_local
 topology_source_mqtt

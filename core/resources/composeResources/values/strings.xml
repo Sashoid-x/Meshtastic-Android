@@ -3039,6 +3039,7 @@
     <string name="topology_snr_fair">Fair</string>
     <string name="topology_snr_good">Good</string>
     <string name="topology_snr_poor">Poor</string>
+    <string name="topology_snr_unknown">Not measured</string>
     <string name="topology_source_direct">Direct reception</string>
     <string name="topology_source_local">Local Radio</string>
     <string name="topology_source_mqtt">Seen via MQTT</string>

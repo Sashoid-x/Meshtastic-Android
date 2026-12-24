@@ -327,9 +327,12 @@ class TopologyManagerImpl(
             ),
         )
 
-        // Inferred hop: the sender reached the relay (no direct SNR measurement).
+        // Inferred hop: only for a single-relay packet (`hop_start - hop_limit == 1`) does the sender reach the relay
+        // directly. A deeper path would falsely connect the sender straight to the relay through unknown
+        // intermediaries, so we only add the always-correct `relay <-> us` link above.
         val fromNode = packet.from
-        if (isValidTopologyNode(fromNode) && fromNode != relayNum) {
+        val isSingleRelay = packet.hop_start - packet.hop_limit == 1
+        if (isSingleRelay && isValidTopologyNode(fromNode) && fromNode != relayNum) {
             topologyEdgeDao.upsertEdgeWithPriority(
                 TopologyEdge.create(
                     from = fromNode,

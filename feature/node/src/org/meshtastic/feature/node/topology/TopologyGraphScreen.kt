@@ -146,6 +146,7 @@ import org.meshtastic.core.resources.topology_snr_excellent
 import org.meshtastic.core.resources.topology_snr_fair
 import org.meshtastic.core.resources.topology_snr_good
 import org.meshtastic.core.resources.topology_snr_poor
+import org.meshtastic.core.resources.topology_snr_unknown
 import org.meshtastic.core.resources.topology_source_direct
 import org.meshtastic.core.resources.topology_source_local
 import org.meshtastic.core.resources.topology_source_mqtt
@@ -174,6 +175,13 @@ private const val COLOR_SNR_GOOD = 0xFF8BC34A
 private const val COLOR_SNR_FAIR = 0xFFFFC107
 private const val COLOR_SNR_POOR = 0xFFFF9800
 private const val COLOR_SNR_CRITICAL = 0xFFF44336
+private const val COLOR_SNR_UNKNOWN = 0xFF9E9E9E
+
+/**
+ * `bestSnr == 0.0f` is the "no measurement" sentinel (see `TopologyEdgeDao.mergeEdges`); it must render as an unknown
+ * link rather than as a real 0 dB reading.
+ */
+private fun TopologyEdge.hasMeasuredSnr(): Boolean = bestSnr != 0.0f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Suppress("LongMethod", "CyclomaticComplexMethod")
@@ -380,6 +388,7 @@ fun TopologyGraphScreen(
                 val strokeFair = Color(COLOR_SNR_FAIR)
                 val strokePoor = Color(COLOR_SNR_POOR)
                 val strokeCritical = Color(COLOR_SNR_CRITICAL)
+                val strokeUnknown = Color(COLOR_SNR_UNKNOWN)
                 val dashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f) }
                 val textLayoutCache =
                     remember(onPrimaryColor, onSurfaceColor) {
@@ -548,6 +557,7 @@ fun TopologyGraphScreen(
                                 val isSelected = uiState.selectedEdge == edge
                                 val (color, strokeWidth, pathEffect) =
                                     when {
+                                        !edge.hasMeasuredSnr() -> Triple(strokeUnknown, 2.0f, dashEffect)
                                         edge.bestSnr >= 2.0f -> Triple(strokeExcellent, 4.5f, null)
                                         edge.bestSnr >= -4.0f -> Triple(strokeGood, 3.5f, null)
                                         edge.bestSnr >= -10.0f -> Triple(strokeFair, 3.0f, null)
@@ -800,6 +810,7 @@ fun TopologyGraphScreen(
                     LegendItem(Color(COLOR_SNR_FAIR), "≥ -10 dB")
                     LegendItem(Color(COLOR_SNR_POOR), "≥ -16 dB")
                     LegendItem(Color(COLOR_SNR_CRITICAL), "< -16 dB")
+                    LegendItem(Color(COLOR_SNR_UNKNOWN), "—")
                 }
             }
         }
@@ -938,7 +949,8 @@ fun TopologyGraphScreen(
                             peerNode?.user?.short_name?.takeIf { it.isNotBlank() }
                                 ?: "!${peerNum.toUInt().toString(16).padStart(8, '0')}"
 
-                        val snrFormatted = NumberFormatter.format(edge.bestSnr, 1)
+                        val snrMeasured = edge.hasMeasuredSnr()
+                        val snrFormatted = if (snrMeasured) NumberFormatter.format(edge.bestSnr, 1) else "—"
 
                         OutlinedCard(
                             modifier = Modifier.fillMaxWidth(),
@@ -963,11 +975,12 @@ fun TopologyGraphScreen(
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text(
-                                        text = "SNR: $snrFormatted dB",
+                                        text = if (snrMeasured) "SNR: $snrFormatted dB" else "SNR: —",
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.SemiBold,
                                         color =
                                         when {
+                                            !snrMeasured -> Color(COLOR_SNR_UNKNOWN)
                                             edge.bestSnr >= 2.0f -> Color(COLOR_SNR_EXCELLENT)
                                             edge.bestSnr >= -4.0f -> Color(COLOR_SNR_GOOD)
                                             edge.bestSnr >= -10.0f -> Color(COLOR_SNR_FAIR)
@@ -1276,8 +1289,10 @@ private fun LinkMetricsRow(edge: TopologyEdge, node1: Node?, node2: Node?) {
 
 @Composable
 private fun SnrMetricCard(bestSnr: Float, modifier: Modifier = Modifier) {
+    val measured = bestSnr != 0.0f
     val (qualityTextRes, qualityColor) =
         when {
+            !measured -> Res.string.topology_snr_unknown to Color(COLOR_SNR_UNKNOWN)
             bestSnr >= 2.0f -> Res.string.topology_snr_excellent to Color(COLOR_SNR_EXCELLENT)
             bestSnr >= -4.0f -> Res.string.topology_snr_good to Color(COLOR_SNR_GOOD)
             bestSnr >= -10.0f -> Res.string.topology_snr_fair to Color(COLOR_SNR_FAIR)
@@ -1297,7 +1312,7 @@ private fun SnrMetricCard(bestSnr: Float, modifier: Modifier = Modifier) {
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "${NumberFormatter.format(bestSnr, 1)} dB",
+                text = if (measured) "${NumberFormatter.format(bestSnr, 1)} dB" else "—",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = qualityColor,
