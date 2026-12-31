@@ -29,7 +29,7 @@ The packaged app sets no `-Xmx`, so the JVM's default maximum heap applies, a qu
 
 ## Distribution
 
-Releases ship the installers on [GitHub Releases](https://github.com/meshtastic/Meshtastic-Android/releases). The [Flathub](https://flathub.org/apps/org.meshtastic.MeshtasticDesktop) listing builds from a Gradle manifest and is not updated from Toolchain releases (`RELEASE_PROCESS.md` → Flatpak). `RELEASE_PROCESS.md` covers signing and the store workflows.
+Releases ship the installers on [GitHub Releases](https://github.com/meshtastic/Meshtastic-Android/releases). The [Flathub](https://flathub.org/apps/org.meshtastic.MeshtasticDesktop) listing is updated by a PR that each production release opens when `FLATHUB_TOKEN` is set (`RELEASE_PROCESS.md` → Flatpak). `RELEASE_PROCESS.md` covers signing and the store workflows.
 
 A Homebrew cask is rendered from `.github/homebrew/meshtastic-desktop.rb` by the `update-homebrew-cask` job in `promote.yml`, which opens a PR against [meshtastic/homebrew-tap](https://github.com/meshtastic/homebrew-tap) on each production release when `HOMEBREW_TAP_TOKEN` is set. `brew install --cask meshtastic/tap/meshtastic-desktop` works once one of those PRs has merged. The cask is Apple silicon only.
 
@@ -49,11 +49,13 @@ The module depends on the JVM variants of the KMP modules: every `core:*` module
 
 **UI:** JetBrains Compose for Desktop with Material 3 theming. Desktop is a thin host shell that delegates almost entirely to the shared KMP UI modules. The tray uses Compose's `Tray` on macOS and Windows, and a StatusNotifierItem over D-Bus on Linux (`tray/SniTray.kt`), since AWT's XEmbed tray loses clicks on GNOME and Plasma.
 
-**Notifications:** `DesktopNotificationManager` implements the common `NotificationManager` interface and forwards to a native sender: `UNUserNotificationCenter` on macOS, libnotify on Linux, a PowerShell toast on Windows. It falls back to Compose `TrayState` notifications when native delivery fails. `core:service`'s `DispatchingMeshNotificationManager`, shared with web, turns mesh events into the `Notification`s it receives. macOS requires a consistent bundle ID (`org.meshtastic.MeshtasticDesktop`, set by `scripts/package-desktop.sh`) for proper app attribution.
+**Notifications:** `DesktopNotificationManager` implements the common `NotificationManager` interface and forwards to a native sender: `UNUserNotificationCenter` on macOS, libnotify on Linux. On Windows, and when native delivery fails, it uses Compose `TrayState` notifications. `core:service`'s `DispatchingMeshNotificationManager`, shared with web, turns mesh events into the `Notification`s it receives. macOS requires a consistent bundle ID (`org.meshtastic.MeshtasticDesktop`, set by `scripts/package-desktop.sh`) for proper app attribution.
 
 **Agent MCP server:** A debug build starts a loopback-only MCP server (`mcp/DesktopMcpServer.kt`, streamable HTTP at `http://127.0.0.1:<port>/mcp`) when the `meshtastic.mcp.port` system property names a port: `./kotlin run -m desktopApp --jvm-args=-Dmeshtastic.mcp.port=<port>`. The app itself never reads the environment. It is wired to the radio layer, not the UI, and offers `connection_state`, `connect`, `nodes` and `send_text`, plus `request` (traceroute, telemetry, neighbor info, position, node info or local stats through `RadioController`, reporting the traceroute, MeshLog reply, node DB entry or NAK the app records), `set_config` (`section.field` values sent one whole section at a time through `AdminController`, reporting each `AdminResult` and the config the app then holds; with `dest` set to another node's `!aabbccdd` id it reads each section from that node over remote admin, writes it back and reads it again) and `messages` (message history and delivery status from `PacketRepository`). A build is a debug build unless `MESHTASTIC_BUILD_CHANNEL` is `snapshot` or `release`, so a jar packaged locally still honors the property; the release workflow sets `release`.
 
 **Data directory:** The database, DataStore files, key backups, TAK certificates and lockdown passphrases live in `~/.meshtastic`, or in `MESHTASTIC_DATA_DIR` when set. The default directory is restricted to the current user (`rwx------`) on every start. For an explicit `MESHTASTIC_DATA_DIR` only the app's own subdirectories and the database file are restricted, not the directory you chose. Where the file system has no POSIX permissions the app falls back to `java.io.File` flags and logs one warning if that fails.
+
+**Startup log:** Each launch rewrites `startup.log` in the data directory with the version, the OS, the startup steps reached and the renderer, plus the stack trace of any uncaught exception. When one ends the app, an error dialog names the file. A native crash, such as a graphics driver's, leaves the log ending at the last step reached and a JVM `hs_err_pid*.log` in the working directory, or in `%TEMP%` on Windows when the install directory is not writable. The Windows launcher writes `JPACKAGE_DEBUG=true` output to the console window it was started from, so redirecting it to a file captures nothing. `SKIKO_RENDER_API=SOFTWARE` in the environment starts the app without the GPU.
 
 **Localization:** Desktop exposes a language picker that persists the selected BCP-47 tag in `UiPrefs.locale`. `Main.kt` resolves it against the system locale (`resolveLocale`) and applies it as the JVM default `Locale`.
 
@@ -65,7 +67,7 @@ The module depends on the JVM variants of the KMP modules: every `core:*` module
 |---|---|
 | `Main.kt` | App entry point: graph creation, Compose Desktop window and tray, theme and locale application, update check |
 | `ui/DesktopMainScreen.kt` | The shared `MeshtasticMainScreen`, padded for the window's bottom edge |
-| `notification/NativeNotificationSender.kt` | Native-sender contract, implemented by `MacOSNotificationSender` / `WindowsNotificationSender` / `LinuxNotificationSender` |
+| `notification/NativeNotificationSender.kt` | Native-sender contract, implemented by `MacOSNotificationSender` / `LinuxNotificationSender` |
 | `DesktopNotificationManager.kt` | Bridge between repository notifications, the native senders and the Compose `TrayState` fallback |
 | `UpdateChecker.kt` | Compares the running version with GitHub's latest production release |
 | `tray/` | Linux StatusNotifierItem tray and its D-Bus menu |

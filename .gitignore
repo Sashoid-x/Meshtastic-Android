@@ -48,9 +48,6 @@ keystore.properties
 
 /fastlane/report.xml
 
-/build-logic/convention/build/*
-/build-logic/build/
-
 # Personal build scripts
 build-and-install-android.sh
 wireless-install.sh
@@ -62,8 +59,9 @@ firebase-debug.log
 .agent_plans/
 .agent_refs/
 .agent_artifacts/
-# Firebase Studio / Antigravity auto-provisioned skills — not used by this project
-.agents/
+# Firebase Studio / Antigravity provision skills here; only our link to .claude/skills is tracked
+.agents/*
+!.agents/skills
 
 # JVM crash dumps & log files
 *.log
@@ -78,8 +76,6 @@ replay_pid*.log
 /coil/
 /kable/
 .opencode/
-# feature/docs bundles its docs under build/; anything here is a stale generated copy
-feature/docs/src/commonMain/composeResources/
 
 **/bin/
 /desktopApp/bin/

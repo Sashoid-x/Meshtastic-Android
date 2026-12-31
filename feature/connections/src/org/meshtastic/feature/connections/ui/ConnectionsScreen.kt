@@ -52,7 +52,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -65,14 +64,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import org.jetbrains.compose.resources.ResourceEnvironment
-import org.jetbrains.compose.resources.rememberResourceEnvironment
+import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.model.DeviceType
 import org.meshtastic.core.model.FirmwareUpdateDestination
 import org.meshtastic.core.model.FirmwareUpdateNotice
 import org.meshtastic.core.model.InterfaceId
-import org.meshtastic.core.model.schemaLabelRes
+import org.meshtastic.core.model.isBluetoothAddress
 import org.meshtastic.core.model.service.LockdownState
 import org.meshtastic.core.navigation.FirmwareRoute
 import org.meshtastic.core.navigation.Route
@@ -87,7 +85,6 @@ import org.meshtastic.core.resources.bluetooth_permission_rationale_pre31
 import org.meshtastic.core.resources.bonding_failed_permissions
 import org.meshtastic.core.resources.close
 import org.meshtastic.core.resources.connections
-import org.meshtastic.core.resources.disconnect
 import org.meshtastic.core.resources.firmware_event_ended_banner
 import org.meshtastic.core.resources.firmware_event_ended_button
 import org.meshtastic.core.resources.firmware_recovery_banner
@@ -98,24 +95,18 @@ import org.meshtastic.core.resources.firmware_update_notification_android
 import org.meshtastic.core.resources.firmware_update_notification_flasher
 import org.meshtastic.core.resources.firmware_update_open_flasher
 import org.meshtastic.core.resources.firmware_update_update
-import org.meshtastic.core.resources.firmware_version
-import org.meshtastic.core.resources.getStringSuspend
 import org.meshtastic.core.resources.local_network_permission
 import org.meshtastic.core.resources.local_network_permission_blocked_rationale
 import org.meshtastic.core.resources.local_network_permission_rationale
-import org.meshtastic.core.resources.lora_preset_custom
-import org.meshtastic.core.resources.lora_preset_region
 import org.meshtastic.core.resources.no_device_selected
 import org.meshtastic.core.resources.open_bluetooth_settings
 import org.meshtastic.core.resources.open_location_settings
 import org.meshtastic.core.resources.open_settings
 import org.meshtastic.core.resources.open_wifi_settings
 import org.meshtastic.core.resources.radio_setup_edit_title
-import org.meshtastic.core.resources.rssi
 import org.meshtastic.core.resources.set_your_region
 import org.meshtastic.core.resources.transmit_disabled
 import org.meshtastic.core.resources.transmit_disabled_summary
-import org.meshtastic.core.resources.unknown
 import org.meshtastic.core.resources.unknown_device
 import org.meshtastic.core.resources.wifi_unavailable
 import org.meshtastic.core.ui.component.AdaptiveTwoPane
@@ -159,16 +150,17 @@ import org.meshtastic.feature.connections.ScannerViewModel
 import org.meshtastic.feature.connections.model.DeviceListEntry
 import org.meshtastic.feature.connections.ui.components.ConnectingDeviceInfo
 import org.meshtastic.feature.connections.ui.components.CurrentlyConnectedInfo
-import org.meshtastic.feature.connections.ui.components.CurrentlyConnectedText
 import org.meshtastic.feature.connections.ui.components.DeviceList
 import org.meshtastic.feature.connections.ui.components.EventFirmwareCard
+import org.meshtastic.feature.connections.ui.components.LinkActivation
 import org.meshtastic.feature.connections.ui.components.LiveUpdateSection
 import org.meshtastic.feature.connections.ui.components.TransportSelector
 import org.meshtastic.feature.connections.ui.components.TransportUnsupportedCard
-import org.meshtastic.feature.connections.ui.components.loraSummary
+import org.meshtastic.feature.connections.ui.components.activationFor
 import org.meshtastic.feature.connections.ui.components.rememberConnectLabel
 import org.meshtastic.proto.Config
 import org.meshtastic.sdk.ConnectionState
+import org.meshtastic.sdk.HandshakeProgress
 import org.meshtastic.sdk.isInProgress
 
 /**
@@ -291,6 +283,8 @@ fun ConnectionsScreen(
     val selectedDevice by scanModel.selectedNotNullFlow.collectAsStateWithLifecycle()
     val persistedDeviceName by scanModel.persistedDeviceName.collectAsStateWithLifecycle()
     val pendingRecovery by scanModel.pendingRecovery.collectAsStateWithLifecycle()
+    val linkAdmission by scanModel.linkAdmission.collectAsStateWithLifecycle()
+    val readyAddress by scanModel.readyAddress.collectAsStateWithLifecycle()
 
     val bleDevices by scanModel.bleDevicesForUi.collectAsStateWithLifecycle()
     val discoveredTcpDevices by scanModel.discoveredTcpDevicesForUi.collectAsStateWithLifecycle()
@@ -380,6 +374,7 @@ fun ConnectionsScreen(
     // Adapter-state, distinct from permission state: a permission can be granted while Bluetooth is off or the device
     // is off Wi-Fi. Detected separately so the UI can route to the adapter's settings rather than re-prompting.
     val bluetoothDisabled = isBluetoothDisabled()
+    val linkActivation = linkAdmission.activationFor(selectedDevice, readyAddress, bluetoothDisabled)
     val wifiUnavailable = isWifiUnavailable()
     val openBluetoothSettings = rememberOpenBluetoothSettings()
     val openWifiSettings = rememberOpenWifiSettings()
@@ -458,30 +453,6 @@ fun ConnectionsScreen(
             scanModel.startNetworkAutoScan()
         }
     }
-
-    // Work around CMP-6615 in Compose Multiplatform 1.11.1: Android stringResource enters a blocking resource state.
-    // Keep these stable slots outside AnimatedContent so connection-state transitions do not re-enter resource loading
-    // while the main thread is applying an animation frame.
-    // Labels that first appear on connect load with getStringSuspend, so composition never blocks on resource loading.
-    val resourceEnvironment = rememberResourceEnvironment()
-    val rawFirmwareVersion = ourNode?.metadata?.firmware_version?.takeIf { it.isNotBlank() }
-    val firmwareVersion by
-        produceState<String?>(null, rawFirmwareVersion, resourceEnvironment) {
-            value = rawFirmwareVersion?.let { getStringSuspend(resourceEnvironment, Res.string.firmware_version, it) }
-        }
-    val lora = localConfig.lora
-    val loraSummaryText by
-        produceState<String?>(null, lora, resourceEnvironment) {
-            value = lora?.let { loraSummaryText(resourceEnvironment, it) }
-        }
-    val currentlyConnectedText =
-        CurrentlyConnectedText(
-            unknownLabel = stringResource(Res.string.unknown),
-            rssiLabel = stringResource(Res.string.rssi),
-            disconnectLabel = stringResource(Res.string.disconnect),
-            firmwareVersion = firmwareVersion,
-            loraSummary = loraSummaryText,
-        )
 
     // The label is offered only for the radio this session's handshake came from, once the selection matches it. Once
     // its sheet is open it keeps the label it was opened with and stays up whatever the radio's connection does: a
@@ -590,7 +561,7 @@ fun ConnectionsScreen(
                                     ourNode = ourNode,
                                     selectedDevice = selectedDevice,
                                     bleDevices = bleDevices,
-                                    text = currentlyConnectedText,
+                                    lora = localConfig.lora,
                                     onNavigateToNodeDetails = onNavigateToNodeDetails,
                                     onClickDisconnect = { scanModel.disconnect() },
                                     onClickLora = { onConfigNavigate(SettingsRoute.LoRa) },
@@ -606,10 +577,12 @@ fun ConnectionsScreen(
                                     recentTcpDevices = recentTcpDevices,
                                     usbDevices = usbDevices,
                                     virtualDevices = virtualDevices,
+                                    handshakeProgressFlow = scanModel.handshakeProgress,
                                     connectionState = connectionState,
                                     restartExpected = restartExpected,
+                                    linkActivation = linkActivation,
                                     onClickDisconnect = { scanModel.disconnect() },
-                                    onClickConnect = { scanModel.connect() },
+                                    onClickConnect = scanModel::connect,
                                 )
 
                             else -> NoDeviceContent()
@@ -1028,7 +1001,7 @@ private fun ConnectedDeviceContent(
     ourNode: org.meshtastic.core.model.Node?,
     selectedDevice: String,
     bleDevices: List<DeviceListEntry>,
-    text: CurrentlyConnectedText,
+    lora: Config.LoRaConfig?,
     onNavigateToNodeDetails: (Int) -> Unit,
     onClickDisconnect: () -> Unit,
     onClickLora: () -> Unit,
@@ -1038,7 +1011,7 @@ private fun ConnectedDeviceContent(
         CurrentlyConnectedInfo(
             onPrintLabel = onPrintLabel,
             node = node,
-            text = text,
+            lora = lora,
             onClickLora = onClickLora,
             bleDevice = bleDevices.find { it.fullAddress == selectedDevice } as DeviceListEntry.Ble?,
             onNavigateToNodeDetails = onNavigateToNodeDetails,
@@ -1057,10 +1030,12 @@ private fun ConnectingDeviceContent(
     recentTcpDevices: List<DeviceListEntry>,
     usbDevices: List<DeviceListEntry>,
     virtualDevices: List<DeviceListEntry>,
+    handshakeProgressFlow: StateFlow<HandshakeProgress?>,
     connectionState: ConnectionState,
     restartExpected: Boolean,
+    linkActivation: LinkActivation,
     onClickDisconnect: () -> Unit,
-    onClickConnect: () -> Unit,
+    onClickConnect: (String) -> Unit,
 ) {
     val selectedEntry =
         bleDevices.find { it.fullAddress == selectedDevice }
@@ -1074,14 +1049,20 @@ private fun ConnectingDeviceContent(
     val name = selectedEntry?.name ?: persistedDeviceName ?: stringResource(Res.string.unknown_device)
     val address = selectedEntry?.displayAddress ?: selectedDevice
 
+    // Collected here so a node count recomposes this card and not the screen.
+    val handshakeProgress by handshakeProgressFlow.collectAsStateWithLifecycle()
+
     ConnectingDeviceInfo(
         deviceName = name,
         deviceAddress = address,
+        selectionKey = selectedDevice,
         connectionState = connectionState,
+        handshakeProgress = handshakeProgress,
         restartExpected = restartExpected,
-        isBluetooth = DeviceType.fromAddress(selectedDevice) == DeviceType.BLE,
+        linkActivation = linkActivation,
+        isBluetooth = selectedDevice.isBluetoothAddress,
         onClickDisconnect = onClickDisconnect,
-        onClickConnect = onClickConnect,
+        onClickConnect = { onClickConnect(selectedDevice) },
     )
 }
 
@@ -1119,16 +1100,4 @@ private enum class ConnectionUiState {
 
     /** Connected with node info available. */
     CONNECTED_WITH_NODE,
-}
-
-private suspend fun loraSummaryText(environment: ResourceEnvironment, lora: Config.LoRaConfig): String? {
-    val parts =
-        loraSummary(
-            lora = lora,
-            presetLabel = lora.modem_preset.schemaLabelRes()?.let { getStringSuspend(environment, it) },
-            regionLabel = lora.region.schemaLabelRes()?.let { getStringSuspend(environment, it) },
-            customLabel = getStringSuspend(environment, Res.string.lora_preset_custom),
-        ) ?: return null
-    return parts.region?.let { getStringSuspend(environment, Res.string.lora_preset_region, parts.preset, it) }
-        ?: parts.preset
 }

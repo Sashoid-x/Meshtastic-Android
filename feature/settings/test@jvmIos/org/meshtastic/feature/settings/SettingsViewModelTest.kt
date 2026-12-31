@@ -17,9 +17,6 @@
 package org.meshtastic.feature.settings
 
 import app.cash.turbine.test
-import io.kotest.property.Arb
-import io.kotest.property.arbitrary.int
-import io.kotest.property.checkAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -38,14 +35,12 @@ import org.meshtastic.core.domain.usecase.settings.ExportNodeDatabaseUseCase
 import org.meshtastic.core.domain.usecase.settings.ImportMessagesFromCsvUseCase
 import org.meshtastic.core.domain.usecase.settings.ImportMessagesUseCase
 import org.meshtastic.core.domain.usecase.settings.IsOtaCapableUseCase
-import org.meshtastic.core.domain.usecase.settings.SetMeshLogSettingsUseCase
 import org.meshtastic.core.model.MeshLog
 import org.meshtastic.core.testing.FakeAppUpdateService
 import org.meshtastic.core.testing.database.FakeDatabaseManager
 import org.meshtastic.core.testing.node.FakeNodeRepository
 import org.meshtastic.core.testing.packet.FakeMeshLogRepository
 import org.meshtastic.core.testing.packet.FakePacketRepository
-import org.meshtastic.core.testing.platform.FakeApplicationCoroutineScope
 import org.meshtastic.core.testing.platform.FakeBuildConfigProvider
 import org.meshtastic.core.testing.platform.FakeFileService
 import org.meshtastic.core.testing.prefs.FakeAppPreferences
@@ -97,12 +92,6 @@ class SettingsViewModelTest {
             }
 
         val uiPrefs = appPreferences.ui
-        val setMeshLogSettingsUseCase =
-            SetMeshLogSettingsUseCase(
-                meshLogRepository,
-                appPreferences.meshLog,
-                FakeApplicationCoroutineScope(testDispatcher),
-            )
         val exportDataUseCase = ExportDataUseCase(nodeRepository, meshLogRepository)
         val exportNodeDatabaseUseCase = ExportNodeDatabaseUseCase(nodeRepository)
         val packetRepository = FakePacketRepository()
@@ -115,9 +104,7 @@ class SettingsViewModelTest {
                 uiPrefs = uiPrefs,
                 buildConfigProvider = buildConfigProvider,
                 databaseManager = databaseManager,
-                meshLogPrefs = appPreferences.meshLog,
                 notificationPrefs = notificationPrefs,
-                setMeshLogSettingsUseCase = setMeshLogSettingsUseCase,
                 exportDataUseCase = exportDataUseCase,
                 exportNodeDatabaseUseCase = exportNodeDatabaseUseCase,
                 exportMessagesUseCase = ExportMessagesUseCase(packetRepository),
@@ -178,15 +165,6 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `mesh log logging setting updates prefs`() = runTest {
-        viewModel.setMeshLogLoggingEnabled(false)
-        assertEquals(false, appPreferences.meshLog.loggingEnabled.value)
-
-        viewModel.setMeshLogLoggingEnabled(true)
-        assertEquals(true, appPreferences.meshLog.loggingEnabled.value)
-    }
-
-    @Test
     fun `unlockHiddenFeatures updates state`() = runTest {
         assertEquals(false, viewModel.hiddenFeaturesUnlocked.value)
         viewModel.unlockHiddenFeatures()
@@ -216,14 +194,6 @@ class SettingsViewModelTest {
 
         viewModel.stopProvidingLocation()
         assertEquals(true, radioController.stopProvideLocationCalled)
-    }
-
-    @Test
-    fun `test property based bounds for mesh log retention days`() = runTest {
-        checkAll(Arb.int(-100, 500)) { input ->
-            viewModel.setMeshLogRetentionDays(input)
-            assertTrue(viewModel.meshLogRetentionDays.value in -1..365)
-        }
     }
 
     @Test

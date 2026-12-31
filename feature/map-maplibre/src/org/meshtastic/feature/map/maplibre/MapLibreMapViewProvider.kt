@@ -47,6 +47,7 @@ import org.maplibre.compose.location.rememberLocationState
 import org.maplibre.compose.location.rememberSystemSettingsLauncher
 import org.maplibre.compose.map.MapState
 import org.meshtastic.core.ui.component.Quality
+import org.meshtastic.core.ui.util.LocalTvMode
 import org.meshtastic.core.ui.util.MapViewProvider
 import org.meshtastic.core.ui.util.keepScreenOnWhile
 import org.meshtastic.feature.map.SharedMapViewModel
@@ -70,6 +71,7 @@ import org.meshtastic.feature.map.maplibre.component.WaypointDialogs
 import org.meshtastic.feature.map.maplibre.component.WaypointEditing
 import org.meshtastic.feature.map.maplibre.component.customRasterBasemaps
 import org.meshtastic.feature.map.maplibre.component.rememberBasemapSelection
+import org.meshtastic.feature.map.maplibre.component.rememberMapDpadControl
 import org.meshtastic.feature.map.maplibre.component.rememberWaypointEditing
 import org.meshtastic.feature.map.maplibre.geojson.ClusterMember
 import org.meshtastic.feature.map.maplibre.layers.CustomLayer
@@ -122,6 +124,8 @@ class MapLibreMapViewProvider(
      * draw it on this map. See [SitePlannerSession].
      */
     private val sitePlanner: (@Composable (SitePlannerSession) -> Unit)? = null,
+    /** Shows the line of sight sheet until it is dismissed. Null hides the tool: the terrain client is the host's. */
+    private val linkProfile: (@Composable (onDismiss: () -> Unit) -> Unit)? = null,
     /**
      * Extra content for the foot of the layers sheet. Both hosts mount the shared imported-layer manager there — the
      * picker behind its Add button is the platform-specific part, which is why the slot is the host's to fill.
@@ -133,6 +137,7 @@ class MapLibreMapViewProvider(
     override fun MapView(
         modifier: Modifier,
         navigateToNodeDetails: (Int) -> Unit,
+        onOpenMeshHud: (() -> Unit)?,
         waypointId: Int?,
         sitePlannerNodeNum: Int?,
     ) {
@@ -170,43 +175,49 @@ class MapLibreMapViewProvider(
         SaveCameraPosition(mapState)
         SurveyCellSizeFollowsZoom(mapState)
 
+        val dpad = rememberMapDpadControl(mapState, basemaps.current)
+
         // Following the user means the screen is the thing being watched — the Google flavor holds it awake for the
         // same reason, and a map that sleeps mid-walk is the one complaint a location-follow feature always draws.
-        Box(modifier = modifier.fillMaxSize().keepScreenOnWhile(location.following)) {
+        Box(modifier = modifier.fillMaxSize().then(dpad.map).keepScreenOnWhile(location.following)) {
             MeshMap(
                 mapState = mapState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().then(dpad.surface),
                 basemap = basemaps.current,
                 extraCredits = layers.mapNotNull { it.attributionHtml },
                 onMapLongClick = waypoints.onLongPress,
                 onMapClick = waypoints.onMapTap,
             )
 
-            MapZoom(mapState = mapState, basemap = basemaps.current)
+            // A remote zooms with Select, and focus cannot reach these.
+            if (!LocalTvMode.current) MapZoom(mapState = mapState, basemap = basemaps.current)
 
             OfflineIndicator(viewModel)
 
             MapToolbar(
+                modifier = dpad.toolbar,
                 basemaps = basemaps,
                 location = location,
                 mapState = mapState,
-                overlays = screen.overlays,
-                onOverlaysChange = { screen.overlays = it },
+                screen = screen,
                 basemapMenuExtra = basemapMenuExtra,
                 layersSheetExtra = layersSheetExtra,
                 offlineMapsSupported = offlineMapsSupported,
+                onOpenMeshHud = onOpenMeshHud,
                 onSitePlannerClick = sitePlanner?.let { { screen.plannerOpen = true } },
+                onLinkProfileClick = linkProfile?.let { { screen.linkProfileOpen = true } },
             )
 
             ClusterMembersSlot(screen.clusterMembers, navigateToNodeDetails) { screen.clusterMembers = emptyList() }
 
             SitePlannerSlot(
-                open = screen.plannerOpen,
+                screen = screen,
                 nodeNum = sitePlannerNodeNum,
                 mapState = mapState,
                 planner = sitePlanner,
-                onDismiss = { screen.plannerOpen = false },
             )
+
+            if (screen.linkProfileOpen) linkProfile?.invoke { screen.linkProfileOpen = false }
 
             BoxAuthoringSlot(editing = waypoints, mapState = mapState)
 
@@ -294,6 +305,7 @@ private class MapScreenState {
     var infoWaypointId by mutableStateOf<Int?>(null)
     var clusterMembers by mutableStateOf(emptyList<ClusterMember>())
     var plannerOpen by mutableStateOf(false)
+    var linkProfileOpen by mutableStateOf(false)
     var overlays by mutableStateOf(emptyList<MapOverlay>())
 }
 
@@ -322,7 +334,7 @@ private fun BoxScope.BoxAuthoringSlot(editing: WaypointEditing, mapState: MapSta
 
     BoxAuthoringBar(
         onCancel = editing.onCancelBox,
-        onUseVisibleRegion = { mapState.viewport?.visibleBounds?.toBoundingBox()?.let(editing.onUseVisibleRegion) },
+        onUseVisibleRegion = { mapState.viewport?.visibleBounds()?.toBoundingBox()?.let(editing.onUseVisibleRegion) },
         modifier =
         Modifier.align(Alignment.BottomCenter)
             .padding(start = AUTHORING_BAR_SIDE.dp, end = AUTHORING_BAR_SIDE.dp, bottom = AUTHORING_BAR_BOTTOM.dp),
@@ -363,27 +375,26 @@ private fun ClusterMembersSlot(
     )
 }
 
-/** Runs the host's Site Planner while [open], handing it the map centre and a way to move the map. */
+/** Runs the host's Site Planner while [screen] has it open, handing it the map centre and a way to move the map. */
 @Composable
 private fun SitePlannerSlot(
-    open: Boolean,
+    screen: MapScreenState,
     nodeNum: Int?,
     mapState: MapState,
     planner: (@Composable (SitePlannerSession) -> Unit)?,
-    onDismiss: () -> Unit,
 ) {
-    if (!open || planner == null) return
+    if (!screen.plannerOpen || planner == null) return
 
     val scope = rememberCoroutineScope()
 
     planner(
         SitePlannerSession(
             nodeNum = nodeNum,
-            mapCenter = { mapState.cameraPosition.center },
+            mapCenter = { mapState.cameraPosition.center.wrapped() },
             moveTo = { target ->
                 scope.launch { mapState.animateCamera(CameraUpdate(center = target), CameraAnimation.Ease.Standard) }
             },
-            onDismiss = onDismiss,
+            onDismiss = { screen.plannerOpen = false },
         ),
     )
 }
@@ -402,12 +413,14 @@ private fun BoxScope.MapToolbar(
     basemaps: BasemapSelection,
     location: LocationControls,
     mapState: MapState,
-    overlays: List<MapOverlay>,
-    onOverlaysChange: (List<MapOverlay>) -> Unit,
+    screen: MapScreenState,
     basemapMenuExtra: @Composable () -> Unit,
     layersSheetExtra: @Composable () -> Unit,
     offlineMapsSupported: Boolean,
+    onOpenMeshHud: (() -> Unit)?,
     onSitePlannerClick: (() -> Unit)?,
+    onLinkProfileClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
     filterViewModel: SharedMapViewModel = metroViewModel(),
 ) {
     var filterMenuExpanded by remember { mutableStateOf(false) }
@@ -416,7 +429,7 @@ private fun BoxScope.MapToolbar(
     val filterState by filterViewModel.mapFilterStateFlow.collectAsStateWithLifecycle()
 
     MapControlsOverlay(
-        modifier = Modifier.align(Alignment.TopCenter).padding(top = TOOLBAR_INSET.dp),
+        modifier = modifier.align(Alignment.TopCenter).padding(top = TOOLBAR_INSET.dp),
         onToggleFilterMenu = { filterMenuExpanded = !filterMenuExpanded },
         filtersActive = filterState.isNarrowing,
         bearing = mapState.cameraPosition.bearing.toFloat(),
@@ -443,12 +456,12 @@ private fun BoxScope.MapToolbar(
         mapTypeContent = { BasemapButton(selection = basemaps, extra = basemapMenuExtra) },
         layersContent = {
             MapLayersButton(
-                overlays = overlays,
-                onOverlaysChange = onOverlaysChange,
+                overlays = screen.overlays,
+                onOverlaysChange = { screen.overlays = it },
                 offlineTarget =
                 OfflineMapTarget(
                     styleUrl = (basemaps.current as? Basemap.Vector)?.styleUri,
-                    bounds = { mapState.viewport?.visibleBounds?.toBoundingBox() },
+                    bounds = { mapState.viewport?.visibleBounds()?.toBoundingBox() },
                     zoom = { mapState.cameraPosition.zoom },
                     showRegion = { box -> scope.launch { mapState.animateCameraToBounds(box) } },
                 ),
@@ -456,7 +469,9 @@ private fun BoxScope.MapToolbar(
                 extra = layersSheetExtra,
             )
         },
+        onOpenMeshHud = onOpenMeshHud,
         onSitePlannerClick = onSitePlannerClick,
+        onLinkProfileClick = onLinkProfileClick,
         isLocationTrackingEnabled = location.following,
         onToggleLocationTracking = location.onToggleFollow,
     )

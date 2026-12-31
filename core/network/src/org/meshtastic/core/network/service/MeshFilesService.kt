@@ -61,12 +61,7 @@ class MeshFilesServiceImpl(private val httpClient: HttpClient) : MeshFilesServic
     override suspend fun uploadImage(imageBytes: ByteArray, filename: String): Result<String> = runCatching {
         logger.i { "Starting upload to MeshFiles ($API_URL, ${imageBytes.size} bytes)..." }
 
-        val contentType =
-            if (filename.endsWith(".png", ignoreCase = true)) {
-                ContentType.Image.PNG
-            } else {
-                ContentType.Image.JPEG
-            }
+        val contentType = ContentType.parse(detectImageContentType(imageBytes, filename))
 
         val response =
             httpClient.post(API_URL) {
@@ -80,7 +75,12 @@ class MeshFilesServiceImpl(private val httpClient: HttpClient) : MeshFilesServic
         if (!response.status.isSuccess()) {
             val errorBody = runCatching { response.bodyAsText() }.getOrDefault("")
             logger.e { "Upload failed: HTTP ${response.status.value}: $errorBody" }
-            error("HTTP ${response.status.value}: ${errorBody.take(MAX_ERROR_BODY_LENGTH)}")
+            val detail = "HTTP ${response.status.value}: ${errorBody.take(MAX_ERROR_BODY_LENGTH)}"
+            when (response.status.value) {
+                HTTP_TOO_MANY_REQUESTS -> throw PhotoHostingRateLimitException(detail)
+                HTTP_UNSUPPORTED_MEDIA_TYPE -> throw PhotoHostingUnsupportedFormatException(detail)
+                else -> error(detail)
+            }
         }
 
         val responseBody = response.bodyAsText()

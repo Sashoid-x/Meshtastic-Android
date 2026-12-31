@@ -9,6 +9,7 @@ a11y_node_distance_away
 a11y_node_favorite
 a11y_node_hops_count
 a11y_node_last_heard
+a11y_node_muted
 a11y_node_offline
 a11y_node_online
 a11y_node_role
@@ -563,6 +564,7 @@ channel_update_failed
 channel_url
 channel_utilization
 channels
+chart_series_summary
 chemical_oxygen_demand
 ### CHIRPY ###
 chirpy
@@ -683,8 +685,12 @@ connection_failure_pairing_required
 connection_failure_unknown
 connection_failure_unreachable
 connection_phase_connecting
+connection_phase_handshake_channels
 connection_phase_handshake_config
+connection_phase_handshake_module_config
 connection_phase_handshake_nodes
+connection_phase_handshake_nodes_of
+connection_phase_handshake_nodes_received
 connection_retry_in
 connection_retry_now
 connection_status
@@ -726,9 +732,16 @@ debug_filter_add_custom
 debug_filter_clear
 debug_filter_preset_title
 debug_filters
+debug_log_connected
+debug_log_replay
 debug_log_settings
 debug_logcat_empty
 debug_logcat_refresh
+debug_logcat_status_empty
+debug_logcat_status_failed
+debug_logcat_status_incomplete
+debug_logcat_status_timed_out
+debug_logcat_status_unstartable
 debug_logs_export
 debug_logs_export_warning
 debug_logs_exported
@@ -736,8 +749,6 @@ debug_panel
 debug_search_clear
 debug_search_next
 debug_search_prev
-debug_store_logs_summary
-debug_store_logs_title
 debug_tab_app_logs
 debug_tab_mirror
 debug_tab_packets
@@ -840,6 +851,7 @@ discovery_dwell_time
 discovery_dwell_time_description
 discovery_empty_history
 discovery_empty_history_hint
+discovery_export_failed
 discovery_export_report
 discovery_history
 discovery_interrupted_scan_restored
@@ -1220,10 +1232,12 @@ firmware_update_ota_unsupported_reason
 firmware_update_preparing_flash
 firmware_update_rak4631_bootloader_hint
 firmware_update_rebooting
+firmware_update_reconnect_needs_selection
 firmware_update_release_notes
 firmware_update_requires_bin
 firmware_update_requires_ota_zip
 firmware_update_requires_uf2
+firmware_update_reset_not_applied
 firmware_update_restarts_note
 firmware_update_retrieval_failed
 firmware_update_retrying_upload
@@ -1250,6 +1264,8 @@ firmware_update_stop
 firmware_update_stop_text
 firmware_update_stop_title
 firmware_update_stopping
+firmware_update_success_reset_not_applied
+firmware_update_success_reset_unconfirmed
 firmware_update_success_wiped
 firmware_update_target
 firmware_update_title
@@ -1350,6 +1366,8 @@ glasses_status_no_nodes_heard
 glasses_status_nodes_heard
 glasses_status_not_connected
 glasses_status_sentence
+glasses_status_speak
+glasses_status_speak_summary
 good
 gpio
 gpio_pin
@@ -1654,6 +1672,8 @@ log_retention_days_quantity
 log_retention_days_summary
 log_retention_hours
 log_retention_never
+log_retention_off
+log_retention_off_confirm
 logs
 long_name
 longitude
@@ -1688,6 +1708,7 @@ managed_mode_recovery
 manual_position_request
 ### MAP ###
 map
+map_ar_views
 map_cache_manager
 map_cache_size
 map_cache_tiles
@@ -1708,12 +1729,17 @@ map_filter_roles_title
 map_filter_show_ignored
 map_filter_title
 map_layer_formats
+map_layer_formats_no_kmz
 map_layer_not_map_data
 map_layer_opacity
 map_layer_open_failed
 map_layer_stored_too_large
 map_layer_too_detailed
 map_layer_too_large
+map_line_of_sight
+map_line_of_sight_from
+map_line_of_sight_hint
+map_line_of_sight_to
 map_node_popup_details
 map_offline_banner
 map_offline_create_failed
@@ -1741,6 +1767,7 @@ map_offline_unavailable
 map_overlay_hillshade
 map_overlay_precipitation
 map_overlay_weather_radar
+map_planning_tools
 map_purge_fail
 map_purge_success
 map_render_failed
@@ -1845,6 +1872,7 @@ mesh_hud_coach_tap
 mesh_hud_distance_no_altitude
 mesh_hud_elevation_approximate
 mesh_hud_find
+mesh_hud_find_node
 mesh_hud_finding
 mesh_hud_heading
 mesh_hud_heading_accuracy
@@ -1969,6 +1997,8 @@ message_status_unknown
 message_translated_label
 messages
 metric_channel_label
+metrics_export_failed
+metrics_export_failed_detail
 micrograms_per_cubic_meter
 min
 ### MIRROR ###
@@ -2027,6 +2057,7 @@ mqtt_root_problem_too_long
 mqtt_root_problem_trailing_slash
 mqtt_root_problem_whitespace
 mqtt_root_problem_wildcard
+mqtt_server_not_mqtt
 mqtt_status_connected
 mqtt_status_connecting
 mqtt_status_disconnected
@@ -2202,6 +2233,8 @@ nodes_empty_searching_hint
 nodes_empty_searching_title
 nodes_queued_for_deletion
 nodes_unheard_banner
+nodes_unheard_banner_detail
+nodes_unheard_banner_detail_one
 nodes_unheard_banner_one
 nodes_unheard_keep
 nodes_unheard_remove
@@ -2254,6 +2287,7 @@ only_favorites
 ### OPEN ###
 open_bluetooth_settings
 open_compass
+open_link_on_phone
 open_location_settings
 open_settings
 open_source_libraries
@@ -2880,6 +2914,7 @@ tak_server_test_running
 tak_server_v1_fallback_notice
 telemetry
 telemetry_config
+telemetry_history_cut
 temperature
 text_compression
 text_compression_summary
@@ -2955,6 +2990,7 @@ traceroute_rate_limited
 traceroute_return_hops
 traceroute_return_route
 traceroute_round_trip
+traceroute_round_trip_description
 traceroute_route_back_to_us
 traceroute_route_towards_dest
 traceroute_showing_nodes
@@ -3055,6 +3091,8 @@ updated
 uplink_enabled
 uplink_feature_description
 upload_photo_failed
+upload_photo_rate_limited
+upload_photo_unsupported_format
 uploading_photo
 uptime
 ### URL ###
@@ -3316,12 +3354,21 @@ xr_showcase_standing
 xr_showcase_surfaces_denied
 xr_showcase_title
 xr_table_anchor_desk
-xr_table_coverage_chip
+xr_table_coverage
+xr_table_coverage_all
+xr_table_coverage_light
+xr_table_coverage_medium
+xr_table_coverage_off
+xr_table_coverage_selected
+xr_table_coverage_strong
 xr_table_download_done
 xr_table_download_failed
 xr_table_download_offer
 xr_table_download_progress
 xr_table_gestures
+xr_table_link_hint
+xr_table_link_hint_off_table
+xr_table_link_hint_second
 xr_table_radar_chip
 xr_table_traffic
 xr_terrain_buildings
@@ -3807,6 +3854,8 @@ schema_network_ntp_server_description
 schema_network_protocolflags_no_broadcast
 schema_network_protocolflags_udp_broadcast
 schema_network_rsyslog_server
+schema_network_web_allowed_origin
+schema_network_web_allowed_origin_description
 schema_network_wifi_enabled
 schema_network_wifi_enabled_description
 schema_network_wifi_psk

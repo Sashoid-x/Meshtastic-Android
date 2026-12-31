@@ -59,13 +59,13 @@ Each instance stores its node number under `TRACKED_NODE_NUM_KEY` in its Glance 
 
 `nodeTrackerState()` maps the node DB to what one instance renders. A node not heard within the app's online window keeps its chip colors and greys its values; the provider's 30-minute `updatePeriodMillis` re-renders a node that has gone quiet. Tapping opens the node's details through the `nodes/<num>` deep link. The picker lists favorites first, then the most recently heard, leaving out our own node and ignored nodes.
 
-The widget holds no lazy collection, which the `ActionTrampolineActivity` removal in `androidApp/src/main/AndroidManifest.xml` relies on.
+No widget here holds a lazy collection, which the removal of Glance's trampoline activities in `androidApp/src/main/AndroidManifest.xml` relies on.
 
 ## Telemetry
 
 Each instance stores its node under `TELEMETRY_NODE_NUM_KEY`, the readings to hide under `TELEMETRY_HIDDEN_KEY`, and the page under `TELEMETRY_PAGE_KEY`. `TelemetryConfigActivity` writes the first two: it starts on our own node when that node reports any of these readings, lists only nodes that have, filtered by the search field against name and node id as the Node Tracker picker is, and shows every reading the chosen node has reported with a switch to hide it.
 
-The tiles are every reading the node has reported, in the design#179 order, less the hidden ones. The values come from the node DB, which holds each group's latest packet; the stored log (`MeshLogRepository.getTelemetryFrom`) adds the readings the node used to send and the time of the newest one, which it gives only when its newest row of a group holds the node DB's values. The instance also remembers every reading it has seen (`TELEMETRY_SEEN_KEY`), so a reading the node stops sending keeps its tile with a dash even with logging off; a reported zero is a value. With no time from the log, the reading counts as over two hours old once the node itself has not been heard for two hours.
+The tiles are every reading the node has reported, in the design#179 order, less the hidden ones. The values come from the node DB, which holds each group's latest packet; the stored log (`MeshLogRepository.getTelemetryFrom`) adds the readings the node used to send and the time of the newest one, which it gives only when its newest row of a group holds the node DB's values. The instance also remembers every reading it has seen (`TELEMETRY_SEEN_KEY`), so a reading the node stops sending keeps its tile with a dash even with logging off; a reported zero is a value. `TelemetryWidgetDataSource` sums the log up into a `TelemetryLog` once per change, off the main thread, because Glance composes on the main thread and the log can hold thousands of rows. With no time from the log, the reading counts as over two hours old once the node itself has not been heard for two hours.
 
 | Size | Data shown |
 |---|---|

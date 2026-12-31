@@ -18,16 +18,13 @@
 
 package org.meshtastic.app.map.discovery
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.google.android.gms.maps.CameraUpdateFactory
-import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
-import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.MapsComposeExperimentalApi
@@ -35,6 +32,8 @@ import com.google.maps.android.compose.MarkerComposable
 import com.google.maps.android.compose.Polyline
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberUpdatedMarkerState
+import org.meshtastic.app.map.appliedMapColorScheme
+import org.meshtastic.app.map.awaitFirstReport
 import org.meshtastic.core.common.util.MetricFormatter
 import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.icon.Person
@@ -58,17 +57,13 @@ fun DiscoveryGoogleMap(
     nodes: List<DiscoveryMapNode>,
     modifier: Modifier = Modifier,
 ) {
-    val dark = isSystemInDarkTheme()
-    val mapColorScheme = if (dark) ComposeMapColorScheme.DARK else ComposeMapColorScheme.LIGHT
+    val mapColorScheme = appliedMapColorScheme()
 
     val userLatLng = remember(userLatitude, userLongitude) { LatLng(userLatitude, userLongitude) }
     val hasValidUserPosition = userLatitude != 0.0 || userLongitude != 0.0
     val validNodes = remember(nodes) { nodes.filter { it.latitude != 0.0 || it.longitude != 0.0 } }
 
-    val cameraState = rememberCameraPositionState {
-        position =
-            CameraPosition.fromLatLngZoom(if (hasValidUserPosition) userLatLng else LatLng(0.0, 0.0), DEFAULT_ZOOM)
-    }
+    val cameraState = rememberCameraPositionState()
 
     // Auto-fit bounds on first composition
     LaunchedEffect(validNodes, hasValidUserPosition) {
@@ -76,14 +71,20 @@ fun DiscoveryGoogleMap(
             if (hasValidUserPosition) add(userLatLng)
             validNodes.forEach { add(LatLng(it.latitude, it.longitude)) }
         }
+        if (allPoints.isEmpty()) return@LaunchedEffect
+        cameraState.awaitFirstReport()
         if (allPoints.size >= 2) {
             val boundsBuilder = LatLngBounds.builder()
             allPoints.forEach { boundsBuilder.include(it) }
             cameraState.animate(CameraUpdateFactory.newLatLngBounds(boundsBuilder.build(), BOUNDS_PADDING_PX))
-        } else if (allPoints.size == 1) {
+        } else {
             cameraState.animate(CameraUpdateFactory.newLatLngZoom(allPoints.first(), DEFAULT_ZOOM))
         }
     }
+
+    // Loaded out here: the map composes its content in an unconfined callback, where an uncached resource deadlocks.
+    val sensorIcon = MeshtasticIcons.Temperature
+    val personIcon = MeshtasticIcons.Person
 
     GoogleMap(
         mapColorScheme = mapColorScheme,
@@ -112,12 +113,7 @@ fun DiscoveryGoogleMap(
                     DiscoveryNeighborType.DIRECT -> DiscoveryMapColors.DirectNode
                     DiscoveryNeighborType.MESH -> DiscoveryMapColors.MeshNode
                 }
-            val nodeIcon =
-                if (node.isSensorNode) {
-                    MeshtasticIcons.Temperature
-                } else {
-                    MeshtasticIcons.Person
-                }
+            val nodeIcon = if (node.isSensorNode) sensorIcon else personIcon
             MarkerComposable(
                 state = rememberUpdatedMarkerState(position = nodeLatLng),
                 title = node.longName ?: node.shortName ?: "Unknown",

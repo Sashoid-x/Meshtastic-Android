@@ -92,6 +92,7 @@ import org.meshtastic.core.ui.theme.GraphColors.Gold
 import org.meshtastic.core.ui.theme.GraphColors.Green
 import org.meshtastic.core.ui.theme.GraphColors.Orange
 import org.meshtastic.core.ui.theme.GraphColors.Red
+import org.meshtastic.core.ui.util.LocalSnrLimit
 import org.meshtastic.core.ui.util.rememberSaveFileLauncher
 import org.meshtastic.proto.MeshPacket
 import org.meshtastic.proto.Telemetry
@@ -353,15 +354,13 @@ private fun SignalMetricsChart(
             modelProducer.runTransaction {
                 if (noiseFloorData.isNotEmpty()) {
                     lineModel {
-                        series(
-                            x = noiseFloorData.map { it.time },
-                            y = noiseFloorData.map { it.local_stats?.noise_floor ?: 0 },
-                        )
+                        gapSeries(noiseFloorData, { it.time }) { it.local_stats?.noise_floor ?: 0 }
                     }
                 }
                 if (busyFloorData.isNotEmpty()) {
                     lineModel { series(x = busyFloorData.map { it.time }, y = busyFloorData.map { BUSY_FLOOR_DBM }) }
                 }
+                // RSSI and SNR arrive with packets, not on a schedule, so silence there is not an outage.
                 if (rssiData.isNotEmpty()) {
                     lineModel {
                         series(x = rssiData.map { it.rxTimeOrNull() ?: 0 }, y = rssiData.mapNotNull { it.rx_rssi })
@@ -394,7 +393,7 @@ private fun SignalMetricsChart(
         val noiseFloorLayer =
             rememberConditionalLayer(
                 hasData = noiseFloorData.isNotEmpty(),
-                lineProvider = LineCartesianLayer.LineProvider.series(ChartStyling.createBoldLine(noiseFloorColor)),
+                lineProvider = gapLineProvider(ChartStyling.createBoldLine(noiseFloorColor)),
                 verticalAxisPosition = Axis.Position.Vertical.Start,
                 rangeProvider = dbmRangeProvider,
             )
@@ -429,6 +428,23 @@ private fun SignalMetricsChart(
                 modelProducer = modelProducer,
                 modifier = chartModifier,
                 layers = layers,
+                summary =
+                listOfNotNull(
+                    rememberSeriesSummary(
+                        noiseFloorLabel,
+                        noiseFloorData,
+                        { it.time },
+                        { it.local_stats?.noise_floor ?: 0 },
+                    ) {
+                        MetricFormatter.rssi(it.toInt())
+                    },
+                    rememberSeriesSummary(rssiLabel, rssiData, { it.rxTimeOrNull() ?: 0 }, { it.rx_rssi ?: 0 }) {
+                        MetricFormatter.rssi(it.toInt())
+                    },
+                    rememberSeriesSummary(snrLabel, snrData, { it.rxTimeOrNull() ?: 0 }, { it.snrOrNull() ?: 0f }) {
+                        MetricFormatter.snr(it.toFloat())
+                    },
+                ),
                 startAxis =
                 if (noiseFloorData.isNotEmpty() || rssiData.isNotEmpty()) {
                     VerticalAxis.rememberStart(
@@ -452,6 +468,13 @@ private fun SignalMetricsChart(
                 },
                 bottomAxis = CommonCharts.rememberBottomTimeAxis(),
                 marker = marker,
+                decorations =
+                if (snrData.isNotEmpty()) {
+                    val bands = snrBands(LocalSnrLimit.current)
+                    listOf(rememberSeverityBands(bands, Axis.Position.Vertical.End, filled = false))
+                } else {
+                    emptyList()
+                },
                 selectedX = selectedX,
                 onPointSelected = onPointSelected,
                 vicoScrollState = vicoScrollState,

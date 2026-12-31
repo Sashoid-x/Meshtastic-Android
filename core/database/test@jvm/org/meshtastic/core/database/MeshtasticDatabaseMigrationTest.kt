@@ -16,11 +16,13 @@
  */
 package org.meshtastic.core.database
 
+import androidx.room3.Room
 import androidx.room3.testing.MigrationTestHelper
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import kotlinx.coroutines.test.runTest
+import org.meshtastic.core.database.MeshtasticDatabase.Companion.configureCommon
 import java.io.File
 import kotlin.io.path.Path
 import kotlin.test.AfterTest
@@ -64,13 +66,8 @@ class MeshtasticDatabaseMigrationTest {
     @Test
     fun migrateAll() = runTest {
         helper.createDatabase(EARLIEST_SCHEMA_VERSION).close()
-        // 52→53 is manual FTS-rebuild; 63→64 is manual MIGRATION_63_64.
-        helper
-            .runMigrationsAndValidate(
-                latestSchemaVersion(),
-                MANUAL_MIGRATIONS,
-            )
-            .close()
+        // Every bump is an @AutoMigration except the hand-written ones listed in MANUAL_MIGRATIONS.
+        helper.runMigrationsAndValidate(latestSchemaVersion(), MANUAL_MIGRATIONS).close()
     }
 
     /**
@@ -882,6 +879,63 @@ class MeshtasticDatabaseMigrationTest {
         }
     }
 
+    /** `log` only gains columns: a rebuilt table would renumber the rowids its page cursors continue from. */
+    @Test
+    fun aReleasedDatabaseKeepsEveryLogRowAndItsRowidWhenLogsGainTheirSession() = runTest {
+        helper.createDatabase(LOG_SESSION_FROM_VERSION).use { it.fillBeforeLogSessions() }
+
+        assertOpensWithLogSessions()
+    }
+
+    private fun SQLiteConnection.fillBeforeLogSessions() {
+        FTS_SYNC_TRIGGERS.forEach(::execSQL)
+        execSQL("INSERT INTO my_node (myNodeNum, minAppVersion, hasWifi) VALUES (42, 30000, 1)")
+        execSQL(
+            "INSERT INTO packet (uuid, myNodeNum, port_num, contact_key, received_time, read, data, " +
+                "message_text) VALUES (1, 42, 1, '0^all', 1000, 0, '{}', 'hello mesh world')",
+        )
+        listOf("a", "b", "c").forEach { uuid ->
+            execSQL(
+                "INSERT INTO log (uuid, type, received_date, message, from_num, port_num, from_radio) " +
+                    "VALUES ('$uuid', 'Packet', 1000, '', 7, 3, x'0A00')",
+            )
+        }
+        // Leaves a gap in the rowids, which a copy of the table would close.
+        execSQL("DELETE FROM log WHERE uuid = 'b'")
+    }
+
+    /** Opens the database as the app does and checks what the step to [LOG_SESSION_TO_VERSION] must keep. */
+    private suspend fun assertOpensWithLogSessions() {
+        val database =
+            Room.databaseBuilder<MeshtasticDatabase>(dbFile.path) { MeshtasticDatabaseConstructor.initialize() }
+                .configureCommon()
+                .setDriver(BundledSQLiteDriver())
+                .build()
+        try {
+            assertEquals(42, database.nodeInfoDao().getMyNodeEntity()?.myNodeNum)
+        } finally {
+            database.close()
+        }
+
+        BundledSQLiteDriver().open(dbFile.path).use { connection ->
+            assertEquals(listOf("$LOG_SESSION_TO_VERSION"), queryColumn(connection, "PRAGMA user_version"))
+            assertEquals(
+                listOf("1|a|Packet|1000||7|3|0A00|||", "3|c|Packet|1000||7|3|0A00|||"),
+                queryColumn(
+                    connection,
+                    "SELECT concat_ws('|', rowid, uuid, type, received_date, message, from_num, port_num, " +
+                        "hex(from_radio), ifnull(session_id, ''), ifnull(sequence, ''), ifnull(rx_time, '')) " +
+                        "FROM log ORDER BY rowid",
+                ),
+            )
+            assertEquals(listOf("0"), queryColumn(connection, "SELECT count(*) FROM rx_session"))
+            assertEquals(
+                listOf("1"),
+                queryColumn(connection, "SELECT rowid FROM packet_fts WHERE packet_fts MATCH 'hello'"),
+            )
+        }
+    }
+
     /** The `detail` column of `EXPLAIN QUERY PLAN` for [sql], one entry per plan step. */
     private fun queryPlan(connection: SQLiteConnection, sql: String): List<String> =
         connection.prepare("EXPLAIN QUERY PLAN $sql").use { statement ->
@@ -947,6 +1001,8 @@ class MeshtasticDatabaseMigrationTest {
         const val MY_NODE_COLUMNS_TO_VERSION = 72
         const val SOFT_DEVICE_FROM_VERSION = 72
         const val SOFT_DEVICE_TO_VERSION = 73
+        const val LOG_SESSION_FROM_VERSION = 73
+        const val LOG_SESSION_TO_VERSION = 74
         const val QUERY_PLAN_DETAIL_COLUMN = 3
 
         /** Every hand-written migration. */
@@ -983,6 +1039,7 @@ class MeshtasticDatabaseMigrationTest {
                 MeshtasticDatabase.MIGRATION_68_71,
                 MeshtasticDatabase.MIGRATION_69_71,
                 MeshtasticDatabase.MIGRATION_70_71,
+                MeshtasticDatabase.MIGRATION_73_74,
             )
         const val PUBLIC_KEY_BYTES = 32
         const val STORED_CHANNEL_SET_HEX = "0A0612044D657368"

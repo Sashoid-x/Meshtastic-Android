@@ -275,7 +275,6 @@
     <string name="debug">Debug</string>
     <string name="debug_active_filters">Aktive Filter</string>
     <string name="debug_clear">Protokolle löschen</string>
-    <string name="debug_clear_logs_confirm">Es werden alle Log- und Datenbankeinträge von Ihrem Gerät entfernt. Dies ist eine vollständige Löschung und sie ist dauerhaft.</string>
     <string name="debug_decoded_payload">Dekodiertes Payload:</string>
     <string name="debug_default_search">In Protokollen suchen</string>
     <string name="debug_export_failed">Fehler beim Scheiben der Protokolldatei: %1$s</string>
@@ -294,8 +293,6 @@
     <string name="debug_search_clear">Neue Suche</string>
     <string name="debug_search_next">Nächste Übereinstimmung</string>
     <string name="debug_search_prev">Vorherige Übereinstimmung</string>
-    <string name="debug_store_logs_summary">Deaktivieren, um das Schreiben von Netzprotokollen auf die Festplatte zu überspringen</string>
-    <string name="debug_store_logs_title">Netzprotokolle speichern</string>
     <string name="debug_tab_packets">Pakete</string>
     <!-- DEEP -->
     <string name="deep_link_connect_title">Mit diesem Gerät verbinden?</string>
@@ -718,17 +715,14 @@
     <string name="lockdown_submit">Absenden</string>
     <string name="locked">Gesperrt</string>
     <!-- LOG -->
-    <string name="log_retention_days">Protokoll Speicherdauer</string>
     <plurals name="log_retention_days_quantity">
         <item quantity="one">%1$d Tag</item>
         <item quantity="other">%1$d Tage</item>
     </plurals>
-    <string name="log_retention_days_summary">Wählen Sie wie lange die Protokolle gehalten werden sollen. Wählen Sie nie aus, um alle Protokolle zu speichern.</string>
     <plurals name="log_retention_hours">
         <item quantity="one">%1$d Stunde</item>
         <item quantity="other">%1$d Stunden</item>
     </plurals>
-    <string name="log_retention_never">Protokolle niemals löschen</string>
     <string name="logs">Protokolle</string>
     <string name="long_name">Langer Name</string>
     <string name="longitude">Längengrad</string>
@@ -1165,19 +1159,6 @@
     <string name="ringtone_imported">Importierter Klingelton</string>
     <!-- ROLE -->
     <string name="role">Geräterolle</string>
-    <string name="role_client">Client</string>
-    <string name="role_client_base">Client Base</string>
-    <string name="role_client_hidden">Client - Versteckt</string>
-    <string name="role_client_mute">Client Mute</string>
-    <string name="role_lost_and_found">Tracker</string>
-    <string name="role_repeater">Repeater</string>
-    <string name="role_router">Router</string>
-    <string name="role_router_client">Router Client</string>
-    <string name="role_router_late">Router mit Verzögerung</string>
-    <string name="role_sensor">Sensor</string>
-    <string name="role_tak">TAK</string>
-    <string name="role_tak_tracker">TAK Tracker</string>
-    <string name="role_tracker">Tracker</string>
     <string name="router_role_confirmation_text">Ich habe die &lt;a href="https://meshtastic.org/docs/configuration/radio/device/#roles"&gt; Dokumentation der Geräterollen &lt;/a&gt; und den dazugehörigen Blogeintrag &lt;a href="http://meshtastic.org/blog/choosing-the-right-device-role"&gt; über die Auswahl der richtigen Geräterolle&lt;/a&gt; gelesen.</string>
     <!-- ROUTING -->
     <string name="routing_error_got_nak">negative Bestätigung erhalten</string>
@@ -1495,6 +1476,9 @@
     <string name="xr_node_details">Knotendetails</string>
     <string name="xr_panel_back">Zurück</string>
     <string name="xr_panel_close">Schließen</string>
+    <string name="xr_table_coverage_light">Hell</string>
+    <string name="xr_table_coverage_medium">Medium Fast</string>
+    <string name="xr_table_coverage_off">Aus</string>
     <string name="xr_table_traffic">Verkehr</string>
     <string name="xr_terrain_layer_elevation">Höhe</string>
     <string name="xr_terrain_links">Links</string>

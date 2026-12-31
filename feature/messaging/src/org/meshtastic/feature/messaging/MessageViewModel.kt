@@ -99,11 +99,14 @@ import org.meshtastic.core.resources.translation_model_download_failed
 import org.meshtastic.core.resources.translation_not_required
 import org.meshtastic.core.resources.transparent_mode_send_blocked
 import org.meshtastic.core.resources.upload_photo_failed
+import org.meshtastic.core.resources.upload_photo_rate_limited
+import org.meshtastic.core.resources.upload_photo_unsupported_format
 import org.meshtastic.core.resources.uploading_photo
 import org.meshtastic.core.ui.util.SnackbarManager
 import org.meshtastic.core.ui.viewmodel.errorEventFlow
 import org.meshtastic.core.ui.viewmodel.safeLaunch
 import org.meshtastic.core.ui.viewmodel.stateInWhileSubscribed
+import org.meshtastic.feature.messaging.component.DEFAULT_QUICK_EMOJIS
 import org.meshtastic.feature.messaging.translation.DownloadResult
 import org.meshtastic.feature.messaging.translation.MessageTranslationService
 import org.meshtastic.feature.messaging.translation.TranslationResult
@@ -342,7 +345,7 @@ class MessageViewModel(
                 }
                 ?.sortedByDescending { it.second }
                 ?.map { it.first }
-                ?.take(6) ?: listOf("👍", "👎", "😂", "🔥", "❤️", "😮")
+                ?.take(6) ?: DEFAULT_QUICK_EMOJIS
 
     val homoglyphEncodingEnabled = homoglyphEncodingPrefs.homoglyphEncodingEnabled
 
@@ -759,7 +762,15 @@ class MessageViewModel(
 
     private fun resolveUploadError(error: Throwable): UiText? = when (error) {
         is ImgbbApiKeyMissingException -> UiText.Resource(Res.string.imgbb_api_key_missing)
+
         is ImgbbInvalidApiKeyException -> UiText.Resource(Res.string.imgbb_api_key_invalid)
+
+        is org.meshtastic.core.network.service.PhotoHostingRateLimitException ->
+            UiText.Resource(Res.string.upload_photo_rate_limited)
+
+        is org.meshtastic.core.network.service.PhotoHostingUnsupportedFormatException ->
+            UiText.Resource(Res.string.upload_photo_unsupported_format)
+
         else -> null
     }
 

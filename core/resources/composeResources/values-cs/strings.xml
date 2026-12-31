@@ -319,7 +319,6 @@
     <string name="debug">Debug</string>
     <string name="debug_active_filters">Aktivní filtry</string>
     <string name="debug_clear">Vymazat protokoly</string>
-    <string name="debug_clear_logs_confirm">Tímto odstraníte všechny logované pakety a záznamy databáze ze zařízení – jde o úplný reset a je nevratný.</string>
     <string name="debug_decoded_payload">Dekódovaný obsah:</string>
     <string name="debug_default_search">Hledat v protokolech…</string>
     <string name="debug_export_failed">Nepodařilo se zapsat soubor protokolu: %1$s</string>
@@ -336,8 +335,6 @@
     <string name="debug_logs_exported">Protokoly byly exportovány</string>
     <string name="debug_panel">Panel pro ladění</string>
     <string name="debug_search_clear">Vymazat hledání</string>
-    <string name="debug_store_logs_summary">Vypněte, pokud nechcete ukládat mesh logy na disk</string>
-    <string name="debug_store_logs_title">Uložit protokoly sítě</string>
     <string name="debug_tab_app_logs">Protokoly aplikace</string>
     <string name="debug_tab_packets">Pakety</string>
     <!-- DEEP -->
@@ -909,21 +906,18 @@
     <string name="lockdown_submit">Odeslat</string>
     <string name="locked">Uzamknout</string>
     <!-- LOG -->
-    <string name="log_retention_days">Doba ukládání mesh logů</string>
     <plurals name="log_retention_days_quantity">
         <item quantity="one">%1$d den</item>
         <item quantity="few">%1$d dnů</item>
         <item quantity="many">%1$d dnů</item>
         <item quantity="other">%1$d dní</item>
     </plurals>
-    <string name="log_retention_days_summary">Zvolte, jak dlouho chcete uchovávat záznamy. Chcete-li zanechat všechny logy, vyberte Nikdy pro jejich zachování.</string>
     <plurals name="log_retention_hours">
         <item quantity="one">%1$d hodina</item>
         <item quantity="few">%1$d hodin</item>
         <item quantity="many">%1$d hodin</item>
         <item quantity="other">%1$d hodin</item>
     </plurals>
-    <string name="log_retention_never">Nikdy neodstraňovat záznamy</string>
     <string name="logs">Logy</string>
     <string name="long_name">Dlouhé jméno</string>
     <string name="longitude">Zeměpisná délka</string>
@@ -1030,7 +1024,6 @@
     <string name="mesh_hud_finding">Vyhledávání %1$s · %2$s</string>
     <string name="mesh_hud_heading">Směr %1$s</string>
     <string name="mesh_hud_heading_accuracy">Směr %1$s ± %2$s</string>
-    <string name="mesh_hud_open">Otevřít zobrazení mesh sítě</string>
     <string name="mesh_hud_turn_left">Otočte se doleva o %1$d°</string>
     <string name="mesh_hud_turn_right">Otočte se doprava o %1$d°</string>
     <string name="mesh_hud_waiting_sensor">Čekání na snímač orientace</string>
@@ -1234,8 +1227,6 @@
     <string name="nodes_empty_disconnected_title">Není připojeno žádné zařízení</string>
     <string name="nodes_empty_searching_hint">Zde se budou postupně zobrazovat nalezené uzly v okolí.</string>
     <string name="nodes_empty_searching_title">Vyhledávání uzlů</string>
-    <string name="nodes_unheard_banner">%1$d uzlů nebylo slyšeno při vašem aktuálním nastavení LoRa</string>
-    <string name="nodes_unheard_banner_one">1 uzel nebyl slyšen při vašem aktuálním nastavení LoRa</string>
     <string name="nodes_unheard_keep">Ponechat</string>
     <string name="nodes_unheard_remove">Odstranit</string>
     <string name="noise_floor">Úroveň šumu</string>
@@ -1479,8 +1470,6 @@
     <string name="ringtone_imported">Importované vyzvánění</string>
     <!-- ROLE -->
     <string name="role">Role zařízení</string>
-    <string name="role_sensor">Senzor</string>
-    <string name="role_tak">TAK</string>
     <string name="router_role_confirmation_text">Seznámil jsem se s &lt;a href="https://meshtastic.org/docs/configuration/radio/device/#roles"&gt;dokumentací k rolím zařízení&lt;/a&gt; a příspěvkem na blogu o &lt;a href="http://meshtastic.org/blog/choosing-the-right-device-role"&gt;výběru správné role zařízení&lt;/a&gt;.</string>
     <!-- ROUTING -->
     <string name="routing_error_admin_bad_session_key">Relace správce vypršela</string>
@@ -1863,6 +1852,9 @@
     <string name="xr_node_details">Detaily uzlu</string>
     <string name="xr_panel_back">Zpět</string>
     <string name="xr_panel_close">Zavřít</string>
+    <string name="xr_table_coverage_light">Světlý</string>
+    <string name="xr_table_coverage_medium">Střední</string>
+    <string name="xr_table_coverage_off">Vypnuto</string>
     <string name="xr_table_download_offer">Stáhnout tuto oblast</string>
     <string name="you">Vy</string>
     <string name="zoom_in">Přiblížit</string>

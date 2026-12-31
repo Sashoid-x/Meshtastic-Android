@@ -28,7 +28,7 @@ import com.patrykandpatrick.vico.compose.cartesian.axis.Axis
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
 import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
-import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
+import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.common.util.BYTES_PER_MEGABYTE
 import org.meshtastic.core.common.util.formatMegabytes
 import org.meshtastic.core.common.util.formatString
@@ -42,6 +42,7 @@ import org.meshtastic.core.resources.load_1_min_description
 import org.meshtastic.core.resources.load_5_min
 import org.meshtastic.core.resources.load_5_min_description
 import org.meshtastic.core.ui.theme.GraphColors
+import org.meshtastic.proto.HostMetrics
 import org.meshtastic.proto.Telemetry
 
 /** Chart series colours for the four host metrics. */
@@ -99,27 +100,9 @@ internal data class HostMetricsChartData(
 }
 
 internal fun buildHostMetricsChartData(data: List<Telemetry>): HostMetricsChartData = HostMetricsChartData(
-    load1 =
-    data.mapNotNull { telemetry ->
-        telemetry.host_metrics
-            ?.load1
-            ?.takeIf { it > 0 }
-            ?.let { HostMetricsChartPoint(time = telemetry.time, value = it / 100.0) }
-    },
-    load5 =
-    data.mapNotNull { telemetry ->
-        telemetry.host_metrics
-            ?.load5
-            ?.takeIf { it > 0 }
-            ?.let { HostMetricsChartPoint(time = telemetry.time, value = it / 100.0) }
-    },
-    load15 =
-    data.mapNotNull { telemetry ->
-        telemetry.host_metrics
-            ?.load15
-            ?.takeIf { it > 0 }
-            ?.let { HostMetricsChartPoint(time = telemetry.time, value = it / 100.0) }
-    },
+    load1 = data.loadPoints { it.load1 },
+    load5 = data.loadPoints { it.load5 },
+    load15 = data.loadPoints { it.load15 },
     freeMemoryMb =
     data.mapNotNull { telemetry ->
         telemetry.host_metrics
@@ -156,24 +139,22 @@ internal fun HostMetricsChart(
         val load5Data = chartData.load5
         val load15Data = chartData.load15
         val memData = chartData.freeMemoryMb
+        val load1Label = stringResource(Res.string.load_1_min)
+        val load5Label = stringResource(Res.string.load_5_min)
+        val load15Label = stringResource(Res.string.load_15_min)
+        val freeMemoryLabel = stringResource(Res.string.free_memory)
 
         LaunchedEffect(chartData) {
             modelProducer.runTransaction {
                 if (chartData.hasLoad) {
                     lineModel {
-                        if (load1Data.isNotEmpty()) {
-                            series(x = load1Data.map { it.time }, y = load1Data.map { it.value })
-                        }
-                        if (load5Data.isNotEmpty()) {
-                            series(x = load5Data.map { it.time }, y = load5Data.map { it.value })
-                        }
-                        if (load15Data.isNotEmpty()) {
-                            series(x = load15Data.map { it.time }, y = load15Data.map { it.value })
-                        }
+                        gapSeries(load1Data, { it.time }, line = 0) { it.value }
+                        gapSeries(load5Data, { it.time }, line = 1) { it.value }
+                        gapSeries(load15Data, { it.time }, line = 2) { it.value }
                     }
                 }
                 if (memData.isNotEmpty()) {
-                    lineModel { series(x = memData.map { it.time }, y = memData.map { it.value }) }
+                    lineModel { gapSeries(memData, { it.time }) { it.value } }
                 }
             }
         }
@@ -197,15 +178,15 @@ internal fun HostMetricsChart(
             )
 
         val hasLoad = chartData.hasLoad
-        val load1Style = if (load1Data.isNotEmpty()) ChartStyling.createStyledLine(load1Color) else null
-        val load5Style = if (load5Data.isNotEmpty()) ChartStyling.createDashedLine(load5Color) else null
-        val load15Style = if (load15Data.isNotEmpty()) ChartStyling.createSubtleLine(load15Color) else null
-        val loadStyles = listOfNotNull(load1Style, load5Style, load15Style)
-
         val loadLayer =
             rememberConditionalLayer(
                 hasData = hasLoad,
-                lineProvider = LineCartesianLayer.LineProvider.series(loadStyles),
+                lineProvider =
+                gapLineProvider(
+                    ChartStyling.createStyledLine(load1Color),
+                    ChartStyling.createDashedLine(load5Color),
+                    ChartStyling.createSubtleLine(load15Color),
+                ),
                 verticalAxisPosition = Axis.Position.Vertical.Start,
                 rangeProvider = CartesianLayerRangeProvider.fixed(minY = 0.0),
             )
@@ -213,7 +194,7 @@ internal fun HostMetricsChart(
         val memLayer =
             rememberConditionalLayer(
                 hasData = memData.isNotEmpty(),
-                lineProvider = LineCartesianLayer.LineProvider.series(ChartStyling.createGradientLine(memColor)),
+                lineProvider = gapLineProvider(ChartStyling.createGradientLine(memColor)),
                 verticalAxisPosition = Axis.Position.Vertical.End,
                 rangeProvider = CartesianLayerRangeProvider.fixed(minY = 0.0),
             )
@@ -225,6 +206,21 @@ internal fun HostMetricsChart(
                 modelProducer = modelProducer,
                 modifier = chartModifier,
                 layers = layers,
+                summary =
+                listOfNotNull(
+                    rememberSeriesSummary(load1Label, load1Data, { it.time }, { it.value }) {
+                        formatString("%.2f", it)
+                    },
+                    rememberSeriesSummary(load5Label, load5Data, { it.time }, { it.value }) {
+                        formatString("%.2f", it)
+                    },
+                    rememberSeriesSummary(load15Label, load15Data, { it.time }, { it.value }) {
+                        formatString("%.2f", it)
+                    },
+                    rememberSeriesSummary(freeMemoryLabel, memData, { it.time }, { it.value }) {
+                        freeMemoryChartLabel(it)
+                    },
+                ),
                 startAxis =
                 if (hasLoad) {
                     VerticalAxis.rememberStart(
@@ -252,3 +248,9 @@ internal fun HostMetricsChart(
         }
     }
 }
+
+/** Loads have no presence on the wire, so an idle host's 0 is a reading. */
+private fun List<Telemetry>.loadPoints(load: (HostMetrics) -> Int): List<HostMetricsChartPoint> =
+    mapNotNull { telemetry ->
+        telemetry.host_metrics?.let { HostMetricsChartPoint(time = telemetry.time, value = load(it) / 100.0) }
+    }

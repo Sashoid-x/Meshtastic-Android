@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.firstOrNull
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.repository.MeshLogRetention
@@ -73,8 +74,6 @@ import org.meshtastic.core.resources.debug_decoded_payload
 import org.meshtastic.core.resources.debug_logs_export
 import org.meshtastic.core.resources.debug_logs_export_warning
 import org.meshtastic.core.resources.debug_panel
-import org.meshtastic.core.resources.debug_store_logs_summary
-import org.meshtastic.core.resources.debug_store_logs_title
 import org.meshtastic.core.resources.debug_tab_app_logs
 import org.meshtastic.core.resources.debug_tab_mirror
 import org.meshtastic.core.resources.debug_tab_packets
@@ -83,15 +82,16 @@ import org.meshtastic.core.resources.log_retention_days_quantity
 import org.meshtastic.core.resources.log_retention_days_summary
 import org.meshtastic.core.resources.log_retention_hours
 import org.meshtastic.core.resources.log_retention_never
+import org.meshtastic.core.resources.log_retention_off
 import org.meshtastic.core.ui.component.CopyIconButton
 import org.meshtastic.core.ui.component.DropDownPreference
 import org.meshtastic.core.ui.component.MainAppBar
 import org.meshtastic.core.ui.component.MeshtasticResourceDialog
-import org.meshtastic.core.ui.component.SwitchPreference
 import org.meshtastic.core.ui.icon.Delete
 import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.theme.AnnotationColor
 import org.meshtastic.core.ui.theme.LocalMonospaceFontFamily
+import org.meshtastic.core.ui.theme.primaryText
 import org.meshtastic.feature.settings.debugging.DebugViewModel.UiMeshLog
 
 // No end-of-line anchor: Wire's toString is single-line, so annotations land mid-line
@@ -134,7 +134,10 @@ fun DebugScreen(onNavigateUp: () -> Unit, viewModel: DebugViewModel) {
         }
     }
     // Prepare a document creator for exporting logs
-    val exportLogsLauncher = rememberLogExporter { buildString { formatLogsTo(this, viewModel.loadLogsForExport()) } }
+    val exportLogsLauncher = rememberLogStreamExporter {
+        val logs = viewModel.logsForExport()
+        if (logs.firstOrNull() == null) null else { sink -> sink.writeLogs(logs) }
+    }
     // The export exists so users can attach it to a public issue, so state what it contains before writing it.
     var showExportWarning by rememberSaveable { mutableStateOf(false) }
     if (showExportWarning) {
@@ -234,6 +237,9 @@ fun DebugScreen(onNavigateUp: () -> Unit, viewModel: DebugViewModel) {
     }
 }
 
+/** The retention list's Off entry. Outside the Int range, so no stored day count or sentinel equals it. */
+private const val LOGGING_OFF = Long.MIN_VALUE
+
 @Composable
 private fun DebugLogSettings(viewModel: DebugViewModel) {
     val retentionDays = viewModel.retentionDays.collectAsStateWithLifecycle().value
@@ -248,26 +254,27 @@ private fun DebugLogSettings(viewModel: DebugViewModel) {
     ) {
         @Suppress("MagicNumber")
         val retentionItems =
-            listOf(MeshLogRetention.ONE_HOUR.toLong() to pluralStringResource(Res.plurals.log_retention_hours, 1, 1)) +
+            listOf(LOGGING_OFF to stringResource(Res.string.log_retention_off)) +
+                listOf(
+                    MeshLogRetention.ONE_HOUR.toLong() to pluralStringResource(Res.plurals.log_retention_hours, 1, 1),
+                ) +
                 listOf(1, 3, 7, 14, 30, 60, 90, 180, 365).map { days ->
                     days.toLong() to pluralStringResource(Res.plurals.log_retention_days_quantity, days, days)
                 } +
                 listOf(MeshLogRetention.KEEP_FOREVER.toLong() to stringResource(Res.string.log_retention_never))
         DropDownPreference(
             title = stringResource(Res.string.log_retention_days),
-            enabled = loggingEnabled,
-            items = retentionItems,
-            selectedItem = retentionDays.toLong(),
-            onItemSelected = { selected: Long -> viewModel.setRetentionDays(selected.toInt()) },
-            summary = stringResource(Res.string.log_retention_days_summary),
-        )
-
-        SwitchPreference(
-            title = stringResource(Res.string.debug_store_logs_title),
             enabled = true,
-            checked = loggingEnabled,
-            onCheckedChange = { viewModel.setLoggingEnabled(it) },
-            summary = stringResource(Res.string.debug_store_logs_summary),
+            items = retentionItems,
+            selectedItem = if (loggingEnabled) retentionDays.toLong() else LOGGING_OFF,
+            onItemSelected = { selected: Long ->
+                if (selected == LOGGING_OFF) {
+                    viewModel.requestLoggingOff()
+                } else {
+                    viewModel.setRetentionDays(selected.toInt())
+                }
+            },
+            summary = stringResource(Res.string.log_retention_days_summary),
         )
     }
 }
@@ -304,6 +311,7 @@ internal fun DebugItem(
         SelectionContainer {
             Column(modifier = Modifier.padding(if (isSelected) 12.dp else 8.dp).fillMaxWidth()) {
                 DebugItemHeader(log = log, searchTerms = searchTerms, isSelected = isSelected, theme = colorScheme)
+                DebugItemConnection(log = log, isSelected = isSelected)
                 val messageAnnotatedString = rememberAnnotatedLogMessage(log, searchTerms)
                 Text(
                     text = messageAnnotatedString,
@@ -438,7 +446,7 @@ private fun DecodedPayloadBlock(
                 8.sp
             },
             fontWeight = FontWeight.Bold,
-            color = colorScheme.primary,
+            color = colorScheme.primaryText,
         )
 
     Column(modifier = modifier) {

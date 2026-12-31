@@ -1,6 +1,58 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.5.3 → 1.5.4
+Modified principles:
+  - I. Kotlin Multiplatform Core: names the Kotlin Toolchain's source directories (`src/`,
+    `src@<platform>`) in place of Gradle's source sets.
+  - II. Zero Lint Tolerance, VII. Verify Before Push: the commands are the Toolchain's
+    (`./kotlin do lintFormat`, `./kotlin check detekt lint`) in place of `./gradlew`.
+    PATCH: the principles' rules are unchanged.
+Modified sections: none
+Added sections: none
+Removed sections: none
+Downstream references (Amendment Procedure step 3):
+  - AGENTS.md ✅ already names the Toolchain commands
+Follow-up TODOs: none
+-->
+
+<!--
+SYNC IMPACT REPORT
+==================
+Version change: 1.5.2 → 1.5.3
+Modified principles: none
+Modified sections:
+  - Operational Standards, Branch naming: the numeric spec prefix is gone, since the repo no
+    longer carries feature specs.
+    PATCH: no principle changed.
+Added sections: none
+Removed sections: none
+Downstream references (Amendment Procedure step 3):
+  - AGENTS.md ✅ does not state branch prefixes
+Follow-up TODOs: none
+-->
+
+<!--
+SYNC IMPACT REPORT
+==================
+Version change: 1.5.1 → 1.5.2
+Modified principles: none
+Modified sections:
+  - Governance, Amendment Procedure step 3: the Spec Kit skill and templates are gone from the
+    repo, so they are no longer downstream references.
+  - Governance, Compliance Review: complexity justifications go in the PR description, since
+    there is no plan document template.
+    PATCH: no principle changed.
+Added sections: none
+Removed sections: none
+Downstream references (Amendment Procedure step 3):
+  - AGENTS.md ✅ updated (skill list)
+Follow-up TODOs: none
+-->
+
+<!--
+SYNC IMPACT REPORT
+==================
 Version change: 1.5.0 → 1.5.1
 Modified principles:
   - VI. Documentation Freshness: two consumers, not three. The GitHub Pages (Jekyll) site is
@@ -188,25 +240,24 @@ Follow-up TODOs:
 
 ### I. Kotlin Multiplatform Core
 
-Business logic MUST reside exclusively in `commonMain` source sets. KMP-equivalent libraries
+Business logic MUST reside exclusively in common code, a module's `src/`. KMP-equivalent libraries
 MUST be used in place of JVM/Android-specific APIs:
 
 - MUST use Okio (not `java.io`), Ktor (not `java.net`/OkHttp in common), Mutex/atomicfu
   (not `java.util.concurrent`), Room KMP, DataStore KMP, and Metro 1.6+.
-- MUST NOT import `java.*` or `android.*` in any `commonMain` module.
+- MUST NOT import `java.*` or `android.*` in common code.
 - Platform-specific implementations belong in platform source sets as actual declarations
-  only: `androidMain`, `jvmMain`, `jvmAndroidMain`, and `iosMain` or `nativeMain` (there is
-  no `desktopMain` source set; Desktop is the `jvm` target). `jvmAndroidMain`, enabled by
-  `meshtastic.kmp.jvm.android`, holds the JVM APIs Android and Desktop share, such as
-  `java.util.zip`, which `commonMain` cannot use.
-<!-- Rationale: Multi-platform parity (Android, Desktop, iOS). Framework bleed in commonMain breaks compilability on non-Android targets. -->
+  only: `src@android`, `src@jvm`, `src@jvmAndroid`, `src@ios` and `src@wasmJs` (Desktop is the
+  `jvm` platform). `src@jvmAndroid`, an alias declared in the module's `aliases:`, holds the
+  JVM APIs Android and Desktop share, such as `java.util.zip`, which common code cannot use.
+<!-- Rationale: Multi-platform parity (Android, Desktop, iOS). Framework bleed in common code breaks compilability on non-Android targets. -->
 
 ### II. Zero Lint Tolerance
 
 All code contributions MUST pass static analysis before merge:
 
-- `./gradlew spotlessApply` MUST be run and `spotlessCheck` MUST pass with no violations.
-- `detekt` MUST pass with no new violations introduced.
+- `./kotlin do lintFormat` MUST be run and `./kotlin check lint` MUST pass with no violations.
+- `./kotlin check detekt` MUST pass with no new violations introduced.
 - A task or PR is considered incomplete if either check fails.
 <!-- Rationale: Consistent code style and static analysis gates prevent technical debt accumulation. -->
 
@@ -308,8 +359,8 @@ node scripts/check-doc-freshness.js   # advisory: pages >180 days old, or missin
 
 Local verification MUST complete successfully before any `git push`:
 
-- MUST run `./gradlew spotlessApply spotlessCheck detekt` plus relevant module `:test`
-  tasks for all modules touched.
+- MUST run `./kotlin do lintFormat`, `./kotlin check detekt lint` and `./kotlin test -m <module>`
+  for all modules touched.
 - After pushing, CI status MUST be confirmed via `gh pr checks <PR>` or
   `gh run list --branch <branch> --limit 5`. Phrases like "CI should be green" are
   explicitly prohibited.
@@ -331,7 +382,7 @@ The following module boundaries and technology choices are fixed for this projec
   `core:database` (Room KMP), `core:datastore` (preferences), `core:network` (Ktor),
   `core:ble` (Kable multiplatform BLE).
 - **State Management**: Unidirectional Data Flow (UDF) with ViewModels, Kotlin Coroutines,
-  and Flow. No reactive frameworks other than Coroutines/Flow in `commonMain`.
+  and Flow. No reactive frameworks other than Coroutines/Flow in common code.
 - **Dependency Injection**: Metro 1.6+ (Kotlin compiler plugin) with AppScope aggregation
   (@ContributesBinding, @ContributesTo, @ContributesIntoMap); one @DependencyGraph per app
   entry point in platform source sets; metrox-viewmodel for ViewModels.
@@ -356,7 +407,7 @@ constitution but defined and maintained in their respective files:
 - `stringResource(Res.string.key)` with `python3 scripts/sort-strings.py` after additions
 - `kotlinx.coroutines.CancellationException` (not `kotlin.coroutines.cancellation.*`)
 - Branch naming: `feat/`, `fix/`, `chore/`, `docs/`, `build/`, `ci/`, `refactor/`,
-  `test/`, `deps/`, or numeric spec prefix; always off `origin/main`
+  `test/` or `deps/`; always off `origin/main`
 
 ## Governance
 
@@ -369,9 +420,6 @@ summary derived from this constitution. The files `.github/copilot-instructions.
 1. Propose the amendment with rationale and a migration plan in a PR description.
 2. Update `AGENTS.md` and this constitution atomically in the same commit.
 3. Update all downstream references in the same commit:
-   - `.skills/speckit/SKILL.md` (principle count and descriptions)
-   - `.specify/templates/checklist-template.md` (checklist items)
-   - `.specify/templates/plan-template.md` (Constitution Check section)
    - The SYNC IMPACT REPORT comment at the top of this file
 4. Increment `CONSTITUTION_VERSION` per the versioning policy below.
 5. All PRs and code reviews MUST verify compliance with the current constitution version.
@@ -381,8 +429,8 @@ summary derived from this constitution. The files `.github/copilot-instructions.
 - MINOR: New principle or section added, or materially expanded guidance.
 - PATCH: Clarifications, wording fixes, or non-semantic refinements.
 
-**Compliance Review**: Every implementation plan and PR description MUST include a
+**Compliance Review**: Every PR description MUST include a
 Constitution Check confirming all seven principles were evaluated. Complexity violations
-require explicit justification in the Complexity Tracking table of the plan document.
+require explicit justification in the PR description.
 
-**Version**: 1.5.1 | **Ratified**: 2026-05-07 | **Last Amended**: 2026-12-15
+**Version**: 1.5.4 | **Ratified**: 2026-05-07 | **Last Amended**: 2026-12-23

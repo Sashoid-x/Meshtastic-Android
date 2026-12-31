@@ -17,6 +17,7 @@
 package org.meshtastic.core.database
 
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import okio.BufferedSource
 import okio.Path
@@ -26,7 +27,10 @@ import kotlin.time.Instant
 /** Pure rules for backing up and restoring the app database: file naming, header validation and staging paths. */
 object DatabaseBackup {
     /** Must equal `@Database(version)` on [MeshtasticDatabase]; a jvmTest opens a real database and checks it. */
-    const val SCHEMA_VERSION: Int = 73
+    const val SCHEMA_VERSION: Int = 74
+
+    /** The schema of the first release that made backups. */
+    const val OLDEST_BACKUP_SCHEMA_VERSION: Int = 64
 
     const val FILE_NAME_PREFIX: String = "meshtastic_backup"
     const val FILE_EXTENSION: String = "db"
@@ -62,7 +66,11 @@ object DatabaseBackup {
      * Name for a backup of the database belonging to [deviceId], dated from [now]. A device id that is not the hex form
      * current ingestion produces is replaced by a fixed word so the name never carries arbitrary characters.
      */
-    fun fileName(deviceId: String?, now: Instant, timeZone: TimeZone = TimeZone.currentSystemDefault()): String {
+    fun fileName(
+        deviceId: String?,
+        now: Instant,
+        timeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
+    ): String {
         val id = validDeviceIdOrNull(deviceId)?.lowercase() ?: UNKNOWN_DEVICE
         val date = now.toLocalDateTime(timeZone).date
         val month = date.month.ordinal + 1
@@ -72,8 +80,15 @@ object DatabaseBackup {
         return "${FILE_NAME_PREFIX}_${id}_$stamp.$FILE_EXTENSION"
     }
 
-    /** Checks the SQLite magic string and that `user_version` (where Room stores the schema version) matches. */
-    fun validateHeader(header: ByteArray, expectedVersion: Int = SCHEMA_VERSION): Validation {
+    /** Accepts the schema versions a backup can have, up to the current one. */
+    fun validateVersion(found: Int): Validation = if (found in OLDEST_BACKUP_SCHEMA_VERSION..SCHEMA_VERSION) {
+        Validation.Valid
+    } else {
+        Validation.SchemaMismatch(found, SCHEMA_VERSION)
+    }
+
+    /** Checks the SQLite magic string and `user_version`, where Room stores the schema version. */
+    fun validateHeader(header: ByteArray): Validation {
         val isSqlite =
             header.size >= HEADER_SIZE && header.copyOfRange(0, SQLITE_MAGIC.length).decodeToString() == SQLITE_MAGIC
         if (!isSqlite) return Validation.NotSqlite
@@ -81,7 +96,7 @@ object DatabaseBackup {
         for (i in 0 until BYTES_PER_INT) {
             found = (found shl BITS_PER_BYTE) or (header[USER_VERSION_OFFSET + i].toInt() and BYTE_MASK)
         }
-        return if (found == expectedVersion) Validation.Valid else Validation.SchemaMismatch(found, expectedVersion)
+        return validateVersion(found)
     }
 
     /** Reads up to [HEADER_SIZE] bytes without consuming [source]. */

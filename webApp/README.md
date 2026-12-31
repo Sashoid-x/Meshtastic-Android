@@ -1,10 +1,10 @@
 # `:webApp` - Meshtastic Web
 
-The Compose Multiplatform browser host, built with Kotlin/Wasm (`wasmJs`). It runs the same `core:*` modules and feature screens as the Android and desktop apps: connections, messaging, nodes, settings, onboarding, Help & Documentation, Local Mesh Discovery, mPWRD-OS Wi-Fi provisioning over Web Bluetooth, and firmware updates for nRF52 and RP2040 radios over USB (the `.uf2` is saved with the browser's save picker). Firmware over Bluetooth and ESP32 updates are not offered; ESP32 radios update through flasher.meshtastic.org. The map renders through MapLibre GL JS with the Site Planner (over online terrain) and imported `.kml` and GeoJSON layers, which last for the tab's session; offline maps and terrain, `.kmz` layers, the camera HUD and radar smoothing are not offered.
+The Compose Multiplatform browser host, built with Kotlin/Wasm (`wasmJs`). It runs the same `core:*` modules and feature screens as the Android and desktop apps: connections, messaging, nodes, settings, onboarding, Help & Documentation, Local Mesh Discovery, mPWRD-OS Wi-Fi provisioning over Web Bluetooth, and firmware updates for nRF52 and RP2040 radios over USB (the `.uf2` is saved with the browser's save picker). Firmware over Bluetooth and ESP32 updates are not offered; ESP32 radios update through flasher.meshtastic.org. The map renders through MapLibre's engine compiled to WebAssembly, over WebGL2, with the Site Planner (over online terrain) and imported `.kml` and GeoJSON layers, which last for the tab's session; offline maps and terrain, `.kmz` layers, the camera HUD and radar smoothing are not offered.
 
 ## Building
 
-`webApp` is a `wasm-js/app` product of the Kotlin Toolchain. `scripts/build-web.sh` is the one way every path builds it: the Toolchain build, a retry past the npm `.bin` failure (`scripts/kotlin-wasm.sh`), the merge of `webApp/import-map.json` into the site's import map (`scripts/merge-web-import-map.py`), and for a release build Binaryen's `wasm-opt`.
+`webApp` is a `wasm-js/app` product of the Kotlin Toolchain. `scripts/build-web.sh` is the one way every path builds it: the Toolchain build, a retry past the npm `.bin` failure (`scripts/kotlin-wasm.sh`), MapLibre's WebAssembly engine (`scripts/unpack-web-map-engine.sh`), the merge of `webApp/import-map.json` into the site's import map (`scripts/merge-web-import-map.py`), the `skiko.mjs` patch without which Safari 27.2 draws a blank page (`scripts/patch-skiko-safari.py`), and for a release build Binaryen's `wasm-opt`.
 
 ```shell
 # Release site (Linux x64: the Binaryen download), in build/tasks/_webApp_buildWasmJsAppWasmJsRelease
@@ -20,13 +20,13 @@ scripts/web-smoke.sh
 scripts/kotlin-wasm.sh test -p wasmJs
 ```
 
-`./kotlin build -m webApp -p wasmJs` alone builds the site too, but a fresh tree fails once on `Module .bin not found` (the Toolchain's `generateImportMap` reads npm's `node_modules/.bin` as a module) and leaves out the merged import map, so the map's maplibre entries are missing. The two wrapper scripts cover both.
+`./kotlin build -m webApp -p wasmJs` alone builds the site too, but a fresh tree fails once on `Module .bin not found` (the Toolchain's `generateImportMap` reads npm's `node_modules/.bin` as a module) and leaves out MapLibre's engine and its import map entry, so the page doesn't load, and the Safari patch. The two wrapper scripts cover both.
 
 `WebBuildConfig.IS_DEBUG` is true for a local build and for the `dev` channel only: CI sets `MESHTASTIC_BUILD_LABEL`, `MESHTASTIC_BUILD_CODE` and `MESHTASTIC_BUILD_CHANNEL` (`snapshot` or `release`) together, and a partial set fails the build.
 
 ### Scripts the Toolchain does not bring
 
-The Toolchain copies the npm packages a klib declares into `vendors/` and writes their import map, but it does not unpack npm packages a klib embeds, and it leaves out the dependencies of those it copies. The scripts the app needs beyond them are vendored under `resources/lib` by `scripts/vendor-web-assets.sh` (pinned and checksummed; `--check` in CI): the sqlite-wasm module and its worker, `jsQR`, the maplibre-gl bundle inside `maplibre-compose`'s klib, and `pbf` and `@mapbox/point-geometry`, which `vt-pbf` needs. `webApp/import-map.json` names the bare specifiers among them, and the build merges it into the Toolchain's map, so `index.html` carries one import map and browsers before Chrome 133, Safari 18.4 and Firefox 135 resolve it too. `core/database/testResources/lib/sqlite-wasm` is the same worker for that module's wasmJs tests.
+The Toolchain copies the npm packages a klib declares into `vendors/` and writes their import map, but it does not unpack npm packages a klib embeds. The sqlite-wasm module and its worker, and `jsQR`, are vendored under `resources/lib` by `scripts/vendor-web-assets.sh` (pinned and checksummed; `--check` in CI). MapLibre's engine, about 9 MB of wasm inside a `maplibre-native-ffi` klib, is not committed: `scripts/unpack-web-map-engine.sh` puts it in the site as `lib/maplibre-native`, at the version the catalog's `maplibre-compose` names. `webApp/import-map.json` names its bare specifier, and the build merges it into the Toolchain's map, so `index.html` carries one import map and browsers before Chrome 133, Safari 18.4 and Firefox 135 resolve it too. `core/database/testResources/lib/sqlite-wasm` is the same worker for that module's wasmJs tests.
 
 ## Hosting
 
@@ -47,6 +47,7 @@ For any other host:
 - Compress the wasm: the app's module is about 22 MB raw and 5.4 MB gzipped. The distribution carries no precompressed copies and no content-hashed names, so revalidate every file.
 - Serve it from a secure context, https or `localhost`. The database lives in the Origin Private File System, which browsers offer only to secure contexts; Web Bluetooth and Web Serial need one too.
 - One tab at a time holds the database. A second tab waits, and offers to take the database over.
+- The database keeps a write-ahead log, `-wal`, in the pool beside it. A page that closes or reloads leaves the log for the next one, so code that copies or replaces the database file goes through `worker.js`, which writes the log back or deletes it first.
 - Some private windows offer no usable OPFS, and the database cannot open there.
 - Serve `sw.js` from the same directory as `index.html`; its scope is that directory, so the app works at a site root, under a path, or from node-headless's client directory. It caches the app shell for offline reloads: network first for the app's own page, the scripts and the wasm modules, which keep their names across deploys, so a deploy runs on the next reload, and stale-while-revalidate for the other shell files. Only a navigation to the app's page, the scope root or `index.html`, is answered; any other page on the origin, such as node-headless's `/signin`, passes by uncached, as do `api/`, `json/` and every other request.
 
@@ -66,5 +67,5 @@ Every browser reaches a network radio over firmware's WebSocket phone API (`/api
 
 - A module whose tests open the database carries `testResources/lib/sqlite-wasm` (`core/database`, `core/data`), the worker `scripts/vendor-web-assets.sh` keeps equal to `webApp`'s.
 - A test that cannot pass in a browser lives in a `test@nonWeb` fragment (`jvm`, `android`, `iosSimulatorArm64`) or, where it needs a type android has no counterpart for, `test@jvmIos`. The reasons: a string resource is read asynchronously and the test page serves no compose resources (`core/ui`, `feature/messaging`, `feature/docs`, `MeshServiceOrchestratorLocalNetworkTest`, `ScannerViewModelStartupFailureTest`); the BLE update paths are not offered in a browser (`FirmwareUpdateViewModelBleTest`); kotlinx-datetime has no IANA zones there (`DatabaseBackupTimeZoneTest`); Wasm prints `1.0` as `1` (`DistanceExtensionsRenderingTest`); and `feature/settings` tests, which Gradle only compiled for wasm.
-- `feature/map-maplibre`'s tests are `nonWeb` too: the Toolchain's test page has no hook for the import map entry its klib's maplibre-gl bundle needs, so the page fails to load.
+- `feature/map-maplibre`'s tests are `nonWeb` too: the Toolchain's test page has no hook for the import map entry MapLibre's engine needs, so the page fails to load.
 - `feature/node` tests run in the browser; this module, and the `wasmJsMain` interop with Web Bluetooth, Web Serial, OPFS, the Permissions API, notifications, the service worker and orientation events, have no automated tests of their own beyond `scripts/web-smoke.sh`.

@@ -179,7 +179,6 @@
     <string name="debug">Depanare</string>
     <string name="debug_active_filters">Filtre active</string>
     <string name="debug_clear">Ștergeți jurnalele</string>
-    <string name="debug_clear_logs_confirm">Aceasta va șterge toate pachetele de jurnal și intrările din baza de date de pe dispozitivul dvs. - Este o resetare completă și este permanentă.</string>
     <string name="debug_decoded_payload">Date decodate:</string>
     <string name="debug_default_search">Căutare în jurnale…</string>
     <string name="debug_export_failed">Nu s-a reușit scrierea fișierului jurnal: %1$s</string>
@@ -195,8 +194,6 @@
     <string name="debug_search_clear">Ștergeți căutarea</string>
     <string name="debug_search_next">Următoarea potrivire</string>
     <string name="debug_search_prev">Potrivirea anterioară</string>
-    <string name="debug_store_logs_summary">Dezactivați pentru a omite scrierea jurnalelor din retea pe disc</string>
-    <string name="debug_store_logs_title">Salvează jurnalele din retea</string>
     <!-- DEEP -->
     <string name="default_">Prestabilit</string>
     <!-- DELETE -->
@@ -446,19 +443,16 @@
     <!-- LOCKDOWN -->
     <string name="locked">Blocat</string>
     <!-- LOG -->
-    <string name="log_retention_days">Perioadă de retenție MeshLog</string>
     <plurals name="log_retention_days_quantity">
         <item quantity="one">%1$d zi</item>
         <item quantity="few">%1$d zile</item>
         <item quantity="other">%1$d de zile</item>
     </plurals>
-    <string name="log_retention_days_summary">Alegeți durata de păstrare a jurnalelor. Selectați Niciodată pentru a păstra toate jurnalele.</string>
     <plurals name="log_retention_hours">
         <item quantity="one">%1$d oră</item>
         <item quantity="few">%1$d ore</item>
         <item quantity="other">%1$d de ore</item>
     </plurals>
-    <string name="log_retention_never">Nu șterge niciodată jurnalele</string>
     <string name="logs">Jurnale</string>
     <string name="long_name">Nume lung</string>
     <string name="longitude">Longitudine</string>
@@ -761,19 +755,6 @@
     <string name="ringtone">Sonerie</string>
     <!-- ROLE -->
     <string name="role">Rolul dispozitivului</string>
-    <string name="role_client">Client</string>
-    <string name="role_client_base">Client bază</string>
-    <string name="role_client_hidden">Client ascuns</string>
-    <string name="role_client_mute">Client mut</string>
-    <string name="role_lost_and_found">Pierdut și găsit</string>
-    <string name="role_repeater">Releu</string>
-    <string name="role_router">Ruter</string>
-    <string name="role_router_client">Ruter client</string>
-    <string name="role_router_late">Ruter cu întârziere</string>
-    <string name="role_sensor">Senzor</string>
-    <string name="role_tak">TAK</string>
-    <string name="role_tak_tracker">Tracker TAK</string>
-    <string name="role_tracker">Tracker</string>
     <!-- ROUTING -->
     <string name="routing_error_got_nak">S-a primit o confirmare negativă</string>
     <string name="routing_error_no_route">Nici o rută</string>
@@ -998,5 +979,6 @@
     <string name="xr_link_clear">Șterge</string>
     <string name="xr_panel_back">Înapoi</string>
     <string name="xr_panel_close">Închide</string>
+    <string name="xr_table_coverage_light">Luminos</string>
     <string name="you">Tu</string>
 </resources>

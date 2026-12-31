@@ -85,20 +85,20 @@ class CommonGetNodeDetailsUseCase(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Suppress("LongMethod", "CyclomaticComplexMethod")
-    override operator fun invoke(nodeId: Int): Flow<NodeDetailUiState> =
+    override operator fun invoke(nodeId: Int, maxTelemetry: Int): Flow<NodeDetailUiState> =
         nodeRepository.effectiveLogNodeId(nodeId).flatMapLatest { effectiveNodeId ->
-            buildFlow(nodeId, effectiveNodeId)
+            buildFlow(nodeId, effectiveNodeId, maxTelemetry)
         }
 
     @Suppress("LongMethod", "CyclomaticComplexMethod")
-    private fun buildFlow(nodeId: Int, effectiveNodeId: Int): Flow<NodeDetailUiState> {
+    private fun buildFlow(nodeId: Int, effectiveNodeId: Int, maxTelemetry: Int): Flow<NodeDetailUiState> {
         val nodeFlow =
             nodeRepository.nodeDBbyNum.map { it[nodeId] ?: Node.createFallback(nodeId, "") }.distinctUntilChanged()
 
         // 1. Logs & Metrics Data
         val metricsLogsFlow =
             combine(
-                meshLogRepository.getTelemetryFrom(effectiveNodeId).onStart { emit(emptyList()) },
+                meshLogRepository.getTelemetryFrom(effectiveNodeId, maxTelemetry).onStart { emit(emptyList()) },
                 meshLogRepository.getMeshPacketsFrom(effectiveNodeId).onStart { emit(emptyList()) },
                 meshLogRepository.getMeshPacketsFrom(effectiveNodeId, PortNum.POSITION_APP.value).onStart {
                     emit(emptyList())
@@ -260,6 +260,7 @@ class CommonGetNodeDetailsUseCase(
                     isFahrenheit = temperatureUnit == TemperatureUnit.FAHRENHEIT,
                     pressureInMmHg = pressureInMmHg,
                     displayUnits = displayUnits,
+                    isTelemetryCut = logs.telemetry.size >= maxTelemetry,
                     deviceMetrics = logs.telemetry.filter { it.device_metrics != null },
                     localStats = logs.telemetry.filter { it.local_stats != null },
                     powerMetrics = logs.telemetry.filter { it.power_metrics != null },

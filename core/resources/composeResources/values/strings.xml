@@ -30,6 +30,7 @@
         <item quantity="other">%1$d hops away</item>
     </plurals>
     <string name="a11y_node_last_heard">last heard %1$s</string>
+    <string name="a11y_node_muted">muted</string>
     <string name="a11y_node_offline">offline</string>
     <string name="a11y_node_online">online</string>
     <string name="a11y_node_role">role %1$s</string>
@@ -602,6 +603,7 @@
     <string name="channel_url">Channel URL</string>
     <string name="channel_utilization">ChUtil</string>
     <string name="channels">Channels</string>
+    <string name="chart_series_summary">%1$s: latest %2$s, lowest %3$s, highest %4$s</string>
     <string name="chemical_oxygen_demand">COD</string>
     <!-- CHIRPY -->
     <string name="chirpy">Chirpy</string>
@@ -722,8 +724,12 @@
     <string name="connection_failure_unknown">Connection failed.</string>
     <string name="connection_failure_unreachable">Could not connect. Make sure the radio is on and reachable.</string>
     <string name="connection_phase_connecting">Connecting to the radio</string>
+    <string name="connection_phase_handshake_channels">Loading channels</string>
     <string name="connection_phase_handshake_config">Loading radio config</string>
+    <string name="connection_phase_handshake_module_config">Loading module config</string>
     <string name="connection_phase_handshake_nodes">Loading node list</string>
+    <string name="connection_phase_handshake_nodes_of">Loading node list (%1$d of %2$d)</string>
+    <string name="connection_phase_handshake_nodes_received">Loading node list (%1$d)</string>
     <plurals name="connection_retry_in">
         <item quantity="one">Retrying in %1$d second (attempt %2$d)</item>
         <item quantity="other">Retrying in %1$d seconds (attempt %2$d)</item>
@@ -761,7 +767,7 @@
     <string name="debug">Debug</string>
     <string name="debug_active_filters">Active filters</string>
     <string name="debug_clear">Clear Logs</string>
-    <string name="debug_clear_logs_confirm">This will remove all log packets and database entries from your device - It is a full reset, and is permanent.</string>
+    <string name="debug_clear_logs_confirm">This permanently deletes the stored packet logs of all your radios. Node charts, position tracks and traceroutes are built from these logs.</string>
     <string name="debug_decoded_payload">Decoded Payload:</string>
     <string name="debug_default_search">Search in logs…</string>
     <string name="debug_export_failed">Failed to write log file: %1$s</string>
@@ -771,9 +777,16 @@
     <string name="debug_filter_clear">Clear all filters</string>
     <string name="debug_filter_preset_title">Preset Filters</string>
     <string name="debug_filters">Filters</string>
+    <string name="debug_log_connected">Connected %1$s</string>
+    <string name="debug_log_replay">Replayed by the radio</string>
     <string name="debug_log_settings">Log settings</string>
     <string name="debug_logcat_empty">No app logs to show</string>
     <string name="debug_logcat_refresh">Refresh</string>
+    <string name="debug_logcat_status_empty">No app logs were captured for this process. It may have restarted, or its logs may have rotated.</string>
+    <string name="debug_logcat_status_failed">Log capture failed (exit code %1$d).</string>
+    <string name="debug_logcat_status_incomplete">Log capture ended before its output was fully read. The entries below may be truncated.</string>
+    <string name="debug_logcat_status_timed_out">Log capture stopped before logcat finished. The entries below may be incomplete.</string>
+    <string name="debug_logcat_status_unstartable">Log capture could not start on this device.</string>
     <string name="debug_logs_export">Export Logs</string>
     <string name="debug_logs_export_warning">This file can contain your message text, precise locations, and node details. Review it before sharing it publicly.</string>
     <string name="debug_logs_exported">Logs exported</string>
@@ -781,8 +794,6 @@
     <string name="debug_search_clear">Clear search</string>
     <string name="debug_search_next">Next match</string>
     <string name="debug_search_prev">Previous match</string>
-    <string name="debug_store_logs_summary">Disable to skip writing mesh logs to disk</string>
-    <string name="debug_store_logs_title">Store mesh logs</string>
     <string name="debug_tab_app_logs">App logs</string>
     <string name="debug_tab_mirror">Mirror</string>
     <string name="debug_tab_packets">Packets</string>
@@ -888,6 +899,7 @@
     <string name="discovery_dwell_time_description">Time to listen on each preset</string>
     <string name="discovery_empty_history">No discovery sessions yet</string>
     <string name="discovery_empty_history_hint">Start a scan from Local Mesh Discovery to see its results here.</string>
+    <string name="discovery_export_failed">Could not export the report</string>
     <string name="discovery_export_report">Export report</string>
     <string name="discovery_history">Discovery History</string>
     <string name="discovery_interrupted_scan_restored">Restored radio to home config (%1$s) after an interrupted discovery scan</string>
@@ -1271,10 +1283,12 @@
     <string name="firmware_update_preparing_flash">Preparing device: erasing flash. This can take up to a minute...</string>
     <string name="firmware_update_rak4631_bootloader_hint">Copying the RAK bootloader .zip to the drive won't work. Use the bootloader upgrade in this app.</string>
     <string name="firmware_update_rebooting">Restarting the radio into update mode</string>
+    <string name="firmware_update_reconnect_needs_selection">The firmware was written, but the updated radio is not selected. Select it to reconnect.</string>
     <string name="firmware_update_release_notes">Release Notes</string>
     <string name="firmware_update_requires_bin">%1$s requires a target-matching .bin file.</string>
     <string name="firmware_update_requires_ota_zip">%1$s requires a target-matching OTA .zip file.</string>
     <string name="firmware_update_requires_uf2">%1$s requires a target-matching .uf2 file.</string>
+    <string name="firmware_update_reset_not_applied">The requested factory reset was not applied.</string>
     <string name="firmware_update_restarts_note">Your radio will restart a few times and reconnect when it's done.</string>
     <string name="firmware_update_retrieval_failed">Could not retrieve firmware file.</string>
     <string name="firmware_update_retrying_upload">Device did not respond. Retrying upload (attempt %1$d/%2$d)...</string>
@@ -1301,6 +1315,8 @@
     <string name="firmware_update_stop_text">If the device is mid-update it stays in update mode until you finish or recover it.</string>
     <string name="firmware_update_stop_title">Stop update?</string>
     <string name="firmware_update_stopping">Stopping the update...</string>
+    <string name="firmware_update_success_reset_not_applied">Firmware update verified, but the factory reset was not applied.</string>
+    <string name="firmware_update_success_reset_unconfirmed">Firmware update verified, but the factory reset outcome could not be confirmed.</string>
     <string name="firmware_update_success_wiped">The device was reset to factory defaults and needs to be set up (and paired) again.</string>
     <string name="firmware_update_target">Target: %1$s</string>
     <string name="firmware_update_title">Firmware Update</string>
@@ -1407,6 +1423,8 @@
     </plurals>
     <string name="glasses_status_not_connected">Not connected to a radio. Open Meshtastic on your phone to connect.</string>
     <string name="glasses_status_sentence">%1$s, %2$s</string>
+    <string name="glasses_status_speak">Speak mesh status on glasses</string>
+    <string name="glasses_status_speak_summary">Tap the glasses to stop it or hear it again. Swipe back to close.</string>
     <string name="good">Good</string>
     <string name="gpio">GPIO</string>
     <string name="gpio_pin">GPIO pin</string>
@@ -1709,17 +1727,19 @@
     <string name="lockdown_submit">Submit</string>
     <string name="locked">Locked</string>
     <!-- LOG -->
-    <string name="log_retention_days">MeshLog retention period</string>
+    <string name="log_retention_days">Packet log</string>
     <plurals name="log_retention_days_quantity">
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
-    <string name="log_retention_days_summary">Choose how long to keep logs. Select Never to keep all logs.</string>
+    <string name="log_retention_days_summary">Choose how long to keep the packets each radio logs.</string>
     <plurals name="log_retention_hours">
         <item quantity="one">%1$d hour</item>
         <item quantity="other">%1$d hours</item>
     </plurals>
-    <string name="log_retention_never">Never delete logs</string>
+    <string name="log_retention_never">Keep forever</string>
+    <string name="log_retention_off">Don't store</string>
+    <string name="log_retention_off_confirm">This permanently deletes the stored packet logs of all your radios and stops saving new packets. Node charts, position tracks and traceroutes are built from these logs.</string>
     <string name="logs">Logs</string>
     <string name="long_name">Long Name</string>
     <string name="longitude">Longitude</string>
@@ -1754,6 +1774,7 @@
     <string name="manual_position_request">Manual position request required</string>
     <!-- MAP -->
     <string name="map">Mesh Map</string>
+    <string name="map_ar_views">AR views</string>
     <string name="map_cache_manager">Cache Manager</string>
     <string name="map_cache_size">Current Cache size</string>
     <string name="map_cache_tiles">%1$d tiles</string>
@@ -1774,12 +1795,17 @@
     <string name="map_filter_show_ignored">Show ignored nodes</string>
     <string name="map_filter_title">Filter map</string>
     <string name="map_layer_formats">Map layers support .kml, .kmz, or GeoJSON formats.</string>
+    <string name="map_layer_formats_no_kmz">Map layers support .kml or GeoJSON formats.</string>
     <string name="map_layer_not_map_data">%1$s isn't a KML or GeoJSON map and can't be drawn.</string>
     <string name="map_layer_opacity">Opacity: %1$d%</string>
     <string name="map_layer_open_failed">Couldn't open that map file.</string>
     <string name="map_layer_stored_too_large">%1$s is over %2$d MB and can't be drawn.</string>
     <string name="map_layer_too_detailed">%1$s has too much detail to draw on the map.</string>
     <string name="map_layer_too_large">Map files over %1$d MB can't be imported.</string>
+    <string name="map_line_of_sight">Line of sight</string>
+    <string name="map_line_of_sight_from">From</string>
+    <string name="map_line_of_sight_hint">Choose two nodes that have a position.</string>
+    <string name="map_line_of_sight_to">To</string>
     <string name="map_node_popup_details">%1$s&lt;br&gt;Last heard: %2$s&lt;br&gt;Last position: %3$s&lt;br&gt;Battery: %4$s</string>
     <string name="map_offline_banner">Offline — showing cached map data</string>
     <string name="map_offline_create_failed">Couldn't save this area for offline use</string>
@@ -1807,6 +1833,7 @@
     <string name="map_overlay_hillshade">Hillshade</string>
     <string name="map_overlay_precipitation">Precipitation</string>
     <string name="map_overlay_weather_radar">Weather radar</string>
+    <string name="map_planning_tools">Planning tools</string>
     <string name="map_purge_fail">SQL Cache purge failed, see logcat for details</string>
     <string name="map_purge_success">SQL Cache purged for %1$s</string>
     <string name="map_render_failed">The map can't be drawn</string>
@@ -1914,6 +1941,7 @@
     <string name="mesh_hud_distance_no_altitude">%1$s · no altitude</string>
     <string name="mesh_hud_elevation_approximate">Elevation is approximate</string>
     <string name="mesh_hud_find">Find</string>
+    <string name="mesh_hud_find_node">Find with camera</string>
     <string name="mesh_hud_finding">Finding %1$s · %2$s</string>
     <string name="mesh_hud_heading">Heading %1$s</string>
     <string name="mesh_hud_heading_accuracy">Heading %1$s ± %2$s</string>
@@ -1921,12 +1949,12 @@
     <string name="mesh_hud_inside_geofence">Inside %1$s</string>
     <string name="mesh_hud_inside_unnamed_geofence">Inside a geofence</string>
     <string name="mesh_hud_joined">%1$s · %2$s</string>
-    <string name="mesh_hud_location_rationale">The mesh view uses your location to place nodes around you.</string>
+    <string name="mesh_hud_location_rationale">Your location is used to place nodes around you.</string>
     <string name="mesh_hud_more">+%1$d</string>
     <string name="mesh_hud_nearby">Nearby</string>
     <string name="mesh_hud_no_nodes">No nodes with a position</string>
     <string name="mesh_hud_on_target">On target</string>
-    <string name="mesh_hud_open">Open mesh view</string>
+    <string name="mesh_hud_open">Look around</string>
     <string name="mesh_hud_open_node">Open node</string>
     <string name="mesh_hud_open_waypoint">Open waypoint</string>
     <string name="mesh_hud_own_accuracy">You ± %1$s</string>
@@ -2041,6 +2069,8 @@
     <string name="message_translated_label">Translated</string>
     <string name="messages">Messages</string>
     <string name="metric_channel_label">%1$s %2$d</string>
+    <string name="metrics_export_failed">Export failed</string>
+    <string name="metrics_export_failed_detail">The file could not be written.</string>
     <string name="micrograms_per_cubic_meter">µg/m³</string>
     <string name="min">Min</string>
     <!-- MIRROR -->
@@ -2099,6 +2129,7 @@
     <string name="mqtt_root_problem_trailing_slash">Topics cannot end with a slash.</string>
     <string name="mqtt_root_problem_whitespace">Topics cannot contain spaces or control characters.</string>
     <string name="mqtt_root_problem_wildcard">Topics cannot contain + or #.</string>
+    <string name="mqtt_server_not_mqtt">The server did not answer with MQTT. Check the broker address, port and TLS setting.</string>
     <string name="mqtt_status_connected">Connected</string>
     <string name="mqtt_status_connecting">Connecting…</string>
     <string name="mqtt_status_disconnected">Disconnected</string>
@@ -2276,8 +2307,10 @@
     <string name="nodes_empty_searching_hint">Nearby nodes will appear here as they're discovered.</string>
     <string name="nodes_empty_searching_title">Searching for nodes</string>
     <string name="nodes_queued_for_deletion">%1$d nodes queued for deletion:</string>
-    <string name="nodes_unheard_banner">%1$d nodes not heard on your current LoRa settings</string>
-    <string name="nodes_unheard_banner_one">1 node not heard on your current LoRa settings</string>
+    <string name="nodes_unheard_banner">Your radio has no record of hearing %1$d nodes on its current LoRa settings.</string>
+    <string name="nodes_unheard_banner_detail">Remove deletes them from the app and your radio.</string>
+    <string name="nodes_unheard_banner_detail_one">Remove deletes it from the app and your radio.</string>
+    <string name="nodes_unheard_banner_one">Your radio has no record of hearing 1 node on its current LoRa settings.</string>
     <string name="nodes_unheard_keep">Keep</string>
     <string name="nodes_unheard_remove">Remove</string>
     <string name="noise_floor">Noise floor</string>
@@ -2329,6 +2362,7 @@
     <!-- OPEN -->
     <string name="open_bluetooth_settings">Open Bluetooth settings</string>
     <string name="open_compass">Open Compass</string>
+    <string name="open_link_on_phone">Scan to open on your phone</string>
     <string name="open_location_settings">Open location settings</string>
     <string name="open_settings">Open settings</string>
     <string name="open_source_libraries">Open Source Libraries</string>
@@ -2636,8 +2670,8 @@
     <string name="remove_layer">Remove Layer</string>
     <string name="remove_node_text">This node will be removed from your list until your node receives data from it again.</string>
     <plurals name="remove_nodes_text">
-        <item quantity="one">%1$d node will be removed from your list until your node receives data from it again.</item>
-        <item quantity="other">%1$d nodes will be removed from your list until your node receives data from them again.</item>
+        <item quantity="one">%1$d node will be deleted from the app and your radio. This cannot be undone. It returns if your radio hears it again.</item>
+        <item quantity="other">%1$d nodes will be deleted from the app and your radio. This cannot be undone. A node returns if your radio hears it again.</item>
     </plurals>
     <string name="rename">Rename</string>
     <string name="replace">Replace</string>
@@ -2680,19 +2714,19 @@
     <string name="ringtone_play_on_node_unsaved">Save the ringtone first to play it on the node.</string>
     <!-- ROLE -->
     <string name="role">Device Role</string>
-    <string name="role_client">Client</string>
-    <string name="role_client_base">Client Base</string>
-    <string name="role_client_hidden">Client Hidden</string>
-    <string name="role_client_mute">Client Mute</string>
-    <string name="role_lost_and_found">Lost and Found</string>
-    <string name="role_repeater">Repeater</string>
-    <string name="role_router">Router</string>
-    <string name="role_router_client">Router Client</string>
-    <string name="role_router_late">Router Late</string>
-    <string name="role_sensor">Sensor</string>
-    <string name="role_tak">TAK</string>
-    <string name="role_tak_tracker">TAK Tracker</string>
-    <string name="role_tracker">Tracker</string>
+    <string name="role_client" translatable="false">Client</string>
+    <string name="role_client_base" translatable="false">Client Base</string>
+    <string name="role_client_hidden" translatable="false">Client Hidden</string>
+    <string name="role_client_mute" translatable="false">Client Mute</string>
+    <string name="role_lost_and_found" translatable="false">Lost and Found</string>
+    <string name="role_repeater" translatable="false">Repeater</string>
+    <string name="role_router" translatable="false">Router</string>
+    <string name="role_router_client" translatable="false">Router Client</string>
+    <string name="role_router_late" translatable="false">Router Late</string>
+    <string name="role_sensor" translatable="false">Sensor</string>
+    <string name="role_tak" translatable="false">TAK</string>
+    <string name="role_tak_tracker" translatable="false">TAK Tracker</string>
+    <string name="role_tracker" translatable="false">Tracker</string>
     <string name="router_role_confirmation_text">I have read the &lt;a href="https://meshtastic.org/docs/configuration/radio/device/#roles"&gt;Device Role Documentation&lt;/a&gt; and the blog post about &lt;a href="http://meshtastic.org/blog/choosing-the-right-device-role"&gt;Choosing The Right Device Role&lt;/a&gt;.</string>
     <!-- ROUTING -->
     <string name="routing_error_admin_bad_session_key">Admin session expired</string>
@@ -2988,6 +3022,7 @@
     <string name="tak_server_v1_fallback_notice">Connected node firmware doesn't support full TAK integration — only location and chat messages will bridge to ATAK. Markers and other event types need firmware 2.8.0 or newer.</string>
     <string name="telemetry">Telemetry</string>
     <string name="telemetry_config">Telemetry Config</string>
+    <string name="telemetry_history_cut">Showing the newest %1$d readings. The packet log can hold older ones.</string>
     <string name="temperature">Temp</string>
     <string name="text_compression">AI text compression</string>
     <string name="text_compression_summary">Lossless compression for Russian and English text messages</string>
@@ -3066,6 +3101,7 @@
     <string name="traceroute_return_hops">Return Hops</string>
     <string name="traceroute_return_route">Return route</string>
     <string name="traceroute_round_trip">Round Trip</string>
+    <string name="traceroute_round_trip_description">The time in seconds between sending the traceroute request and receiving its response.</string>
     <string name="traceroute_route_back_to_us">Route traced back to us:\n\n</string>
     <string name="traceroute_route_towards_dest">Route traced toward destination:\n\n</string>
     <string name="traceroute_showing_nodes">Showing %1$d/%2$d nodes</string>
@@ -3166,6 +3202,8 @@
     <string name="uplink_enabled">MQTT Uplink Enabled</string>
     <string name="uplink_feature_description">Messages from the mesh will be sent to the public internet through any node's configured gateway.</string>
     <string name="upload_photo_failed">Failed to upload photo</string>
+    <string name="upload_photo_rate_limited">The hosting service is limiting uploads right now. Try again later or choose another provider in ADV settings.</string>
+    <string name="upload_photo_unsupported_format">This image format is not supported by the hosting service. Try JPEG or PNG.</string>
     <string name="uploading_photo">Uploading photo…</string>
     <string name="uptime">Uptime</string>
     <!-- URL -->
@@ -3427,12 +3465,21 @@
     <string name="xr_showcase_surfaces_denied">Without room access the showcase brings its own tables and wall.</string>
     <string name="xr_showcase_title">Meshtastic Hardware Showcase</string>
     <string name="xr_table_anchor_desk">On desk</string>
-    <string name="xr_table_coverage_chip">My coverage</string>
+    <string name="xr_table_coverage">Coverage</string>
+    <string name="xr_table_coverage_all">All estimates</string>
+    <string name="xr_table_coverage_light">Light</string>
+    <string name="xr_table_coverage_medium">Medium</string>
+    <string name="xr_table_coverage_off">Off</string>
+    <string name="xr_table_coverage_selected">Selected node</string>
+    <string name="xr_table_coverage_strong">Strong</string>
     <string name="xr_table_download_done">Area downloaded</string>
     <string name="xr_table_download_failed">Download failed, retry</string>
     <string name="xr_table_download_offer">Download this area</string>
     <string name="xr_table_download_progress">Downloading %1$d%%</string>
     <string name="xr_table_gestures">Tap a surface to place. Pinch to resize, drag to turn. Tap two node labels to check a link; long-press the terrain to plan a relay.</string>
+    <string name="xr_table_link_hint">Tap two nodes on the table.</string>
+    <string name="xr_table_link_hint_off_table">Zoom out until both nodes are on the table.</string>
+    <string name="xr_table_link_hint_second">Tap the second node.</string>
     <string name="xr_table_radar_chip">Rain radar</string>
     <string name="xr_table_traffic">Traffic</string>
     <string name="xr_terrain_buildings">Buildings</string>
@@ -3442,7 +3489,7 @@
     <string name="xr_terrain_links">Links</string>
     <string name="xr_terrain_loading">Building the terrain…</string>
     <string name="xr_terrain_map">3D map</string>
-    <string name="xr_terrain_on_desk">View on your desk</string>
+    <string name="xr_terrain_on_desk">View on a table</string>
     <string name="xr_terrain_places">Places</string>
     <string name="xr_terrain_unavailable">The terrain could not be loaded. Check the connection and try again.</string>
     <string name="xr_terrain_zoom">Zoom</string>

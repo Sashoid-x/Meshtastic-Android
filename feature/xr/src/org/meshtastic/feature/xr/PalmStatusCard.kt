@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -98,9 +99,8 @@ private const val CARD_HEIGHT_DP = 248
 private const val CARD_WIDTH_METERS = 0.16f
 
 /**
- * The palm-up status card, for Full Space: turning a palm up shows [status] floating over it. It asks for hand tracking
- * the first time it is shown, and draws nothing while that is refused; [HandTrackingNotice] with the same [permission]
- * says why and asks again.
+ * The palm-up status card, for Full Space: turning a palm up shows [status] floating over it. It draws nothing without
+ * hand tracking; [HandTrackingNotice] with the same [permission] says why and asks for it.
  */
 @Composable
 fun PalmStatusCard(
@@ -109,15 +109,6 @@ fun PalmStatusCard(
     onLeaveRoom: (() -> Unit)? = null,
 ) {
     val session = LocalSession.current ?: return
-    val context = LocalContext.current
-    @Suppress("UnnecessaryLaunchedEffect") // The first prompt runs once per install, never per recomposition.
-    LaunchedEffect(Unit) {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (!permission.granted && !prefs.getBoolean(ASKED, false)) {
-            prefs.edit().putBoolean(ASKED, true).apply()
-            permission.request()
-        }
-    }
     if (permission.granted) PalmCardPanel(session, status, onLeaveRoom)
 }
 
@@ -158,8 +149,13 @@ fun rememberHandTrackingPermission(): HandTrackingPermission {
         val rationale =
             activity?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, HAND_TRACKING_PERMISSION) } == true
         when (handTrackingAsk(permission.granted, permission.refused, rationale)) {
-            HandTrackingAsk.PROMPT -> launcher.launch(HAND_TRACKING_PERMISSION)
+            HandTrackingAsk.PROMPT -> {
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ASKED, true).apply()
+                launcher.launch(HAND_TRACKING_PERMISSION)
+            }
+
             HandTrackingAsk.SETTINGS -> context.startActivity(appDetails(context))
+
             HandTrackingAsk.NONE -> Unit
         }
     }
@@ -171,18 +167,21 @@ fun rememberHandTrackingPermission(): HandTrackingPermission {
     return permission
 }
 
-/** Why the palm card is missing and a button to allow hand tracking; nothing while it is held or not yet refused. */
+/** Why the palm card is missing and a button to allow hand tracking; nothing once it is held. */
 @Composable
 fun HandTrackingNotice(permission: HandTrackingPermission, modifier: Modifier = Modifier) {
-    if (permission.granted || !permission.refused) return
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(stringResource(Res.string.xr_audit_hand_tracking_refused), style = MaterialTheme.typography.bodyLarge)
-        FilledTonalButton(onClick = permission::request, modifier = Modifier.heightIn(min = XrTargetSize)) {
-            Text(stringResource(Res.string.xr_audit_hand_tracking_allow))
+    if (permission.granted) return
+    // The orbiter has no backing of its own, so the text needs one to read over a room or passthrough.
+    Surface(modifier = modifier, shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(Res.string.xr_audit_hand_tracking_refused), style = MaterialTheme.typography.bodyLarge)
+            FilledTonalButton(onClick = permission::request, modifier = Modifier.heightIn(min = XrTargetSize)) {
+                Text(stringResource(Res.string.xr_audit_hand_tracking_allow))
+            }
         }
     }
 }
@@ -220,24 +219,16 @@ private fun PalmCardPanel(session: Session, status: PalmStatus, onLeaveRoom: (()
                 }
         } finally {
             releaseEntity(panel)
+            // The card is the hands' only reader, so nothing is left to track them for.
+            val stopped = configureHands(session, HandTrackingMode.DISABLED)
+            Logger.i { "Hand tracking off with the palm card: $stopped" }
         }
     }
 }
 
 /** Both hands with hand tracking switched on, the secondary hand first; null where the session refuses it. */
 private fun trackedHands(session: Session, context: Context): List<Hand>? {
-    val wanted = session.config.copy(handTracking = HandTrackingMode.BOTH)
-    val configured =
-        try {
-            session.configure(wanted) is SessionConfigureSuccess
-        } catch (e: SecurityException) {
-            Logger.w(e) { "Hand tracking refused" }
-            false
-        } catch (e: UnsupportedOperationException) {
-            Logger.w(e) { "Hand tracking unsupported" }
-            false
-        }
-    if (!configured) return null
+    if (!configureHands(session, HandTrackingMode.BOTH)) return null
     val left = Hand.left(session)
     val right = Hand.right(session)
     return if (Hand.getPrimaryHandSide(context.contentResolver) == HandSide.LEFT) {
@@ -245,6 +236,20 @@ private fun trackedHands(session: Session, context: Context): List<Hand>? {
     } else {
         listOf(left, right)
     }
+}
+
+/** Sets hand tracking to [mode] on the session's config as it is now; false where the session refuses or has ended. */
+private fun configureHands(session: Session, mode: HandTrackingMode): Boolean = try {
+    session.configure(session.config.copy(handTracking = mode)) is SessionConfigureSuccess
+} catch (e: SecurityException) {
+    Logger.w(e) { "Hand tracking refused" }
+    false
+} catch (e: IllegalStateException) {
+    Logger.w(e) { "Hand tracking could not be set to $mode" }
+    false
+} catch (e: UnsupportedOperationException) {
+    Logger.w(e) { "Hand tracking unsupported" }
+    false
 }
 
 /**

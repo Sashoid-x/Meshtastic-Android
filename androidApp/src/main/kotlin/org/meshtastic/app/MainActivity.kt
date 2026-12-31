@@ -24,7 +24,7 @@ import android.net.Uri
 import android.nfc.NdefMessage
 import android.nfc.NfcAdapter
 import android.os.Bundle
-import androidx.activity.compose.ReportDrawnWhen
+import androidx.activity.compose.ReportDrawn
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -34,7 +34,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -62,6 +64,7 @@ import org.meshtastic.app.node.deviceModelArViewer
 import org.meshtastic.app.node.metrics.getTracerouteMapOverlayInsets
 import org.meshtastic.app.ui.MainScreen
 import org.meshtastic.app.xr.AppSpatialShell
+import org.meshtastic.app.xr.xrDarkTheme
 import org.meshtastic.core.barcode.analyzer.createBarcodeAnalyzer
 import org.meshtastic.core.barcode.rememberBarcodeScanner
 import org.meshtastic.core.common.util.CommonUri
@@ -81,6 +84,7 @@ import org.meshtastic.core.resources.map_layer_too_large
 import org.meshtastic.core.service.MeshService
 import org.meshtastic.core.service.ServiceStartTrigger
 import org.meshtastic.core.service.startService
+import org.meshtastic.core.ui.component.LinkQrDialog
 import org.meshtastic.core.ui.di.MeshtasticDiRoot
 import org.meshtastic.core.ui.theme.AdvColorSchemeBuilder
 import org.meshtastic.core.ui.theme.AppTheme
@@ -92,6 +96,7 @@ import org.meshtastic.core.ui.util.LocalBarcodeScannerProvider
 import org.meshtastic.core.ui.util.LocalBarcodeScannerSupported
 import org.meshtastic.core.ui.util.LocalDeviceModelArViewer
 import org.meshtastic.core.ui.util.LocalDiscoveryMapProvider
+import org.meshtastic.core.ui.util.LocalGlassesStatusLauncher
 import org.meshtastic.core.ui.util.LocalInlineMapProvider
 import org.meshtastic.core.ui.util.LocalMapMainScreenProvider
 import org.meshtastic.core.ui.util.LocalMapViewProvider
@@ -139,6 +144,26 @@ class MainActivity : AppCompatActivity() {
     private val isSupportedDevice: Boolean
         get() = (application as? MeshUtilApplication)?.isSupportedDevice != false
 
+    private val isTv by lazy { packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) }
+
+    /** The web link chosen on a TV, shown as a QR code until it is dismissed. */
+    private var tvLink by mutableStateOf<String?>(null)
+
+    /** Every link in the app ends here, those inside dialogs included, where Compose resets `LocalUriHandler`. */
+    override fun startActivity(intent: Intent, options: Bundle?) {
+        val url =
+            if (isTv) {
+                browserUrl(
+                    action = intent.action,
+                    data = intent.dataString,
+                    targetsApp = intent.component != null || intent.`package` != null,
+                )
+            } else {
+                null
+            }
+        if (url != null) tvLink = url else super.startActivity(intent, options)
+    }
+
     @Suppress("LongMethod")
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -163,16 +188,18 @@ class MainActivity : AppCompatActivity() {
             MeshtasticDiRoot(graph.metroViewModelFactory) {
                 val theme by model.theme.collectAsStateWithLifecycle()
                 val dynamic = theme == MODE_DYNAMIC
-                val systemDark =
-                    when (theme) {
-                        AppCompatDelegate.MODE_NIGHT_YES -> true
-                        AppCompatDelegate.MODE_NIGHT_NO -> false
-                        else -> isSystemInDarkTheme()
-                    }
+                val dark =
+                    xrDarkTheme(
+                        when (theme) {
+                            AppCompatDelegate.MODE_NIGHT_YES -> true
+                            AppCompatDelegate.MODE_NIGHT_NO -> false
+                            else -> isSystemInDarkTheme()
+                        },
+                    )
 
                 val advColorsJson by model.advThemeColorsJson.collectAsStateWithLifecycle()
                 val advColors = remember(advColorsJson) { AdvThemeColors.fromJson(advColorsJson) }
-                val effectiveDark = if (theme == MODE_ADV_THEME) advColors.darkBase else systemDark
+                val effectiveDark = if (theme == MODE_ADV_THEME) advColors.darkBase else dark
                 val customColorScheme =
                     remember(theme, advColors) {
                         if (theme == MODE_ADV_THEME) {
@@ -218,21 +245,20 @@ class MainActivity : AppCompatActivity() {
                         ) {
                             val appIntroCompleted by model.appIntroCompleted.collectAsStateWithLifecycle()
 
-                            // Signal to the system that the initial UI is "fully drawn"
-                            // once we've decided whether to show the intro or the main screen.
-                            ReportDrawnWhen { true }
-
                             // Shows test tags, such as each screen's `screen:` tag, to UI Automator as resource ids.
                             Box(Modifier.semantics { testTagsAsResourceId = true }, propagateMinConstraints = true) {
                                 if (appIntroCompleted || launchOptions.skipOnboarding) {
                                     AppSpatialShell { MainScreen() }
                                 } else {
+                                    // The intro waits on nothing; MainScreen reports for itself.
+                                    ReportDrawn()
                                     val introViewModel = metroViewModel<IntroViewModel>()
                                     AppIntroductionScreen(
                                         onDone = { model.onAppIntroCompleted() },
                                         viewModel = introViewModel,
                                     )
                                 }
+                                tvLink?.let { LinkQrDialog(url = it, onDismiss = { tvLink = null }) }
                             }
                         }
                     }
@@ -286,11 +312,10 @@ class MainActivity : AppCompatActivity() {
     @Suppress("LongMethod")
     @Composable
     private fun PlatformCompositionLocals(content: @Composable () -> Unit) {
-        val tvMode = remember { packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) }
         // A TV usually has no camera, and a Scan QR action there would open a scanner with nothing to see.
-        val hasCamera = remember { !tvMode || packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
+        val hasCamera = remember { !isTv || packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
         CompositionLocalProvider(
-            LocalTvMode provides tvMode,
+            LocalTvMode provides isTv,
             LocalBarcodeScannerProvider provides
                 { onResult ->
                     rememberBarcodeScanner(::createBarcodeAnalyzer, onResult)
@@ -313,6 +338,7 @@ class MainActivity : AppCompatActivity() {
             LocalNfcEmulationSupported provides
                 packageManager.hasSystemFeature(PackageManager.FEATURE_NFC_HOST_CARD_EMULATION),
             LocalAnalyticsIntroProvider provides { AnalyticsIntro() },
+            LocalGlassesStatusLauncher provides { rememberGlassesStatusLauncher() },
             LocalMapViewProvider provides getMapViewProvider(),
             LocalDeviceModelArViewer provides deviceModelArViewer,
             LocalSitePlannerAvailable provides true,

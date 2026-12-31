@@ -46,7 +46,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import meshtasticandroid.feature.xr.generated.resources.Res
 import org.meshtastic.core.common.di.graphAccessor
+import org.meshtastic.core.common.util.safeCatching
 import org.meshtastic.feature.xr.di.FeatureXrAccessors
+import org.meshtastic.feature.xr.scene.loadGltfOrNull
 import org.meshtastic.feature.xr.scene.releaseEntity
 import java.util.concurrent.Executor
 import java.util.function.Consumer
@@ -244,14 +246,12 @@ private class ChirpyDirector(entity: GltfModelEntity, private val animate: Boole
 /** Monotonic milliseconds read without suspending, so stamping a mesh event never waits for a frame. */
 private fun chirpyNowMs(): Long = System.nanoTime() / NANOS_PER_MILLI
 
-private suspend fun loadChirpy(session: Session): GltfModel? = runCatching {
-    GltfModel.create(session, Res.readBytes(CHIRPY_MODEL), CHIRPY_MODEL)
+private suspend fun loadChirpy(session: Session): GltfModel? = safeCatching {
+    Res.readBytes(CHIRPY_MODEL)
 }
-    .onFailure { e ->
-        if (e is CancellationException) throw e
-        Logger.w(e) { "Chirpy failed to load" }
-    }
+    .onFailure { Logger.w(it) { "Chirpy's model failed to read" } }
     .getOrNull()
+    ?.let { loadGltfOrNull(session, it, CHIRPY_MODEL) }
 
 private const val CHIRPY_MODEL = "files/models/chirpy_companion.glb"
 private const val CHIRPY_TURN_DEGREES = 20f

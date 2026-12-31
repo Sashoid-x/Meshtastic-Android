@@ -72,7 +72,7 @@ class JunkDataServiceImpl(private val httpClient: HttpClient) : JunkDataService 
         runCatching {
             logger.i { "Starting upload to junkdata.ru (${imageBytes.size} bytes)..." }
 
-            val contentType = resolveContentType(filename)
+            val contentType = resolveContentType(imageBytes, filename)
             val response =
                 httpClient.submitFormWithBinaryData(
                     url = JUNKDATA_UPLOAD_URL,
@@ -98,7 +98,12 @@ class JunkDataServiceImpl(private val httpClient: HttpClient) : JunkDataService 
             if (!response.status.isSuccess()) {
                 val errorBody = runCatching { response.bodyAsText() }.getOrDefault("")
                 logger.e { "Upload failed: HTTP ${response.status.value}: $errorBody" }
-                error("HTTP ${response.status.value}: ${errorBody.take(MAX_ERROR_BODY_LENGTH)}")
+                val detail = "HTTP ${response.status.value}: ${errorBody.take(MAX_ERROR_BODY_LENGTH)}"
+                when (response.status.value) {
+                    HTTP_TOO_MANY_REQUESTS -> throw PhotoHostingRateLimitException(detail)
+                    HTTP_UNSUPPORTED_MEDIA_TYPE -> throw PhotoHostingUnsupportedFormatException(detail)
+                    else -> error(detail)
+                }
             }
 
             val responseBody = response.bodyAsText()
@@ -108,39 +113,34 @@ class JunkDataServiceImpl(private val httpClient: HttpClient) : JunkDataService 
             item.code
         }
 
-    private fun resolveContentType(filename: String): String = when (filename.substringAfterLast('.', "").lowercase()) {
-        "png" -> "image/png"
+    private fun resolveContentType(imageBytes: ByteArray, filename: String): String =
+        when (filename.substringAfterLast('.', "").lowercase()) {
+            "mp4",
+            "m4v",
+            -> "video/mp4"
 
-        "gif" -> "image/gif"
+            "webm" -> "video/webm"
 
-        "webp" -> "image/webp"
+            "mov" -> "video/quicktime"
 
-        "mp4",
-        "m4v",
-        -> "video/mp4"
+            "mkv" -> "video/x-matroska"
 
-        "webm" -> "video/webm"
+            "mp3" -> "audio/mpeg"
 
-        "mov" -> "video/quicktime"
+            "m4a" -> "audio/mp4"
 
-        "mkv" -> "video/x-matroska"
+            "wav" -> "audio/wav"
 
-        "mp3" -> "audio/mpeg"
+            "ogg" -> "audio/ogg"
 
-        "m4a" -> "audio/mp4"
+            "opus" -> "audio/opus"
 
-        "wav" -> "audio/wav"
+            "aac" -> "audio/aac"
 
-        "ogg" -> "audio/ogg"
+            "flac" -> "audio/flac"
 
-        "opus" -> "audio/opus"
-
-        "aac" -> "audio/aac"
-
-        "flac" -> "audio/flac"
-
-        else -> "image/jpeg"
-    }
+            else -> detectImageContentType(imageBytes, filename)
+        }
 
     companion object {
         const val JUNKDATA_BASE_URL = "https://junkdata.ru"

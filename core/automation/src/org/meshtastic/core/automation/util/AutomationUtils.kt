@@ -96,14 +96,13 @@ data class CronExpression(
     }
 
     /** Calculates the next execution time strictly after [from]. */
-    @Suppress("DEPRECATION")
     fun nextExecution(from: Instant, timeZone: TimeZone = TimeZone.currentSystemDefault()): Instant? {
         val fromLocal = from.toLocalDateTime(timeZone)
         var cursor =
             LocalDateTime(
                 year = fromLocal.year,
-                monthNumber = fromLocal.monthNumber,
-                dayOfMonth = fromLocal.dayOfMonth,
+                month = fromLocal.month,
+                day = fromLocal.day,
                 hour = fromLocal.hour,
                 minute = fromLocal.minute,
                 second = 0,
@@ -120,8 +119,8 @@ data class CronExpression(
                 matches(
                     minute = local.minute,
                     hour = local.hour,
-                    dayOfMonth = local.dayOfMonth,
-                    month = local.monthNumber,
+                    dayOfMonth = local.day,
+                    month = local.month.ordinal + 1,
                     dayOfWeek = local.dayOfWeek.isoDayNumber,
                 )
             ) {

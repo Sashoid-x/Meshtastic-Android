@@ -57,7 +57,12 @@ interface FilterPrefs {
 }
 
 /** Persisted policy used by background mesh-log cleanup. */
-data class MeshLogCleanupPolicy(val loggingEnabled: Boolean, val retentionDays: Int)
+data class MeshLogCleanupPolicy(
+    val loggingEnabled: Boolean,
+    val retentionDays: Int,
+    /** Not every radio's log is cleared yet of what was received up to this time, in epoch millis. */
+    val unfinishedClearUpTo: Long? = null,
+)
 
 /** Reactive interface for mesh log preferences. */
 interface MeshLogPrefs {
@@ -67,9 +72,18 @@ interface MeshLogPrefs {
 
     val loggingEnabled: StateFlow<Boolean>
 
+    /** Turning logging off also does what [requestClear] does, in the same write. */
     fun setLoggingEnabled(enabled: Boolean)
 
-    /** Both cleanup settings from one persisted snapshot; suspends until the store's initial load completes. */
+    /**
+     * Stores that every radio's log is to be cleared of what was received up to now, and returns once that is written.
+     */
+    suspend fun requestClear()
+
+    /** Every radio's log is cleared up to [upTo]. A clear requested after that one stays unfinished. */
+    suspend fun setClearFinished(upTo: Long)
+
+    /** The cleanup settings from one persisted snapshot; suspends until the store's initial load completes. */
     suspend fun awaitCleanupPolicy(): MeshLogCleanupPolicy
 
     companion object {
@@ -519,6 +533,20 @@ interface SpatialAnchorPrefs {
 
     /** Stores [record] in place of the table's anchor as one update; null forgets it. */
     fun setTableAnchor(record: SpatialAnchorRecord?)
+}
+
+/**
+ * How the XR terrain table drapes Site Planner coverage, kept between sessions as the stored keys of the map's coverage
+ * mode and opacity. A key is null until its choice is first made.
+ */
+interface SpatialCoveragePrefs {
+    val mode: StateFlow<String?>
+
+    val opacity: StateFlow<String?>
+
+    fun setMode(key: String)
+
+    fun setOpacity(key: String)
 }
 
 /** Reactive interface for map consent. */

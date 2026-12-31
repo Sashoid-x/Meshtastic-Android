@@ -30,11 +30,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.meshtastic.core.di.CoroutineDispatchers
+import org.meshtastic.core.model.ScreenColors
 import org.meshtastic.core.repository.AdminController
 import org.meshtastic.core.repository.ConnectionStateProvider
 import org.meshtastic.core.repository.DeviceModelRepository
@@ -53,13 +55,17 @@ sealed interface DeviceModelState {
 
     data object Failed : DeviceModelState
 
-    /** [copyright] is the model's own notice, shown wherever the model is; [screen] is its display glass, if marked. */
+    /**
+     * [copyright] is the model's own notice, shown wherever the model is; [screen] is its display glass, if marked;
+     * [screenColors] is the panel's ink, if the model declares it.
+     */
     data class Ready(
         val imageFile: String,
         val glb: ByteArray,
         val bounds: GlbBounds,
         val copyright: String?,
         val screen: GlbBounds? = null,
+        val screenColors: ScreenColors? = null,
     ) : DeviceModelState {
         override fun equals(other: Any?): Boolean =
             this === other || (other is Ready && imageFile == other.imageFile && bounds == other.bounds)
@@ -133,6 +139,18 @@ class DeviceModelViewModel(
     init {
         // The dialog can open before the handshake has delivered the display; arm once it does.
         viewModelScope.launch { supported.collect { if (it) arm() } }
+        // Firmware ends the stream with the connection, so the frame is stale once it drops and each new connection
+        // has to be armed again.
+        viewModelScope.launch {
+            connectionStateProvider.connectionState
+                .map { it is ConnectionState.Connected }
+                .distinctUntilChanged()
+                .collect { connected ->
+                    if (mirroring && !connected) displayMirrorManager.reset()
+                    mirroring = false
+                    if (connected) arm()
+                }
+        }
     }
 
     fun load(imageFile: String) = loadModel(imageFile) { repository.getModel(imageFile) }
@@ -171,6 +189,7 @@ class DeviceModelViewModel(
                     BananaForScale.framing(it.bounds),
                     it.copyright,
                     ready.screen,
+                    ready.screenColors,
                 )
             }
         }
@@ -194,6 +213,7 @@ class DeviceModelViewModel(
                             bounds,
                             GlbBounds.copyright(bytes),
                             GlbBounds.screen(bytes),
+                            ScreenColors.fromGlb(bytes),
                         )
                     }
                 }

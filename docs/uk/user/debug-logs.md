@@ -2,7 +2,7 @@
 title: Журнали налагодження
 parent: Посібник користувача
 nav_order: 22
-last_updated: 2026-11-15
+last_updated: 2026-12-27
 description: Переглядайте та експортуйте власні журнали налагодження безпосередньо з додатка й прикріплюйте їх до звіту на GitHub для діагностики помилок — без потреби в adb.
 aliases:
   - журнали налагодження
@@ -19,7 +19,7 @@ aliases:
 
 Якщо ви створюєте звіт про проблему, експортуйте журнали (див. [Експорт](#exporting)) і прикріпіть файл `.txt` до вашого звіту в [трекері проблем Meshtastic-Android](https://github.com/meshtastic/Meshtastic-Android/issues). Запис журналу, що охоплює момент виникнення проблеми, перетворює "воно не працює" на дані, які розробник справді може дослідити.
 
-## Дві вкладки
+## The three tabs
 
 Панель налагодження має три вкладки:
 
@@ -31,12 +31,14 @@ aliases:
 
 ## Перегляд пакетів
 
-Вкладка **Пакети** показує кожен записаний пакет; торкніться будь-якого, щоб розгорнути його, включно з декодованим вмістом за наявності.
+Вкладка **Пакети** показує кожен записаний пакет; торкніться будь-якого, щоб розгорнути його, включно з декодованим вмістом за наявності. Under its type, an entry shows how the radio was connected (**Bluetooth**, **Network**, **Serial** or **Demo Mode**) and when that connection started, and **Replayed by the radio** on a packet the radio heard before the app connected. Entries logged by a version before 2.8.7 do not show these.
 
 - **Пошук** — введіть запит у полі **Пошук у журналах…**, щоб підсвітити збіги, і переходьте між ними стрілками.
 - **Фільтри** — додайте власні текстові фільтри або оберіть із **Готових фільтрів**: ваш власний ID вузла, широкомовну адресу `!ffffffff`, `decoded`, сьогоднішню дату та кожну назву порту. Перемикач відповідності перемикає між збігом із будь-яким фільтром і збігом з усіма ними.
-- **Налаштування** — піктограма шестірні відкриває **Зберігати журнали mesh-мережі**, що вмикає чи вимикає запис пакетів у журнал, і **Термін зберігання MeshLog** — від однієї години до року або **Ніколи не видаляти журнали**.
-- **Очистити журнали** — піктограма видалення прибирає всі збережені пакети після вашого підтвердження.
+- **Settings** — the gear icon shows **Packet log**: from one hour to a year, **Keep forever**, or **Don't store**, which deletes the stored packets of every radio, after you confirm, and saves no new ones. Choosing a period again turns the log back on. Node charts, position tracks and traceroutes are built from this log.
+- **Clear Logs** — the delete icon removes the stored packets of every radio, after you confirm. New packets are still saved.
+
+In the Android and desktop apps, each radio has its own packet log. **Clear Logs** and **Don't store** clear them all. A shorter period applies to the radio you are using at once, and to another radio's log within about an hour of switching to it.
 
 ## Перегляд журналів додатка
 
@@ -63,6 +65,8 @@ aliases:
 ## Експорт
 
 Торкніться піктограми **завантаження**, щоб зберегти поточні журнали у файл. Додаток спочатку покаже попередження про вміст файлу — підтвердьте його, а потім оберіть місце збереження через системний вибір файлів. Файл отримує назву з міткою часу (наприклад, `meshtastic_logcat_20260701_143312.txt`), щоб повторні експорти ніколи не перезаписували один одного. Те саме попередження захищає експорт на вкладці **Пакети**.
+
+A large packet log takes a while to save. If a **Packets** export stops partway, the file ends with **Export stopped early: older entries are missing**. Export again to get the whole log.
 
 Прикріпіть цей файл до вашого звіту на GitHub.
 

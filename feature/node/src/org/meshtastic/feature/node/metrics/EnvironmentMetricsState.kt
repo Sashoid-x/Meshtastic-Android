@@ -132,7 +132,8 @@ enum class Environment(val color: Color) {
     },
     ADC_VOLTAGE_8(Slate) {
         override fun getValue(telemetry: Telemetry): Float? = telemetry.environment_metrics?.adc_voltage_ch7
-    }, ;
+    },
+    ;
 
     abstract fun getValue(telemetry: Telemetry): Float?
 
@@ -373,6 +374,10 @@ data class EnvironmentMetricsState(val environmentMetrics: List<Telemetry> = emp
             minValues.add(iaqs.minOf { it.toFloat() })
             maxValues.add(iaqs.maxOf { it.toFloat() })
             shouldPlot[Environment.IAQ.ordinal] = true
+        }
+
+        shouldPlot[Environment.GAS_RESISTANCE.ordinal] = telemetries.any {
+            it.environment_metrics?.gas_resistance?.isNaN() == false
         }
 
         // Barometric Pressure

@@ -196,11 +196,12 @@ interface PacketDao {
     SELECT * FROM packet
     WHERE (myNodeNum = 0 OR myNodeNum = (SELECT myNodeNum FROM my_node))
         AND port_num IN (1, 256) AND contact_key = :contact
+        AND (filtered = 0 OR :includeFiltered = 1)
     ORDER BY received_time DESC
     LIMIT :limit
     """,
     )
-    fun getMessagesFrom(contact: String, limit: Int): Flow<List<PacketEntity>>
+    fun getMessagesFrom(contact: String, includeFiltered: Boolean, limit: Int): Flow<List<PacketEntity>>
 
     @Transaction
     @Query(

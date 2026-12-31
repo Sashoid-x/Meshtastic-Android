@@ -97,13 +97,14 @@ import org.meshtastic.core.ui.icon.PersonSearch
 import org.meshtastic.core.ui.icon.Route
 import org.meshtastic.core.ui.icon.Speed
 import org.meshtastic.core.ui.icon.Visibility
-import org.meshtastic.core.ui.theme.GraphColors
 import org.meshtastic.core.ui.theme.StatusColors.StatusGreen
-import org.meshtastic.core.ui.theme.StatusColors.StatusOrange
+import org.meshtastic.core.ui.theme.StatusColors.StatusOrangeText
 import org.meshtastic.core.ui.theme.StatusColors.StatusRed
-import org.meshtastic.core.ui.theme.StatusColors.StatusYellow
+import org.meshtastic.core.ui.theme.StatusColors.StatusYellowText
+import org.meshtastic.core.ui.theme.primaryText
 import org.meshtastic.core.ui.util.LocalSnrLimit
 import org.meshtastic.core.ui.util.annotateTraceroute
+import org.meshtastic.core.ui.util.rememberSaveFileLauncher
 import org.meshtastic.proto.RouteDiscovery
 
 /**
@@ -143,8 +144,8 @@ fun TracerouteLogScreen(
     )
 
     val statusGreen = MaterialTheme.colorScheme.StatusGreen
-    val statusYellow = MaterialTheme.colorScheme.StatusYellow
-    val statusOrange = MaterialTheme.colorScheme.StatusOrange
+    val statusYellow = MaterialTheme.colorScheme.StatusYellowText
+    val statusOrange = MaterialTheme.colorScheme.StatusOrangeText
     val statusRed = MaterialTheme.colorScheme.StatusRed
     val snrLimit = LocalSnrLimit.current
 
@@ -170,6 +171,8 @@ fun TracerouteLogScreen(
             )
         }
 
+    val exportLauncher = rememberSaveFileLauncher { uri -> viewModel.saveTracerouteCSV(uri, points) }
+
     BaseMetricScreen(
         modifier = modifier,
         onNavigateUp = onNavigateUp,
@@ -179,6 +182,7 @@ fun TracerouteLogScreen(
         data = points,
         timeProvider = { it.timeSeconds },
         infoData = TRACEROUTE_INFO_DATA,
+        onExportCsv = { exportLauncher("traceroute.csv", "text/csv") },
         extraActions = {
             if (!state.isLocal) {
                 RequestTracerouteButton(
@@ -351,7 +355,7 @@ private fun TracerouteCardContent(
             Icon(imageVector = icon, contentDescription = label, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         label?.let {
-            Text(text = it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text(text = it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primaryText)
         }
         Spacer(modifier = Modifier.height(4.dp))
         Text(
@@ -377,7 +381,7 @@ private fun TracerouteCardMetrics(point: TraceroutePoint) {
     ) {
         point.forwardHops?.let { hops ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                MetricIndicator(GraphColors.Blue)
+                MetricIndicator(TracerouteMetric.FORWARD_HOPS.color)
                 Spacer(Modifier.width(4.dp))
                 Text(
                     text = formatString("%s: %d", stringResource(Res.string.traceroute_forward_hops), hops),
@@ -387,7 +391,7 @@ private fun TracerouteCardMetrics(point: TraceroutePoint) {
         }
         point.returnHops?.let { hops ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                MetricIndicator(GraphColors.Green)
+                MetricIndicator(TracerouteMetric.RETURN_HOPS.color)
                 Spacer(Modifier.width(4.dp))
                 Text(
                     text = formatString("%s: %d", stringResource(Res.string.traceroute_return_hops), hops),
@@ -397,7 +401,7 @@ private fun TracerouteCardMetrics(point: TraceroutePoint) {
         }
         point.roundTripSeconds?.let { rtt ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                MetricIndicator(GraphColors.Orange)
+                MetricIndicator(TracerouteMetric.ROUND_TRIP.color)
                 Spacer(Modifier.width(4.dp))
                 Text(
                     text = formatString("%s: %.1f s", stringResource(Res.string.traceroute_round_trip), rtt),

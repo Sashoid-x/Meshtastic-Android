@@ -18,12 +18,16 @@ package org.meshtastic.feature.map.maplibre.layers
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
@@ -39,30 +43,34 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
-import org.maplibre.compose.expressions.ast.Expression
-import org.maplibre.compose.expressions.dsl.asBoolean
-import org.maplibre.compose.expressions.dsl.asString
-import org.maplibre.compose.expressions.dsl.case
-import org.maplibre.compose.expressions.dsl.condition
-import org.maplibre.compose.expressions.dsl.const
-import org.maplibre.compose.expressions.dsl.feature
-import org.maplibre.compose.expressions.dsl.image
-import org.maplibre.compose.expressions.dsl.switch
-import org.maplibre.compose.expressions.value.BooleanValue
-import org.maplibre.compose.expressions.value.FloatValue
+import org.maplibre.compose.expression.Expression
+import org.maplibre.compose.expression.dsl.asBoolean
+import org.maplibre.compose.expression.dsl.asString
+import org.maplibre.compose.expression.dsl.branch
+import org.maplibre.compose.expression.dsl.case
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.expression.dsl.feature
+import org.maplibre.compose.expression.dsl.image
+import org.maplibre.compose.expression.dsl.match
+import org.maplibre.compose.expression.value.BooleanValue
+import org.maplibre.compose.expression.value.FloatValue
 import org.maplibre.compose.interaction.ClickResult
-import org.maplibre.compose.layers.FeaturesClickHandler
-import org.maplibre.compose.layers.SymbolLayer
-import org.maplibre.compose.sources.VectorSource
+import org.maplibre.compose.interaction.FeatureClickHandler
+import org.maplibre.compose.layer.SymbolLayer
+import org.maplibre.compose.source.VectorSource
 import org.meshtastic.core.model.Node
 import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.icon.Person
 import org.meshtastic.core.ui.icon.Temperature
+import org.meshtastic.core.ui.util.LocalEmojiFontReady
 import org.meshtastic.feature.map.MapNodePolicy
 import org.meshtastic.feature.map.maplibre.geojson.ClusterMember
 import org.meshtastic.feature.map.maplibre.geojson.MapChipGlyph
@@ -104,13 +112,13 @@ internal fun NodeChipLayer(
     // Already ordered by how likely each node is to be drawn on its own; MapChipLayer keeps as many as it can
     // afford.
     chips = remember(nodes) { nodes.map { it.toNodeChip() } },
-    filter = chipFilter,
+    chipFilter = chipFilter,
     onClick =
     onNodeClick?.let { click ->
-        { features ->
+        FeatureClickHandler { event ->
             // The chip the user sees on top is the one they meant. Query order is not that order, so pick
             // by the rank [chipSortKey] draws by — on the Google map the highest zIndex marker takes the tap.
-            val tapped = features.maxByOrNull { it.properties.chipRank() }?.properties
+            val tapped = event.hits.map { it.feature.properties }.maxByOrNull { it.chipRank() }
             val stack = tapped?.stackMembers().orEmpty()
             if (onStackClick != null && stack.size > 1) {
                 onStackClick(stack)
@@ -143,9 +151,9 @@ internal fun JsonObject?.chipRank(): Int = when {
  * overlap is disallowed, which is what makes this easy to get backwards). Without it the draw order is the source
  * order, so which of two overlapping chips is legible was arbitrary and could change on any data refresh.
  */
-private fun chipSortKey(): Expression<FloatValue> = switch(
-    condition(feature[NodeFeatureKeys.IS_SELF].asBoolean(), const(MapNodePolicy.PRIORITY_PROMINENT.toFloat())),
-    condition(feature[NodeFeatureKeys.IS_FAVORITE].asBoolean(), const(MapNodePolicy.PRIORITY_PROMINENT.toFloat())),
+private fun chipSortKey(): Expression<FloatValue> = case(
+    branch(feature[NodeFeatureKeys.IS_SELF].asBoolean(), const(MapNodePolicy.PRIORITY_PROMINENT.toFloat())),
+    branch(feature[NodeFeatureKeys.IS_FAVORITE].asBoolean(), const(MapNodePolicy.PRIORITY_PROMINENT.toFloat())),
     fallback = const(MapNodePolicy.PRIORITY_ORDINARY.toFloat()),
 )
 
@@ -155,49 +163,44 @@ private fun chipSortKey(): Expression<FloatValue> = switch(
  *
  * Shared by the node maps and the discovery map, which draws differently coloured chips for the same reason.
  */
-@Suppress("SpreadOperator") // switch() only takes its cases as varargs
 @Composable
 internal fun MapChipLayer(
     id: String,
     source: VectorSource,
     chips: List<MapChipKey>,
-    filter: Expression<BooleanValue>? = null,
-    onClick: FeaturesClickHandler? = null,
+    chipFilter: Expression<BooleanValue>? = null,
+    onClick: FeatureClickHandler? = null,
 ) {
     val distinct = remember(chips) { chips.distinct().take(MAX_CHIP_IMAGES) }
     val images = rememberChipImages(distinct)
     val blank = rememberBlankPainter()
 
-    SymbolLayer(
-        id = id,
-        source = source,
-        filter = filter,
+    SymbolLayer(id = id, source = source) {
+        filter = chipFilter
         iconImage =
-        switch(
-            input = feature[NodeFeatureKeys.CHIP].asString(),
-            *images.map { (key, chip) -> case(key, image(chip.painter, chip.size)) }.toTypedArray(),
-            // Nothing at all for a node past the image ceiling, rather than someone else's chip.
-            fallback = image(blank, DpSize(1.dp, 1.dp)),
-        ),
-        iconAllowOverlap = const(true),
-        sortKey = chipSortKey(),
-        onClick = onClick,
-    )
+            match(
+                input = feature[NodeFeatureKeys.CHIP].asString(),
+                branches = images.map { (key, chip) -> branch(key, image(chip)) },
+                // Nothing at all for a node past the image ceiling, rather than someone else's chip.
+                fallback = image(blank, size = DpSize(1.dp, 1.dp)),
+            )
+        iconAllowOverlap = const(true)
+        sortKey = chipSortKey()
+        interactions { onClick(handler = onClick) }
+    }
 }
 
-/** A rasterized chip and the size MapLibre should draw it at. */
-private class ChipImage(val painter: Painter, val size: DpSize)
-
 /**
- * Rasterizes every distinct chip once.
+ * Rasterizes every distinct chip once, and keeps it while the set of chips on the map changes around it.
  *
- * One `remember` over the whole set rather than a `remember` per chip: [Painter] identity is part of the key
- * maplibre-compose reference-counts style images by, so a painter rebuilt on recomposition would drop and re-upload
- * every chip on the map each time the node list emits.
+ * A zoom changes that set on most frames. Bitmaps rather than painters, because maplibre-compose renders a painter
+ * through a layer capture that on Android blocks the main thread for each one, and again whenever a chip comes back
+ * into view.
  */
 @Composable
-private fun rememberChipImages(chips: List<MapChipKey>): Map<String, ChipImage> {
-    val measurer = rememberTextMeasurer()
+internal fun rememberChipImages(chips: List<MapChipKey>): Map<String, ImageBitmap> {
+    val emojiFontReady = LocalEmojiFontReady.current
+    val measurer = key(emojiFontReady) { rememberTextMeasurer() }
     val density = LocalDensity.current
     val textStyle = MaterialTheme.typography.labelLarge
 
@@ -209,8 +212,13 @@ private fun rememberChipImages(chips: List<MapChipKey>): Map<String, ChipImage> 
             MapChipGlyph.SOCIAL to rememberVectorPainter(MeshtasticIcons.Person),
         )
 
-    return remember(chips, measurer, density, textStyle, glyphs) {
-        chips.associate { chip -> chip.featureValue() to chip.rasterize(measurer, textStyle, density, glyphs) }
+    val drawn = remember(measurer, density, textStyle, glyphs) { mutableMapOf<MapChipKey, ImageBitmap>() }
+    return remember(chips, drawn) {
+        val images = chips.associate { chip ->
+            chip.featureValue() to drawn.getOrPut(chip) { chip.rasterize(measurer, textStyle, density, glyphs) }
+        }
+        if (drawn.size > MAX_KEPT_CHIP_IMAGES) drawn.keys.retainAll(chips.toSet())
+        images
     }
 }
 
@@ -219,7 +227,7 @@ private fun MapChipKey.rasterize(
     textStyle: TextStyle,
     density: Density,
     glyphs: Map<MapChipGlyph, Painter>,
-): ChipImage {
+): ImageBitmap {
     val style =
         textStyle.copy(textDecoration = TextDecoration.LineThrough.takeIf { struckThrough }, color = Color(foreground))
     // A chip carrying a glyph shows the icon instead of the name, so it measures no text.
@@ -235,8 +243,7 @@ private fun MapChipKey.rasterize(
     val cornerRadiusPx = with(density) { CORNER_RADIUS_DP.dp.toPx() }
     val borderPx = if (outlined) with(density) { BORDER_DP.dp.toPx() } else 0f
 
-    return ChipImage(
-        painter =
+    val painter =
         ChipPainter(
             chip = this,
             layout = layout,
@@ -244,9 +251,13 @@ private fun MapChipKey.rasterize(
             borderPx = borderPx,
             glyphPainter = glyph?.let(glyphs::get),
             glyphSizePx = with(density) { GLYPH_DP.dp.toPx() },
-        ),
-        size = DpSize(width, HEIGHT_DP.dp),
-    )
+        )
+    val pixels = with(density) { IntSize(width.roundToPx(), HEIGHT_DP.dp.roundToPx()) }
+    val bitmap = ImageBitmap(pixels.width, pixels.height)
+    CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(bitmap), pixels.toSize()) {
+        with(painter) { draw(size) }
+    }
+    return bitmap
 }
 
 /** Draws the chip: the marker's colour behind, and its name or its icon centred in the foreground colour. */
@@ -314,10 +325,14 @@ private const val BORDER_DP = 1
 private const val GLYPH_DP = 16
 
 /**
- * A ceiling on how many chip images one layer will hold.
+ * A ceiling on how many chip images one layer will show.
  *
- * Each distinct chip is a bitmap uploaded to the style, so this bounds both the memory and the size of the `match`
- * expression. Far above any real mesh in view; it exists so a pathological node list degrades instead of stalling — and
- * what it degrades to is the plain coloured dot `NodeLayers` draws underneath, which stays visible and tappable.
+ * Each distinct chip is a bitmap uploaded to the style, so this bounds both the style's memory and the size of the
+ * `match` expression. Far above any real mesh in view; it exists so a pathological node list degrades instead of
+ * stalling — and what it degrades to is the plain coloured dot `NodeLayers` draws underneath, which stays visible and
+ * tappable.
  */
 private const val MAX_CHIP_IMAGES = 250
+
+/** How many drawn chips are kept before those off the map are dropped. */
+private const val MAX_KEPT_CHIP_IMAGES = MAX_CHIP_IMAGES * 2

@@ -53,6 +53,11 @@ dependencies:
   - //feature/intro
   - $compose.desktop.currentOs
   - //feature/map-maplibre
+  # The map's native renderer, one per released platform; the app loads the one it runs on. Without it the map can't draw.
+  - $libs.maplibre.compose.runtime.macos.arm64: runtime-only
+  - $libs.maplibre.compose.runtime.linux.arm64: runtime-only
+  - $libs.maplibre.compose.runtime.linux.x64: runtime-only
+  - $libs.maplibre.compose.runtime.windows.x64: runtime-only
   - $libs.compose.multiplatform.animation
   - $libs.compose.multiplatform.material3
   - $libs.compose.multiplatform.runtime
@@ -108,6 +113,8 @@ plugins:
       - https://packages.jetbrains.team/maven/p/cmp/dev
       - https://packages.jetbrains.team/maven/p/amper/amper
       - https://jitpack.io
+    # The Toolchain unpacks these from the .kar.xz a repository serves, so no repository has them.
+    excludeSuffixes: [.kar, .kar.info]
 
 settings:
   compose:

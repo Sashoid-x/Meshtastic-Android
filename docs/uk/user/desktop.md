@@ -2,7 +2,7 @@
 title: Настільний додаток
 parent: Посібник користувача
 nav_order: 14
-last_updated: 2026-11-15
+last_updated: 2026-12-27
 description: Встановлення та використання настільного додатка Meshtastic на Linux, macOS і Windows — підключення, відповідність функцій і клавіатурні скорочення.
 aliases:
   - desktop
@@ -21,7 +21,7 @@ aliases:
 ### Linux
 
 - Завантажте пакет `.deb`, `.rpm` або `.AppImage` зі [сторінки релізів](https://github.com/meshtastic/Meshtastic-Android/releases). Кожен доступний у збірках для x86_64 та arm64 (aarch64).
-- Пакет `.deb` рекомендує встановити пакет `fonts-noto-color-emoji`. Емодзі малюються системними шрифтами, тому на мінімальному робочому столі без кольорового шрифту емодзі, як-от Raspberry Pi OS, встановіть його — інакше емодзі відображатимуться квадратиками. Пакети `.rpm` та `.AppImage` не містять такої рекомендації.
+- Пакет `.deb` рекомендує встановити пакет `fonts-noto-color-emoji`. Емодзі малюються системними шрифтами, тому на мінімальному робочому столі без кольорового шрифту емодзі, як-от Raspberry Pi OS, встановіть його — інакше емодзі відображатимуться квадратиками. It also recommends `libnotify4`, which desktop notifications need. The `.rpm` and `.AppImage` carry no such recommendations.
 - AppImage містить власні метадані оновлення, тому AppImageUpdate та інші утиліти на базі zsync можуть оновлювати його на місці до останнього стабільного релізу.
 - Або встановіть із Flathub: `flatpak install flathub org.meshtastic.MeshtasticDesktop`
 - Або зберіть із вихідного коду командою `./kotlin run -m desktopApp`
@@ -103,7 +103,12 @@ Bluetooth Low Energy підтримується на комп'ютері чер�
 
 - **Зміна розміру вікна** — адаптивний інтерфейс підлаштовується під розмір вікна
 - **Системний трей** — закриття вікна згортає додаток у системний трей для фонової роботи mesh-мережі, за умови що значок у треї можна натиснути, щоб повернути вікно. У Linux для цього потрібне стільничне середовище з треєм StatusNotifierItem. Там, де такого трею немає, закриття вікна завершує роботу додатка
-- **Меню трею** — клацніть правою кнопкою по значку в треї для **Показати Meshtastic** або **Вийти**
+- **Tray menu** — right-click the tray icon for **Show Meshtastic** or **Quit**. While a node is connected, the menu also shows its name, unread messages and battery level
+- **Unread count** — on macOS, the Dock icon shows how many messages are unread
+- **More windows** — **Window → Open Map in New Window** opens the map in a window of its own, and **Open in panel** at the top of a conversation or a node's details does the same for that screen
+- **Pinned boards** — **Window → Pin board** pins **Telemetry**, **Node Tracker** or **Trace Route** as a small window that stays on top of other apps. Buttons along its top turn **Always on top** off, step the opacity down to 40%, and close it
+- **Remembered layout** — windows and boards that are open when you quit come back where they were at the next start
+- **Sleep** — the computer stays awake during a firmware update, and during a mesh discovery scan that is set to keep the device awake, for as long as the scan screen stays open
 - **Взаємодія мишею** — стани наведення та стандартна навігація на комп'ютері
 
 ### Налаштування сповіщень
@@ -145,6 +150,12 @@ cd Meshtastic-Android
 - Деякі специфічні для Android функції (віджети, окремі канали сповіщень) недоступні
 - Продуктивність може відрізнятися на слабкому обладнанні під керуванням Compose Desktop. JVM сама визначає розмір купи — щонайбільше чверть оперативної пам'яті машини, тому на слабкій платі купа буде невеликою, а велика mesh-мережа працюватиме повільніше
 - Прив'язка BLE не підтримується на комп'ютері (сполучення працює без прив'язки)
+
+## If the app doesn't start
+
+Each launch writes a new `startup.log` to the `.meshtastic` folder in your home folder (`%USERPROFILE%\.meshtastic` on Windows). It lists the app version, the operating system, and the startup steps the app reached. If an error stops the app, a message names the cause and the file.
+
+Attach `startup.log` to your report on the [issue tracker](https://github.com/meshtastic/Meshtastic-Android/issues). Copy it before you start the app again, because the next launch replaces it.
 
 ## Пов'язані теми
 

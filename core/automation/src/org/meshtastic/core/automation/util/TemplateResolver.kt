@@ -129,8 +129,8 @@ object TemplateResolver {
 
                 "DATE" -> {
                     val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
-                    val month = now.monthNumber.toString().padStart(2, '0')
-                    val day = now.dayOfMonth.toString().padStart(2, '0')
+                    val month = (now.month.ordinal + 1).toString().padStart(2, '0')
+                    val day = now.day.toString().padStart(2, '0')
                     "${now.year}-$month-$day"
                 }
 

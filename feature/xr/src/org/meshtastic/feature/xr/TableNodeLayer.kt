@@ -46,6 +46,7 @@ import org.meshtastic.feature.map.terrain.spatial.SpatialUnits.NANOS_PER_SECOND
 import org.meshtastic.feature.map.terrain.spatial.SpatialWaypointSnapshot
 import org.meshtastic.feature.map.terrain.spatial.SpatialWheelMotion
 import org.meshtastic.feature.map.terrain.spatial.Vec3
+import org.meshtastic.feature.xr.scene.loadGltfOrNull
 
 /**
  * Once per frame, steps the wheel's ease and coast and turns the entity to match, and moves the comets. A node whose
@@ -122,10 +123,11 @@ internal fun NodeEntities(
                     // Nothing suspends from here to the hand-over: a cancel in between would leave entities with
                     // nothing to dispose them. The new layer is up before the old one comes off.
                     val layer = createNodeLayer(session, table, built, motion.shown, fontScale)
-                    val shown = table.showNodes {
-                        layer.retire()
-                        destroy(layer.entities, layer.meshes)
-                    }
+                    val shown =
+                        table.showNodes(target.key) {
+                            layer.retire()
+                            destroy(layer.entities, layer.meshes)
+                        }
                     models.keepOnly(built.chips.map { it.first.key }.toSet())
                     DrawnNodes(target, layer, shown)
                 },
@@ -155,7 +157,7 @@ private suspend fun buildNodes(
     val specs =
         layers.chips.map { ChipSpec(it.name, it.color, it.at) } +
             pins.chips.map { ChipSpec(it.label, WAYPOINT_COLOR, it.at) }
-    val chips = specs.map { it to models.get(it.label, it.color) }
+    val chips = specs.mapNotNull { spec -> models.get(spec.label, spec.color)?.let { spec to it } }
     // The last suspension before the hand-over, so a comet sent while the layer was made lands.
     var last = 0L
     awaitNoFlight({ comets?.isFlying == true }, comets?.longestFlight ?: 0.0) {
@@ -182,10 +184,11 @@ private class ChipModels(private val session: Session, private val dispatcher: C
     private val models = HashMap<Pair<String, Rgb>, GltfModel>()
     private val quad by lazy { chipMeshData() }
 
-    suspend fun get(label: String, color: Rgb): GltfModel = models[label to color]
+    /** The chip's model, or null when SceneCore refuses it; the chip is then left off the table. */
+    suspend fun get(label: String, color: Rgb): GltfModel? = models[label to color]
         ?: run {
             val png = withContext(dispatcher) { ChipImage.draw(label, color) }
-            GltfModel.create(session, terrainGlb(quad, png, "image/png", cutout = true), "chip").also {
+            loadGltfOrNull(session, terrainGlb(quad, png, "image/png", cutout = true), "chip")?.also {
                 models[label to color] = it
             }
         }
@@ -255,6 +258,12 @@ internal class NodeLayer(
     }
 }
 
+/** How many times its own size a chip on [wheel] is drawn, so its name can be read from the panel. */
+internal fun chipGrowth(wheel: Entity, fontScale: Float): Float {
+    val glyph = CHIP_HALF_HEIGHT * 2f * ChipImage.TEXT_SHARE * wheel.getScale(Space.ACTIVITY)
+    return labelScale(glyph, TABLE_VIEWING_METERS, fontScale)
+}
+
 private fun createNodeLayer(
     session: Session,
     table: TableStage,
@@ -268,12 +277,10 @@ private fun createNodeLayer(
     val meshes = listOfNotNull(nodes.mesh, waypoints.mesh, waypoints.fences).map { createMesh(session, it) }
     val drawn = meshes.map { MeshEntity.create(session, it, listOf(material), 0, Pose.Identity, table.wheel) }
     val against = yawRotation(-yaw)
-    val glyph = CHIP_HALF_HEIGHT * 2f * ChipImage.TEXT_SHARE * table.wheel.getScale(Space.ACTIVITY)
-    val grow = labelScale(glyph, TABLE_VIEWING_METERS, fontScale)
+    val grow = chipGrowth(table.wheel, fontScale)
     val chips =
         built.chips.map { (chip, model) ->
-            // Grown about its middle, so raised by the growth to keep its bottom clear of the pin.
-            val at = Vector3(chip.at.x, chip.at.y + CHIP_HALF_HEIGHT * (grow - 1f), chip.at.z)
+            val at = grownChip(chip.at, grow).let { Vector3(it.x, it.y, it.z) }
             val entity = GltfModelEntity.create(session, model, Pose(at, against), table.wheel)
             entity.setScale(grow)
             ChipEntity(entity, at)

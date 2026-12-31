@@ -8,7 +8,8 @@
 #            Meshtastic_Desktop-<v>-<uname -m>.AppImage and its .zsync (installed AppImages update through the .zsync)
 #   macos:   "Meshtastic Desktop-<v>.dmg"
 #   windows: "Meshtastic Desktop-<v>.msi" and "Meshtastic Desktop-<v>.exe"
-# With KEEP_JAR=true the jar, stripped of dependency signatures, is also written as Meshtastic_Desktop-<v>-<id>.jar.
+# The installers carry only <platform-id>'s Skiko, Filament and MapLibre libraries. With KEEP_JAR=true the jar inside them
+# is also written as Meshtastic_Desktop-<v>-<id>.jar.
 # The bundled runtime is a jlinked JetBrains Runtime from the Kotlin Toolchain's cache (run `./kotlin package` first) or
 # $DESKTOP_JDK, a JBR SDK with jlink and jpackage. On macOS, SIGN_MACOS=true signs with APPLE_SIGNING_IDENTITY (hardened
 # runtime, desktopApp/entitlements.plist) and notarizes with APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID;
@@ -17,7 +18,7 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 
-[ $# -eq 4 ] || { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+[ $# -eq 4 ] || { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 label=$1 id=$2 jar=$3 out=$4
 [[ $label =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)([0-9A-Za-z.+-]*)$ ]] || { echo "not a version: '$label'" >&2; exit 2; }
 version="$((10#${BASH_REMATCH[1]})).$((10#${BASH_REMATCH[2]})).$((10#${BASH_REMATCH[3]}))"
@@ -52,14 +53,42 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/in" "$out"
 
 # BouncyCastle ships signed; its signature files make the JVM reject a jar that merges its classes.
-python3 -I - "$jar" "$work/in/app.jar" <<'PY'
-import re, sys, zipfile
-src, dst = sys.argv[1:]
+# Skiko, Filament and MapLibre arrive with every platform's native library; keep the one this package runs on, and stop if
+# it is missing, because the app starts without the map's renderer.
+python3 -I - "$jar" "$work/in/app.jar" "$id" <<'PY'
+import io, re, sys, zipfile
+src, dst, platform = sys.argv[1:]
 sig = re.compile(r"META-INF/[^/]+\.(SF|RSA|DSA|EC)$", re.I)
-with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zout:
-    for item in zin.infolist():
-        if not sig.match(item.filename):
-            zout.writestr(item, zin.read(item.filename))
+natives = {
+    "Skiko": re.compile(r"(?:^|/)(?:lib)?skiko-((?:linux|macos|windows)-\w+)\.(?:so|dylib|dll)(?:\.sha256)?$"),
+    "Filament": re.compile(r"/filament-jni-runtime-(\w+-\w+)-[^/]+\.jar$"),
+    "MapLibre": re.compile(r"/maplibre-native-ffi-runtime-[^/]+-natives-(\w+-\w+)\.jar$"),
+}
+kept = set()
+
+def wanted(name):
+    for library, pattern in natives.items():
+        if match := pattern.search(name):
+            if match[1] != platform:
+                return False
+            kept.add(library)
+    return not sig.match(name)
+
+def copy(zin, out):
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zout:
+        for item in zin.infolist():
+            if wanted(item.filename):
+                data = zin.read(item.filename)
+                if "/skiko-awt-runtime-" in item.filename:
+                    nested = io.BytesIO()
+                    copy(zipfile.ZipFile(io.BytesIO(data)), nested)
+                    data = nested.getvalue()
+                zout.writestr(item, data)
+
+with zipfile.ZipFile(src) as zin:
+    copy(zin, dst)
+if missing := natives.keys() - kept:
+    sys.exit(f"no {', '.join(sorted(missing))} native library for {platform} in {src}; see desktopApp/module.yaml")
 PY
 if [ "${KEEP_JAR:-}" = true ]; then cp "$work/in/app.jar" "$out/Meshtastic_Desktop-$label-$id.jar"; fi
 
@@ -71,6 +100,26 @@ mscapi=$("$jdk/bin/java" --list-modules | grep -o '^jdk.crypto.mscapi' || true)
 modules=$(printf '%s,%s,%s' "$pinned" "$found" "$mscapi" | tr ',' '\n' | grep -E '^[a-z][a-z0-9.]*$' | sort -u | paste -sd, -)
 "$jdk/bin/jlink" --add-modules "$modules" --strip-debug --no-header-files --no-man-pages --output "$work/runtime"
 
+# Skiko and SQLite load from the runtime's bin directory before they unpack a DLL into the user's profile, where a Windows
+# application control policy can refuse to load it. The app does not start without either.
+if [ "$id" = windows-x64 ]; then
+  python3 -I - "$work/in/app.jar" "$work/runtime/bin" <<'PY'
+import io, os, sys, zipfile
+jar, bin_dir = sys.argv[1:]
+wanted = {"skiko-windows-x64.dll", "icudtl.dat", "natives/windows_x64/sqliteJni.dll"}
+with zipfile.ZipFile(jar) as app:
+    for entry in app.namelist():
+        if os.path.basename(entry).startswith(("skiko-awt-runtime-", "sqlite-bundled-jvm-")):
+            with zipfile.ZipFile(io.BytesIO(app.read(entry))) as library:
+                for name in wanted & set(library.namelist()):
+                    with open(os.path.join(bin_dir, os.path.basename(name)), "wb") as out:
+                        out.write(library.read(name))
+                    wanted.remove(name)
+if wanted:
+    sys.exit(f"no {', '.join(sorted(wanted))} in {jar}")
+PY
+fi
+
 # The JVM arguments the Gradle build set; the bundle id keeps the macOS menu and notifications under one identity.
 jvm_args=(--enable-native-access=ALL-UNNAMED
   -Dapple.awt.application.appearance=system
@@ -78,7 +127,8 @@ jvm_args=(--enable-native-access=ALL-UNNAMED
   "-Dcom.apple.mrj.application.apple.menu.about.name=$name"
   "-Dcom.apple.bundle.identifier=$bundle_id")
 java_opts=()
-for a in "${jvm_args[@]}"; do java_opts+=(--java-options "$a"); done
+# jpackage splits each value on spaces unless it is quoted inside, and the app name has one.
+for a in "${jvm_args[@]}"; do java_opts+=(--java-options "'$a'"); done
 
 case $id in
   linux-*) icon=$res/icon.png ;;
@@ -177,12 +227,33 @@ build_dmg() {
   echo "packaged $out/$(basename "$dmg")"
 }
 
+# jpackage sees no library packed in the jar and writes no Recommends, so finish its control file here.
+finish_deb() {
+  local deb=$1 dir=$work/deb control dep needed=(libfontconfig1 libgcc-s1 libgl1 'libstdc++6')
+  rm -rf "$dir"
+  dpkg-deb -R "$deb" "$dir"
+  control=$dir/DEBIAN/control
+  # What Skiko and Filament link from inside the jar; only the arm64 Skiko links EGL.
+  if grep -q '^Architecture: arm64$' "$control"; then needed+=(libegl1); fi
+  for dep in "${needed[@]}"; do
+    grep -qxF "$dep" <(sed -n 's/^Depends: //p' "$control" | tr ',|' '\n' | awk '{print $1}') ||
+      sed -i "/^Depends:/ s/\$/, $dep/" "$control"
+  done
+  # Emoji come from the system fonts, and Raspberry Pi OS ships no color emoji font. Notifications load libnotify at
+  # run time, and the app runs without it.
+  grep -q '^Recommends:' "$control" || sed -i '/^Depends:/a Recommends: fonts-noto-color-emoji, libnotify4' "$control"
+  # jpackage's postinst and prerm run xdg-desktop-menu, which fails when these are missing, as on a server.
+  install -d -m 755 "$dir/usr/share/applications" "$dir/usr/share/desktop-directories"
+  dpkg-deb -b --root-owner-group "$dir" "$deb"
+}
+
 case $id in
   linux-*)
     "$jdk/bin/jpackage" --type deb "${common[@]}" --linux-package-name meshtastic-desktop --linux-shortcut \
       --linux-menu-group Network --linux-app-category Network --linux-deb-maintainer developers@meshtastic.org
     "$jdk/bin/jpackage" --type rpm "${common[@]}" --linux-package-name meshtastic-desktop --linux-shortcut \
       --linux-menu-group Network --linux-app-category Network --linux-rpm-license-type GPL-3.0-or-later
+    for deb in "$work"/dist/*.deb; do finish_deb "$deb"; done
     cp "$work"/dist/*.deb "$work"/dist/*.rpm "$out/"
     build_appimage
     ;;

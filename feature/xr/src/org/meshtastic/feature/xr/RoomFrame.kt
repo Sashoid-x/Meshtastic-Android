@@ -75,7 +75,7 @@ internal fun trackHead(session: Session) {
     if (session.config.deviceTracking != DeviceTrackingMode.DISABLED) return
     val tracked =
         try {
-            session.configure(session.config.copy(deviceTracking = DeviceTrackingMode.LAST_KNOWN)) is
+            session.configure(session.config.copy(deviceTracking = DeviceTrackingMode.SPATIAL)) is
                 SessionConfigureSuccess
         } catch (e: SecurityException) {
             roomLog.w(e) { "Head tracking refused" }
@@ -98,16 +98,16 @@ private fun activitySpace(session: Session) = session.scene.activitySpace
 private fun RigidPose.toPose(): Pose = scenePose(position, rotation)
 
 /**
- * The session's one [RoomFrame], released with the caller; in [fullSpace] it asks for head tracking. It stands under
- * the user's head each time [appliedRoom] changes or the system or a debug hook recenters while a room is up, and stays
- * fixed in the world when the activity space's origin moves.
+ * The session's one [RoomFrame], released with the caller; it asks for head tracking when [roomChosen] turns true,
+ * before the room has loaded. It stands under the user's head each time [appliedRoom] changes or the system or a debug
+ * hook recenters while a room is up, and stays fixed in the world when the activity space's origin moves.
  */
 @Composable
-internal fun rememberRoomFrame(session: Session, appliedRoom: CinemaRoom?, fullSpace: Boolean): RoomFrame {
+internal fun rememberRoomFrame(session: Session, appliedRoom: CinemaRoom?, roomChosen: Boolean): RoomFrame {
     val spaceChanges = remember(session) { mutableIntStateOf(0) }
     // A grant re-arms the tracked-pose watch, which turns tracking on and re-seats on its first pose.
     val grants = remember(session) { mutableIntStateOf(0) }
-    if (fullSpace) HeadTrackingRequest { grants.intValue++ }
+    if (roomChosen) HeadTrackingRequest { grants.intValue++ }
     val debugRecenters by XrDebugHooks.recenters.collectAsState()
     DisposableEffect(session, appliedRoom) {
         if (appliedRoom != null) session.scene.setSpaceChangedListener(mainExecutor) { spaceChanges.intValue++ }
@@ -163,7 +163,8 @@ private fun SeatFrame(frame: RoomFrame, appliedRoom: CinemaRoom?, recenter: Int,
         }
         place(applied, if (recenter == 0) "room apply" else "recenter $recenter")
         activity.addOriginChangedListener(mainExecutor, moved)
-        onDispose { activity.removeOriginChangedListener(moved) }
+        // A destroyed activity's scene disposes its spaces before the composition leaves, and they throw from then on.
+        onDispose { if (!activity.isDisposed) activity.removeOriginChangedListener(moved) }
     }
 }
 

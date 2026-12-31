@@ -271,7 +271,6 @@
     <string name="debug">Debug</string>
     <string name="debug_active_filters">Filtri attivi</string>
     <string name="debug_clear">Cancella i log</string>
-    <string name="debug_clear_logs_confirm">Verranno rimossi tutti i pacchetti dei log e le voci del database dal dispositivo - Si tratta di un ripristino completo ed irreversibile.</string>
     <string name="debug_decoded_payload">Payload decodificato:</string>
     <string name="debug_default_search">Cerca nei log…</string>
     <string name="debug_export_failed">Impossibile scrivere il file di log: %1$s</string>
@@ -290,8 +289,6 @@
     <string name="debug_search_clear">Azzera ricerca</string>
     <string name="debug_search_next">Prossima occorrenza</string>
     <string name="debug_search_prev">Occorrenza precedente</string>
-    <string name="debug_store_logs_summary">Disabilita per saltare la scrittura dei log di mesh sul disco</string>
-    <string name="debug_store_logs_title">Memorizza i log della mesh</string>
     <string name="debug_tab_app_logs">Registri app</string>
     <string name="debug_tab_packets">Pacchetti</string>
     <!-- DEEP -->
@@ -784,17 +781,14 @@
     <string name="lockdown_submit">Invia</string>
     <string name="locked">Bloccato</string>
     <!-- LOG -->
-    <string name="log_retention_days">Periodo di conservazione MeshLog</string>
     <plurals name="log_retention_days_quantity">
         <item quantity="one">%1$d giorno</item>
         <item quantity="other">%1$d giorni</item>
     </plurals>
-    <string name="log_retention_days_summary">Scegli per quanto tempo conservare i log. Seleziona Mai per conservarli tutti.</string>
     <plurals name="log_retention_hours">
         <item quantity="one">%1$d ora</item>
         <item quantity="other">%1$d ore</item>
     </plurals>
-    <string name="log_retention_never">Non eliminare mai i log</string>
     <string name="logs">Registri</string>
     <string name="long_name">Nome Lungo</string>
     <string name="longitude">Longitudine</string>
@@ -1237,19 +1231,6 @@
     <string name="ringtone_imported">Suoneria importata</string>
     <!-- ROLE -->
     <string name="role">Ruolo Del Dispositivo</string>
-    <string name="role_client">Client</string>
-    <string name="role_client_base">Base Client</string>
-    <string name="role_client_hidden">Client Nascosto</string>
-    <string name="role_client_mute">Client Mute</string>
-    <string name="role_lost_and_found">Oggetti Smarriti</string>
-    <string name="role_repeater">Repeater</string>
-    <string name="role_router">Router</string>
-    <string name="role_router_client">Router Client</string>
-    <string name="role_router_late">Router Late</string>
-    <string name="role_sensor">Sensore</string>
-    <string name="role_tak">TAK</string>
-    <string name="role_tak_tracker">TAK Tracker</string>
-    <string name="role_tracker">Tracker</string>
     <string name="router_role_confirmation_text">Ho letto la &lt;a href="https://meshtastic.org/docs/configuration/radio/device/#roles"&gt;documentazione sui ruoli del dispositivo&lt;/a&gt; e l'articolo del blog su &lt;a href="http://meshtastic.org/blog/choosing-the-right-device-role"&gt;come scegliere il ruolo giusto per il dispositivo&lt;/a&gt;.</string>
     <!-- ROUTING -->
     <string name="routing_error_got_nak">Ricevuta una conferma negativa</string>
@@ -1580,6 +1561,9 @@
     <string name="xr_node_details">Dettagli del nodo</string>
     <string name="xr_panel_back">Indietro</string>
     <string name="xr_panel_close">Chiudi</string>
+    <string name="xr_table_coverage_light">Chiaro</string>
+    <string name="xr_table_coverage_medium">Medium</string>
+    <string name="xr_table_coverage_off">Disattivato</string>
     <string name="xr_terrain_layer_elevation">Altezza</string>
     <string name="you">Tu</string>
     <string name="zoom_in">Aumenta zoom</string>

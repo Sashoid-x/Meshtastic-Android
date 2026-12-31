@@ -289,7 +289,6 @@
     <string name="debug">Debug</string>
     <string name="debug_active_filters">Filtres actifs</string>
     <string name="debug_clear">Effacer le journal</string>
-    <string name="debug_clear_logs_confirm">Cela supprimera tous les paquets de journaux et les entrées de la base de données de votre appareil - c'est une réinitialisation complète, et est permanent.</string>
     <string name="debug_decoded_payload">Contenu décodé :</string>
     <string name="debug_default_search">Rechercher dans les journaux…</string>
     <string name="debug_export_failed">Impossible d'écrire le fichier journal : %1$s</string>
@@ -308,8 +307,6 @@
     <string name="debug_search_clear">Effacer la recherche</string>
     <string name="debug_search_next">Occurrence suivante</string>
     <string name="debug_search_prev">Occurrence précédente</string>
-    <string name="debug_store_logs_summary">Désactiver pour passer l'écriture des journaux de maillage sur le disque</string>
-    <string name="debug_store_logs_title">Stocker les journaux de maillage</string>
     <string name="debug_tab_app_logs">Journal de l'application</string>
     <string name="debug_tab_packets">Paquets</string>
     <!-- DEEP -->
@@ -740,17 +737,14 @@
     <string name="lockdown_submit">Envoyer</string>
     <string name="locked">Verrouillé</string>
     <!-- LOG -->
-    <string name="log_retention_days">Durée de rétention des journaux</string>
     <plurals name="log_retention_days_quantity">
         <item quantity="one">%1$d jour</item>
         <item quantity="other">%1$d jours</item>
     </plurals>
-    <string name="log_retention_days_summary">Choisissez la durée de conservation des journaux. Sélectionnez Jamais pour conserver tous les journaux.</string>
     <plurals name="log_retention_hours">
         <item quantity="one">%1$d heure</item>
         <item quantity="other">%1$d heures</item>
     </plurals>
-    <string name="log_retention_never">Ne jamais effacer les journaux</string>
     <string name="logs">Journaux</string>
     <string name="long_name">Nom long</string>
     <string name="longitude">Longitude</string>
@@ -1120,19 +1114,6 @@
     <string name="ringtone_imported">Sonnerie importée</string>
     <!-- ROLE -->
     <string name="role">Rôle de l'appareil</string>
-    <string name="role_client">Client</string>
-    <string name="role_client_base">Base Client</string>
-    <string name="role_client_hidden">Client masqué</string>
-    <string name="role_client_mute">Client muet</string>
-    <string name="role_lost_and_found">Objets trouvés</string>
-    <string name="role_repeater">Répéteur</string>
-    <string name="role_router">Routeur</string>
-    <string name="role_router_client">Routeur Client</string>
-    <string name="role_router_late">Routeur avec retard</string>
-    <string name="role_sensor">Capteur</string>
-    <string name="role_tak">TAK</string>
-    <string name="role_tak_tracker">Traqueur TAK</string>
-    <string name="role_tracker">Traqueur</string>
     <string name="router_role_confirmation_text">J'ai lu la &lt;a href="https://meshtastic.org/docs/configuration/radio/device/#roles"&gt;Documentation du rôle de l'appareil&lt;/a&gt; et le billet de blog sur comment &lt;a href="http://meshtastic.org/blog/choosing-the-right-device-role"&gt;Choisir le rôle de l'appareil approprié&lt;/a&gt;.</string>
     <!-- ROUTING -->
     <string name="routing_error_got_nak">Accusé de réception négatif</string>
@@ -1392,6 +1373,9 @@
     <string name="xr_link_clear">Effacer</string>
     <string name="xr_panel_back">Retour</string>
     <string name="xr_panel_close">Fermer</string>
+    <string name="xr_table_coverage_light">Clair</string>
+    <string name="xr_table_coverage_medium">Milieu</string>
+    <string name="xr_table_coverage_off">Éteint</string>
     <string name="xr_terrain_layer_elevation">Altitude</string>
     <string name="you">Vous</string>
     <string name="zoom_in">Zoom +</string>

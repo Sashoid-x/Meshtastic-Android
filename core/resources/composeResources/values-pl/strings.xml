@@ -139,7 +139,6 @@
     <string name="debug">Debugowanie</string>
     <string name="debug_active_filters">Aktywne filtry</string>
     <string name="debug_clear">Wyczyść logi</string>
-    <string name="debug_clear_logs_confirm">Spowoduje to usunięcie wszystkich pakietów logów i wpisów do bazy danych z twojego urządzenia — jest to pełen reset i jest nieodwracalny.</string>
     <string name="debug_decoded_payload">Zdekodowana zawartość:</string>
     <string name="debug_default_search">Szukaj w logach</string>
     <string name="debug_export_failed">Nie można zapisać pliku logów: %1$s</string>
@@ -154,8 +153,6 @@
     <string name="debug_search_clear">Wyczyść wyszukiwanie</string>
     <string name="debug_search_next">Następne dopasowanie</string>
     <string name="debug_search_prev">Poprzednie dopasowanie</string>
-    <string name="debug_store_logs_summary">Wyłącz, aby pominąć zapisywanie logów na dysku</string>
-    <string name="debug_store_logs_title">Przechowuj logi sieci</string>
     <!-- DEEP -->
     <string name="default_">Domyślny</string>
     <!-- DELETE -->
@@ -345,7 +342,6 @@
         <item quantity="many">%1$d godzin</item>
         <item quantity="other">%1$d godzin</item>
     </plurals>
-    <string name="log_retention_never">Nigdy nie usuwaj logów</string>
     <string name="logs">Rejestry zdarzeń (logs)</string>
     <string name="long_name">Długa nazwa</string>
     <!-- LORA -->
@@ -583,13 +579,6 @@
     <string name="ringtone">Dzwonek</string>
     <!-- ROLE -->
     <string name="role">Rola urządzenia</string>
-    <string name="role_client">Klient</string>
-    <string name="role_client_mute">Klient pasywny</string>
-    <string name="role_repeater">Repeater</string>
-    <string name="role_router">Router</string>
-    <string name="role_router_client">Router Klienta</string>
-    <string name="role_sensor">Czujnik</string>
-    <string name="role_tak">TAK</string>
     <!-- ROUTING -->
     <string name="routing_error_got_nak">Otrzymano negatywne potwierdzenie</string>
     <string name="routing_error_no_route">Brak trasy</string>
@@ -743,6 +732,8 @@
     <string name="xr_link_clear">Czyść</string>
     <string name="xr_panel_back">Wstecz</string>
     <string name="xr_panel_close">Zamknij</string>
+    <string name="xr_table_coverage_light">Jasny</string>
+    <string name="xr_table_coverage_off">Wyłączony</string>
     <string name="xr_terrain_layer_elevation">Elewacja</string>
     <string name="you">Ty</string>
     <string name="zoom_in">Powiększ</string>

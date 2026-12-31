@@ -66,6 +66,13 @@ abstract class MeshServiceOrchestratorTestFixture {
             nodeRepository = FakeNodeRepository(),
         )
 
+    /**
+     * The device-switch serialization the tests run explicit-switch steps through; a startup that ignores it cannot
+     * claim to be gated by it.
+     */
+    internal val deviceSwitchMutexHolder = DeviceSwitchMutex()
+    internal val deviceSwitchMutex = deviceSwitchMutexHolder.mutex
+
     @OptIn(ExperimentalCoroutinesApi::class)
     internal val testDispatcher = UnconfinedTestDispatcher()
 
@@ -104,6 +111,7 @@ abstract class MeshServiceOrchestratorTestFixture {
             dispatchers = dispatchers,
             localNetworkAccess = localNetworkAccess,
             lastBleNodeRecorder = {},
+            deviceSwitchLock = deviceSwitchMutexHolder,
         )
     }
 

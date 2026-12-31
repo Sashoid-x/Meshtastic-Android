@@ -2,7 +2,7 @@
 title: Uzly
 parent: Uživatelská příručka
 nav_order: 4
-last_updated: 2026-12-18
+last_updated: 2026-12-30
 description: Procházet, filtrovat a třídit uzly sítě – zobrazit podrobnosti, kvalitu signálu, role a rychlé akce.
 aliases:
   - node-list
@@ -35,18 +35,19 @@ The list has two densities, set at **Settings → Node Layout**. **Complete** sh
 
 ### Node Status indicators
 
-| Indikátor                                             | Význam                                                                              |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Zelený - čas posledního příjmu                        | Uzel byl slyšet během posledních 2 hodin                                            |
-| Běžný - čas posledního příjmu                         | Uzel nebyl slyšet déle než 2 hodiny                                                 |
-| Orange last-heard time with a crossed-out signal icon | Not heard since your node's LoRa settings changed, so it can't be reached from here |
-| Struck-through name                                   | Node you have ignored                                                               |
-| ⭐ Oblíbený                                            | Uzel jste označili jako oblíbený.                                   |
+| Indikátor                                             | Význam                                                                     |
+| ----------------------------------------------------- | -------------------------------------------------------------------------- |
+| Zelený - čas posledního příjmu                        | Uzel byl slyšet během posledních 2 hodin                                   |
+| Běžný - čas posledního příjmu                         | Uzel nebyl slyšet déle než 2 hodiny                                        |
+| Orange last-heard time with a crossed-out signal icon | Your radio has no record of hearing this node on its current LoRa settings |
+| Struck-through name                                   | Node you have ignored                                                      |
+| ⭐ Oblíbený                                            | Uzel jste označili jako oblíbený.                          |
 
 There is no separate "away" tier, but the orange unreachable state takes precedence over the
 green one: a node can be online and still be unreachable on your current settings. Nodes known
-only over MQTT are never shown as unreachable. The orange state needs your node on firmware 2.8.1
-or newer, the first release that reports which nodes it has heard on its current LoRa settings.
+only over MQTT and nodes last heard over the UDP bridge are never shown as unreachable. The orange
+state needs your node on firmware 2.8.1 or newer, the first release that reports which nodes it has
+heard on its current LoRa settings.
 
 ### Role uzlu
 
@@ -116,7 +117,7 @@ From the node list, you can:
   - **Mute notifications** or **Unmute**, shown only once your own node has reported firmware 2.7.18 or newer
   - **Trace Route**, which reads **Trace Route in** _N_ **s** and stays disabled for 30 seconds after any traceroute request
   - **Open Compass**, for a node with a position
-  - **Open mesh view**, for a node with a position on a phone that supports the [AR mesh view](map-and-waypoints#ar-mesh-view)
+  - **Find with camera**, for a node with a position on a phone that supports the [AR mesh view](map-and-waypoints#ar-mesh-view)
   - **Ignore** or **Remove from ignored**
   - **Remove**
 
@@ -130,7 +131,7 @@ Touch & hold **your own node** instead and you get a menu of its own, with only 
 
 ## Sharing a contact
 
-On a node's detail screen, tap **Share Contact** to produce a link and a QR code for that node. From the same dialog, **Share link** opens the Android share sheet (on desktop it copies the link instead), **Write to NFC tag** saves it to a writable NFC tag, and **Copy** puts it on the clipboard. While that dialog is open and in front of you, the phone also offers the same link to any NFC reader, so someone can take the contact by tapping their phone against yours with no tag involved.
+On a node's detail screen, tap **Share Contact** to produce a link and a QR code for that node. From the same dialog, **Share link** opens the Android share sheet with the QR code attached as an image, so the person you send it to can scan it from another screen (on desktop, **Save QR code** saves the code as a PNG instead), **Write to NFC tag** saves it to a writable NFC tag, and **Copy** puts it on the clipboard. While that dialog is open and in front of you, the phone also offers the same link to any NFC reader, so someone can take the contact by tapping their phone against yours with no tag involved.
 
 Sharing your own contact this way marks it as verified in person, so whoever imports it sees the **Verified contact** icon rather than the signed one. Relaying someone else's contact passes on only what your app had already recorded about them.
 
@@ -138,7 +139,7 @@ Sharing your own contact this way marks it as verified in person, so whoever imp
 
 On an Android phone with Bluetooth, **Print label** in the same dialog prints the contact as a name tag on a Niimbot D110 label printer loaded with 12 mm die-cut labels, or on a Niimbot B1 loaded with 50 mm wide die-cut labels. The tag carries the contact's QR code, its short and long name, and its node ID. On a D110, a short name that is a single emoji sits on the right like a pin, and the long name becomes the big line.
 
-The print sheet shows the label as it will print. Pick **Label length** to match the roll: 30 mm or 40 mm on a D110, where a 40 mm label adds a header band, and 30 mm, 50 mm round or 80 mm on a B1. A B1 prints a card with a header band across the top, the names and node ID on the left and the QR code on the right; the 80 mm card is the same one, larger. A round label has the band across its top, the short name over the QR code, and the long name and node ID under it. The sheet lays the label out for the D110 until a B1 has been connected, and from then on for the printer used last. Turn the printer on, close the Niimbot app if it is open, and tap the printer when it appears under **Printer**, then tap **Print**. The app remembers the length and the printer, and connects to that printer again the next time it is on and the sheet is open. The printer has its own Bluetooth connection, so your node stays connected.
+The print sheet shows the label as it will print. Pick **Label length** to match the roll: 30 mm or 40 mm on a D110, where a 40 mm label adds a header band, and 30 mm, 50 mm round, 70 mm or 80 mm on a B1. A B1 prints a card with a header band across the top, the names and node ID on the left and the QR code on the right; the 80 mm card is the same one, larger. A round label has the band across its top, the short name over the QR code, and the long name and node ID under it. A 70 mm label prints like a stick-on name tag: the band's words large across the top, the long name under them, the short name big beside the QR code, and the node ID in a strip along the bottom. The sheet lays the label out for the D110 until a B1 has been connected, and from then on for the printer used last. Turn the printer on, close the Niimbot app if it is open, and tap the printer when it appears under **Printer**, then tap **Print**. The app remembers the length and the printer, and connects to that printer again the next time it is on and the sheet is open. The printer has its own Bluetooth connection, so your node stays connected.
 
 A long name that would make the QR code too dense to scan is shortened inside the code only, not on the label. A name too long to fit the label is cut with an ellipsis (…). When the printer stops, the sheet says why, such as an open cover or no labels.
 
@@ -171,30 +172,40 @@ The sort button at the end of the search field opens a menu with the sort option
 | **Include unknown**         | Show nodes that haven't sent user info yet. **On by default**, so a node heard before its info arrives stays visible; these carry a badge marking them incomplete, and can't be direct messaged until their user info brings a public key, unless your own node is licensed, and then only a licensed node accepts the message |
 | **Exclude infrastructure**  | Hide infrastructure-role nodes (Router, Router Late, Client Base, and legacy Repeater nodes) and any node that can't be messaged, whatever its role                                                                                                                                                                         |
 | **Exclude MQTT**            | Hide nodes heard only via MQTT internet bridge                                                                                                                                                                                                                                                                                                 |
-| **Hide unheard nodes**      | Hide nodes your own node hasn't heard since its LoRa settings changed. Off by default, and it does nothing unless your node runs firmware 2.8.1 or newer                                                                                                                                       |
+| **Hide unheard nodes**      | Hide nodes your radio has no record of hearing on its current LoRa settings. Off by default, and it does nothing unless your node runs firmware 2.8.1 or newer                                                                                                                                 |
 | **Signed only**             | Show only nodes whose signed broadcasts your node has actually heard and verified. Stricter than the icon: a node on 2.8 shows as signed by its firmware version before any signed broadcast arrives, and a contact verified in person on older firmware isn't signed at all                   |
 | **Encrypted only**          | Show nodes with a matching public key on file, the key an encrypted direct message needs. A node with a key mismatch is excluded                                                                                                                                                                                               |
 | **Only show ignored Nodes** | Replace the list with the nodes you have ignored. Every other node is hidden while this is on, and a banner appears at the top of the list to take you back                                                                                                                                                                    |
 
 ### Nodes not heard on your current Settings
 
-When your node's LoRa settings change — a different preset, region or frequency slot — nodes heard
-under the old settings are still in the list but can no longer be reached. On firmware 2.8.1 or
-newer, the app marks them with an orange last-heard time and a crossed-out signal icon, and shows a
-banner at the top of the list: **N nodes not heard on your current LoRa settings**. The count leaves
-out your favorites, your own node, and nodes heard only over MQTT.
+On firmware 2.8.1 or newer, your radio remembers which LoRa settings it was using when it last heard
+each node over the air. When it has no record of hearing a node on the settings it uses now, the app
+marks that node with an orange last-heard time and a crossed-out signal icon. A node is marked when
+your radio:
 
-The banner offers two actions:
+- last heard it on other settings: a different region, preset or custom modem settings, frequency
+  slot, frequency override, or primary channel name
+- last heard it before it ran firmware 2.8.1
+- never heard it over LoRa, unless it was heard over MQTT or the UDP bridge
+
+The app can't tell which of these applies. If you go back to earlier settings, the nodes last heard on
+them are no longer marked.
+
+A banner at the top of the list counts the marked nodes: **Your radio has no record of hearing N nodes
+on its current LoRa settings.** The count leaves out your favorites, your own node, nodes heard only
+over MQTT, and nodes last heard over the UDP bridge. The banner offers two actions:
 
 - **Keep** dismisses the banner and leaves every node in place. The app remembers the choice for
   each of those nodes, so the banner returns only for nodes you haven't kept. A kept node that your
-  node hears again is forgotten, and is counted again after a later settings change.
-- **Remove** asks you to confirm, then deletes every node the banner counted.
+  radio hears again is forgotten, and is counted again if it is marked later.
+- **Remove** asks you to confirm, then deletes every node the banner counted from the app and your
+  radio.
 
-**Remove** is a bulk delete and there is no undo, so use **Keep** if you expect to switch back to
-the old settings. Removed nodes reappear if your node hears them again.
+**Remove** cannot be undone, so use **Keep** if you expect to switch back to earlier settings. A
+removed node returns if your radio hears it again.
 
-The **Hide unheard nodes** filter does the same hiding without deleting anything.
+The **Hide unheard nodes** filter hides the marked nodes without deleting anything.
 
 ### Sort options
 

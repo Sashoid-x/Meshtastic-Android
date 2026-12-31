@@ -24,12 +24,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import kotlinx.coroutines.Job
@@ -43,7 +43,7 @@ import org.meshtastic.core.resources.xr_routes
 import org.meshtastic.feature.map.terrain.spatial.SpatialRouteEntry
 import org.meshtastic.feature.xr.table.PinchStep
 import org.meshtastic.feature.xr.table.TablePinch
-import org.meshtastic.feature.xr.table.nodeAtTap
+import org.meshtastic.feature.xr.table.nodeOnRay
 import org.meshtastic.feature.xr.table.pinchedZoom
 
 /**
@@ -67,18 +67,20 @@ internal object TableNodeCardOverlay : TableOverlay {
     @Composable
     override fun parts(input: TableInput?): TableOverlayParts {
         val source = input?.cards
-        var picked by remember { mutableStateOf<Long?>(null) }
+        val selection = input?.selection
         var routesOpen by rememberSaveable { mutableStateOf(false) }
         return TableOverlayParts(
             chip = {
                 if (source != null) {
                     ToggleChip(stringResource(Res.string.xr_routes), routesOpen) { routesOpen = !routesOpen }
-                    CardPopups(source, input, picked, routesOpen, { picked = null }, { routesOpen = false })
+                    CardPopups(source, input, selection?.nodeId, routesOpen, { selection?.nodeId = null }) {
+                        routesOpen = false
+                    }
                 }
             },
-            entities = { _, ground ->
-                if (input != null && ground != null) {
-                    TapPicks(input, ground) { picked = it }
+            entities = { stage, ground ->
+                if (input != null && stage != null && ground != null) {
+                    TapPicks(input, stage, ground, input.selection::pick)
                     PinchZoom(input)
                 }
             },
@@ -128,14 +130,21 @@ private fun CardPopups(
     }
 }
 
-/** A tap picks the node under it, as apple's nearest pin does; a tap on open ground closes the card. */
+/** A tap picks the node it is aimed at, as apple's nearest pin does; a tap on open ground picks none. */
 @Composable
-private fun TapPicks(input: TableInput, ground: Ground, onPick: (Long?) -> Unit) {
+private fun TapPicks(input: TableInput, stage: TableStage, ground: Ground, onPick: (Long?) -> Unit) {
     val pick by rememberUpdatedState(onPick)
-    val nodes by rememberUpdatedState(input.nodes)
-    LaunchedEffect(input.taps, ground) {
-        val reach = ground.circle.radiusMeters * TAP_REACH_FRACTION
-        input.taps.collect { at -> pick(nodeAtTap(nodes, at, reach)?.id) }
+    val fontScale by rememberUpdatedState(LocalDensity.current.fontScale)
+    LaunchedEffect(input.taps, stage, ground) {
+        val radius = ground.geometry.transform.diskRadius
+        input.taps.collect { ray ->
+            if (stage.isGone) return@collect
+            // The nodes as drawn: a tap must not find a label that is not up yet, or miss one that still is.
+            val markers = nodeMarkers(ground.geometry, stage.shownNodes, ground.circle)
+            val id = nodeOnRay(markers, ray, chipGrowth(stage.wheel, fontScale), radius * TAP_REACH_FRACTION)
+            // A tap on the ring around the map is no tap on open ground.
+            if (id != null || ray.landsWithin(radius)) pick(id)
+        }
     }
 }
 
@@ -178,9 +187,9 @@ private fun PinchZoom(input: TableInput) {
     }
 }
 
-private val CARD_WIDTH = 420.dp
+internal val CARD_WIDTH = 420.dp
 
-// A tap within this share of the shown circle's radius of a node picks it.
-private const val TAP_REACH_FRACTION = 0.04
+// A tap whose ray passes within this share of the round map's radius of a pin or its label picks the node.
+private const val TAP_REACH_FRACTION = 0.04f
 
 private const val PINCH_SETTLE_MILLIS = 500L

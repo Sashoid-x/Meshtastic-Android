@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import com.google.android.filament.Engine
 import io.github.sceneview.SceneScope
 import io.github.sceneview.SceneView
+import io.github.sceneview.SurfaceType
 import io.github.sceneview.createDefaultCameraManipulator
 import io.github.sceneview.environment.Environment
 import io.github.sceneview.gesture.CameraGestureDetector
@@ -42,6 +43,7 @@ import io.github.sceneview.rememberEngine
 import io.github.sceneview.rememberEnvironmentLoader
 import io.github.sceneview.rememberModelLoader
 import org.meshtastic.core.common.util.safeCatching
+import org.meshtastic.core.model.ScreenColors
 import org.meshtastic.core.ui.devicemodel.GlbBounds
 import org.meshtastic.core.ui.devicemodel.toBitmap
 import org.meshtastic.sdk.DisplayImage
@@ -64,6 +66,7 @@ internal actual fun DeviceModelScene(
     visible: Boolean,
     screen: GlbBounds?,
     screenFrame: DisplayImage?,
+    screenColors: ScreenColors?,
 ) {
     val engine = rememberEngine()
     val modelLoader = rememberModelLoader(engine)
@@ -96,7 +99,9 @@ internal actual fun DeviceModelScene(
             onError,
             modifier,
         ) {
-            if (screen != null && screenFrame != null) DeviceScreenNode(screen.min, screen.max, screenFrame)
+            if (screen != null && screenFrame != null) {
+                DeviceScreenNode(screen.min, screen.max, screenFrame, screenColors)
+            }
         }
     }
 }
@@ -127,6 +132,8 @@ private fun OrbitScene(
     if (instance == null) return
     SceneView(
         modifier = modifier,
+        // A translucent SurfaceView is its own layer, shown only when the window next draws: the model can stay hidden.
+        surfaceType = SurfaceType.TextureSurface,
         engine = engine,
         modelLoader = modelLoader,
         environmentLoader = environmentLoader,
@@ -144,9 +151,14 @@ private fun OrbitScene(
  * and fed new bitmaps: replacing it would make SceneView re-center the whole scene on every frame.
  */
 @Composable
-fun SceneScope.DeviceScreenNode(screenMin: FloatArray, screenMax: FloatArray, frame: DisplayImage) {
+fun SceneScope.DeviceScreenNode(
+    screenMin: FloatArray,
+    screenMax: FloatArray,
+    frame: DisplayImage,
+    colors: ScreenColors? = null,
+) {
     val screen = GlbBounds(screenMin, screenMax)
-    val bitmap = remember(frame) { frame.toBitmap() } ?: return
+    val bitmap = remember(frame, colors) { frame.toBitmap(colors) } ?: return
     var node by remember { mutableStateOf<ImageNodeImpl?>(null) }
     val first = remember { bitmap }
     ImageNode(

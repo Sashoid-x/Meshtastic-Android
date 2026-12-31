@@ -238,7 +238,6 @@
     <string name="reset_to_defaults">Επαναφορά προεπιλογών</string>
     <!-- RINGTONE -->
     <!-- ROLE -->
-    <string name="role_client_base">Πελάτης Βάση</string>
     <!-- ROUTING -->
     <string name="routing_error_timeout">Λήξη χρονικού ορίου</string>
     <!-- SAVE -->
@@ -304,5 +303,6 @@
     <!-- XR -->
     <string name="xr_link_clear">Καθαρό, Εκκαθάριση,</string>
     <string name="xr_panel_close">Κλείσιμο</string>
+    <string name="xr_table_coverage_light">Φωτεινό</string>
     <string name="you">Εσύ</string>
 </resources>

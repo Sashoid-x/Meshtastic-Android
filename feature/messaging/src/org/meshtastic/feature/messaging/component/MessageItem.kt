@@ -154,6 +154,7 @@ import org.meshtastic.core.ui.theme.LocalMessageBubbleStyle
 import org.meshtastic.core.ui.theme.MessageItemColors
 import org.meshtastic.core.ui.theme.StatusColors.StatusGreen
 import org.meshtastic.core.ui.theme.StatusColors.StatusYellow
+import org.meshtastic.core.ui.theme.StatusColors.StatusYellowText
 import org.meshtastic.core.ui.util.createClipEntry
 import org.meshtastic.core.ui.util.rememberGetLocalImageFile
 import org.meshtastic.core.ui.util.rememberSaveImageLocally
@@ -197,7 +198,7 @@ fun MessageItem(
     showUserName: Boolean = true,
     showFullMessageTimestamp: Boolean = false,
     emojis: List<Reaction> = emptyList(),
-    quickEmojis: List<String> = listOf("👍", "👎", "😂", "🔥", "❤️", "😮"),
+    quickEmojis: List<String> = DEFAULT_QUICK_EMOJIS,
     /** False for an archived conversation: existing reactions still render, but none can be added. */
     canReact: Boolean = true,
     /** False for an archived conversation: its channel is gone, so there is nothing to reply into. */
@@ -354,6 +355,7 @@ fun MessageItem(
         }
 
     if (activeSheet != null) {
+        KeepRowInList()
         ModalBottomSheet(onDismissRequest = { activeSheet = null }, sheetState = sheetState) {
             when (activeSheet) {
                 ActiveSheet.Actions -> {
@@ -1129,6 +1131,8 @@ private fun MessageStatusLabel(
     modifier: Modifier = Modifier,
 ) {
     val statusColor = messageStatusColor(status, isWarning = isWarning)
+    val colorScheme = MaterialTheme.colorScheme
+    val textColor = if (statusColor == colorScheme.StatusYellow) colorScheme.StatusYellowText else statusColor
     Row(
         modifier =
         modifier
@@ -1153,7 +1157,7 @@ private fun MessageStatusLabel(
             text = text,
             modifier = Modifier.weight(1f, fill = false),
             style = metadataStyle,
-            color = statusColor,
+            color = textColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

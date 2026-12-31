@@ -70,12 +70,13 @@ import org.meshtastic.core.resources.elevation_suffix
 import org.meshtastic.core.resources.exchange_position
 import org.meshtastic.core.resources.formatDuration
 import org.meshtastic.core.resources.last_position_update
-import org.meshtastic.core.resources.mesh_hud_open
+import org.meshtastic.core.resources.mesh_hud_find_node
 import org.meshtastic.core.ui.component.ElevationInfo
 import org.meshtastic.core.ui.icon.CenterFocusStrong
 import org.meshtastic.core.ui.icon.ErrorOutline
 import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.icon.MyLocation
+import org.meshtastic.core.ui.theme.primaryText
 import org.meshtastic.feature.node.compass.CompassUiState
 import org.meshtastic.feature.node.compass.CompassWarning
 import kotlin.math.PI
@@ -174,7 +175,7 @@ fun CompassSheetContent(
             FilledTonalButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
                 Icon(imageVector = MeshtasticIcons.CenterFocusStrong, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(text = stringResource(Res.string.mesh_hud_open))
+                Text(text = stringResource(Res.string.mesh_hud_find_node))
             }
         }
 
@@ -257,7 +258,7 @@ private fun CompassDial(
 ) {
     val compassRoseColor = MaterialTheme.colorScheme.primary
     val tickColor = MaterialTheme.colorScheme.onSurface
-    val cardinalColor = MaterialTheme.colorScheme.primary
+    val cardinalColor = MaterialTheme.colorScheme.primaryText
     val degreeTextColor = MaterialTheme.colorScheme.onSurfaceVariant
     val northPointerColor = Color.Red
     val headingIndicatorColor = MaterialTheme.colorScheme.secondary

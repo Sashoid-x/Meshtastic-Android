@@ -131,6 +131,7 @@ fun EnvironmentMetricsScreen(viewModel: MetricsViewModel, onNavigateUp: () -> Un
                 selectedTimeFrame = timeFrame,
                 availableTimeFrames = availableTimeFrames,
                 onTimeFrameSelected = viewModel::setTimeFrame,
+                isTelemetryCut = state.isTelemetryCut,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
         },
@@ -382,7 +383,7 @@ private fun GasCompositionDisplay(envMetrics: org.meshtastic.proto.EnvironmentMe
                     MetricIndicator(Environment.GAS_RESISTANCE.color)
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = formatString("%s %.2f MΩ", stringResource(Res.string.gas_resistance), gasResistance),
+                        text = formatString("%s %.2f kΩ", stringResource(Res.string.gas_resistance), gasResistance),
                         color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.labelLarge,
                     )

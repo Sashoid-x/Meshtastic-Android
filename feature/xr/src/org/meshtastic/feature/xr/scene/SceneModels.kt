@@ -41,23 +41,50 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.compose.LocalSavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import androidx.xr.runtime.Session
+import androidx.xr.scenecore.AlphaMode
 import androidx.xr.scenecore.Entity
 import androidx.xr.scenecore.GltfModel
 import androidx.xr.scenecore.GltfModelEntity
+import androidx.xr.scenecore.KhronosUnlitMaterial
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicInteger
 
-/** [glb] as a model, or null, logged, when SceneCore refuses it. A cancel still cancels. */
+private val loads = AtomicInteger()
+
+/**
+ * [glb] as a model of its own, or null, logged, when SceneCore refuses it. A cancel still cancels. SceneCore gives back
+ * the model it still holds under a key instead of loading the new bytes, so each load gets a key no other has.
+ */
 internal suspend fun loadGltfOrNull(session: Session, glb: ByteArray, name: String): GltfModel? = runCatching {
-    GltfModel.create(session, glb, name)
+    GltfModel.create(session, glb, "$name-${loads.incrementAndGet()}")
 }
-    .onFailure { e ->
-        if (e is CancellationException) throw e
-        Logger.w(e) { "Model $name failed to load in space" }
-    }
+    .onFailure { refused(it, "Model $name") }
     .getOrNull()
+
+/** An unlit material, or null, logged, when SceneCore refuses it. A cancel still cancels. */
+internal suspend fun unlitMaterialOrNull(
+    session: Session,
+    alphaMode: AlphaMode = AlphaMode.OPAQUE,
+): KhronosUnlitMaterial? = runCatching {
+    KhronosUnlitMaterial.create(session, alphaMode)
+}
+    .onFailure { refused(it, "Unlit material") }
+    .getOrNull()
+
+/**
+ * Logs a refused request. A refusal that reaches a canceled coroutine cancels too: a closing session fails its
+ * requests, and the caller must not go on to entities that session has disposed.
+ */
+private suspend fun refused(e: Throwable, what: String) {
+    if (e is CancellationException) throw e
+    currentCoroutineContext().ensureActive()
+    Logger.w(e) { "$what failed to load in space" }
+}
 
 /**
  * Loads [glb], shows it as the entity [place] makes and holds both until cancelled, releasing the entity before the

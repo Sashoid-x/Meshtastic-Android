@@ -93,6 +93,7 @@ import org.meshtastic.core.ui.icon.MeshtasticIcons
 import org.meshtastic.core.ui.icon.Notes
 import org.meshtastic.core.ui.icon.SystemUpdate
 import org.meshtastic.core.ui.theme.AppTheme
+import org.meshtastic.core.ui.theme.primaryText
 import org.meshtastic.feature.settings.component.ExpressiveSection
 import kotlin.time.Duration.Companion.seconds
 
@@ -422,7 +423,7 @@ private fun NeedHardwareRow(onOpenHardwareLink: () -> Unit, modifier: Modifier =
             Text(
                 text = stringResource(Res.string.need_hardware),
                 style = MaterialTheme.typography.titleMediumEmphasized,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.primaryText,
             )
             Text(
                 text = stringResource(Res.string.need_hardware_description),

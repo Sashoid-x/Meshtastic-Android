@@ -60,6 +60,7 @@ import org.meshtastic.core.model.effectiveLongName
 import org.meshtastic.core.model.isUnmessageableRole
 import org.meshtastic.core.model.util.toDistanceString
 import org.meshtastic.core.resources.Res
+import org.meshtastic.core.resources.a11y_node_muted
 import org.meshtastic.core.resources.air_utilization
 import org.meshtastic.core.resources.channel_utilization
 import org.meshtastic.core.resources.current
@@ -69,6 +70,7 @@ import org.meshtastic.core.resources.node_list_long_click_label
 import org.meshtastic.core.resources.node_not_heard_on_current_lora
 import org.meshtastic.core.resources.signal_quality
 import org.meshtastic.core.resources.unknown_username
+import org.meshtastic.core.resources.unmessageable
 import org.meshtastic.core.resources.voltage
 import org.meshtastic.core.ui.icon.AirUtilization
 import org.meshtastic.core.ui.icon.ChannelUtilization
@@ -78,7 +80,9 @@ import org.meshtastic.core.ui.icon.Notes
 import org.meshtastic.core.ui.icon.SignalOff
 import org.meshtastic.core.ui.theme.StatusColors.StatusGreen
 import org.meshtastic.core.ui.theme.StatusColors.StatusOrange
+import org.meshtastic.core.ui.theme.StatusColors.StatusOrangeText
 import org.meshtastic.core.ui.util.LocalSnrLimit
+import org.meshtastic.core.ui.util.label
 import org.meshtastic.sdk.ConnectionState
 
 private const val GRID_COLUMNS = 3
@@ -134,9 +138,15 @@ fun NodeItem(
     // plain lambda.
     val roleLabel = stringResource(thatNode.user.role.label)
     val a11yStrings = rememberNodeDescriptionStrings(hopsAway = thatNode.hopsAway)
+    val badges =
+        listOfNotNull(
+            stringResource(Res.string.unmessageable).takeIf { unmessageable },
+            stringResource(Res.string.a11y_node_muted).takeIf { isMuted && !isThisNode },
+            stringResource(connectionState.label).takeIf { isThisNode },
+        )
     val snrLimit = LocalSnrLimit.current
     val nodeDescription =
-        remember(thatNode, distance, a11yStrings, snrLimit, roleLabel) {
+        remember(thatNode, distance, a11yStrings, snrLimit, roleLabel, badges) {
             buildNodeDescription(
                 name = originalLongName,
                 isOnline = thatNode.isOnline,
@@ -151,6 +161,7 @@ fun NodeItem(
                 strings = a11yStrings,
                 snrLimit = snrLimit,
                 isUnknownUser = thatNode.isUnknownUser,
+                badges = badges,
             )
         }
 
@@ -329,7 +340,7 @@ private fun NodeSignalRow(thatNode: Node, isThisNode: Boolean, contentColor: Col
                                     IconInfo(
                                         icon = vectorResource(quality.icon),
                                         contentDescription = stringResource(Res.string.signal_quality),
-                                        contentColor = quality.color.invoke(),
+                                        contentColor = quality.textColor,
                                         text = stringResource(quality.nameRes),
                                     )
                                 }
@@ -487,7 +498,7 @@ internal fun StatusAwareLastHeard(
                 lastHeard = lastHeard,
                 showLabel = false,
                 relative = relative,
-                contentColor = MaterialTheme.colorScheme.StatusOrange,
+                contentColor = MaterialTheme.colorScheme.StatusOrangeText,
             )
         }
         return

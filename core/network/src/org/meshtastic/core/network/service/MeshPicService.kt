@@ -71,7 +71,7 @@ class MeshPicServiceImpl(private val httpClient: HttpClient) : MeshPicService {
 
             val (sessionCookie, csrfToken) = fetchSessionAndCsrf()
 
-            val contentType = if (filename.endsWith(".png", ignoreCase = true)) "image/png" else "image/jpeg"
+            val contentType = detectImageContentType(imageBytes, filename)
             val response =
                 httpClient.submitFormWithBinaryData(
                     url = MESHPIC_UPLOAD_URL,
@@ -106,7 +106,18 @@ class MeshPicServiceImpl(private val httpClient: HttpClient) : MeshPicService {
             if (!response.status.isSuccess()) {
                 val errorBody = runCatching { response.bodyAsText() }.getOrDefault("")
                 logger.e { "Upload failed: HTTP ${response.status.value}: $errorBody" }
-                error("HTTP ${response.status.value}: ${errorBody.take(MAX_ERROR_BODY_LENGTH)}")
+                val detail = "HTTP ${response.status.value}: ${errorBody.take(MAX_ERROR_BODY_LENGTH)}"
+                when {
+                    response.status.value == HTTP_TOO_MANY_REQUESTS ||
+                        response.status.value == HTTP_FORBIDDEN ||
+                        errorBody.contains("Too many uploads", ignoreCase = true) ->
+                        throw PhotoHostingRateLimitException(detail)
+
+                    response.status.value == HTTP_UNSUPPORTED_MEDIA_TYPE ->
+                        throw PhotoHostingUnsupportedFormatException(detail)
+
+                    else -> error(detail)
+                }
             }
 
             val responseBody = response.bodyAsText()

@@ -302,7 +302,6 @@
     <string name="debug">Silumine</string>
     <string name="debug_active_filters">Aktiivsed filtrid</string>
     <string name="debug_clear">Puhasta logid</string>
-    <string name="debug_clear_logs_confirm">See eemaldab seadmest kõik logipaketid ja andmebaasikirjed – see on täielik lähtestamine ja see on püsiv.</string>
     <string name="debug_decoded_payload">Dekodeeritud sõnumi maht:</string>
     <string name="debug_default_search">Otsi logist…</string>
     <string name="debug_export_failed">Ebaõnnestus kirjutada logi faili: %1$s</string>
@@ -321,8 +320,6 @@
     <string name="debug_search_clear">Puhasta otsing</string>
     <string name="debug_search_next">Järgmine</string>
     <string name="debug_search_prev">Eelmine</string>
-    <string name="debug_store_logs_summary">Keela võrgusõlme logide kettale kirjutamise vahele jätmine</string>
-    <string name="debug_store_logs_title">Salvesta võrgusõlme logiid</string>
     <string name="debug_tab_app_logs">Rakenduse logi</string>
     <string name="debug_tab_packets">Paketid</string>
     <!-- DEEP -->
@@ -865,17 +862,14 @@
     <string name="lockdown_submit">Kinnita</string>
     <string name="locked">Lukustatud</string>
     <!-- LOG -->
-    <string name="log_retention_days">MeshLogi säilitusperiood</string>
     <plurals name="log_retention_days_quantity">
         <item quantity="one">%1$d päev</item>
         <item quantity="other">%1$d päeva</item>
     </plurals>
-    <string name="log_retention_days_summary">Vali, kaua logisid säilitada. Logide säilitamiseks vali „Mitte kunagi”.</string>
     <plurals name="log_retention_hours">
         <item quantity="one">%1$d tund</item>
         <item quantity="other">%1$d tundi</item>
     </plurals>
-    <string name="log_retention_never">Ära kunagi kustuta logisid</string>
     <string name="logs">Logi kirjet</string>
     <string name="long_name">Täis nimi</string>
     <string name="longitude">Pikkuskraad</string>
@@ -1375,19 +1369,6 @@
     <string name="ringtone_imported">Imporditud helin</string>
     <!-- ROLE -->
     <string name="role">Seadme roll</string>
-    <string name="role_client">Klient</string>
-    <string name="role_client_base">Klient-baas</string>
-    <string name="role_client_hidden">Peidetud klient</string>
-    <string name="role_client_mute">Vaikne klient</string>
-    <string name="role_lost_and_found">Kaotud ja leitud</string>
-    <string name="role_repeater">Repiiter</string>
-    <string name="role_router">Ruuter</string>
-    <string name="role_router_client">Ruuteri klient</string>
-    <string name="role_router_late">Hiline ruuter</string>
-    <string name="role_sensor">Andur</string>
-    <string name="role_tak">TAK</string>
-    <string name="role_tak_tracker">Jälgitav TAK</string>
-    <string name="role_tracker">Jälgitav</string>
     <string name="router_role_confirmation_text">Olen lugenud &lt;a href="https://meshtastic.org/docs/configuration/radio/device/#roles"&gt;Seadme rolli dokumenti&lt;/a&gt; ja blogi postitust &lt;a href="http://meshtastic.org/blog/choosing-the-right-device-role"&gt; Kuidas valida seadmele õige roll&lt;/a&gt;.</string>
     <!-- ROUTING -->
     <string name="routing_error_admin_bad_session_key">Admin sessioon aegunud</string>
@@ -1759,6 +1740,9 @@
     <string name="xr_node_details">Sõlme üksikasjad</string>
     <string name="xr_panel_back">Tagasi</string>
     <string name="xr_panel_close">Sulge</string>
+    <string name="xr_table_coverage_light">Hele</string>
+    <string name="xr_table_coverage_medium">Keskmine</string>
+    <string name="xr_table_coverage_off">Väljas</string>
     <string name="xr_terrain_links">Lingid</string>
     <string name="you">Sina</string>
     <string name="zoom_in">Zoomi sisse</string>

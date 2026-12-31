@@ -41,7 +41,6 @@ import org.meshtastic.core.domain.usecase.settings.ExportNodeDatabaseUseCase
 import org.meshtastic.core.domain.usecase.settings.ImportMessagesFromCsvUseCase
 import org.meshtastic.core.domain.usecase.settings.ImportMessagesUseCase
 import org.meshtastic.core.domain.usecase.settings.IsOtaCapableUseCase
-import org.meshtastic.core.domain.usecase.settings.SetMeshLogSettingsUseCase
 import org.meshtastic.core.model.AppUpdateCheckState
 import org.meshtastic.core.model.BackupPacketType
 import org.meshtastic.core.model.ImgbbExpiration
@@ -55,7 +54,6 @@ import org.meshtastic.core.model.ReactionNotificationMode
 import org.meshtastic.core.model.util.RANGE_TEST_PORT
 import org.meshtastic.core.repository.AppUpdateService
 import org.meshtastic.core.repository.FileService
-import org.meshtastic.core.repository.MeshLogPrefs
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.NotificationPrefs
 import org.meshtastic.core.repository.RadioConfigRepository
@@ -80,9 +78,7 @@ class SettingsViewModel(
     private val uiPrefs: UiPrefs,
     private val buildConfigProvider: BuildConfigProvider,
     private val databaseManager: DatabaseManager,
-    private val meshLogPrefs: MeshLogPrefs,
     private val notificationPrefs: NotificationPrefs,
-    private val setMeshLogSettingsUseCase: SetMeshLogSettingsUseCase,
     private val exportDataUseCase: ExportDataUseCase,
     private val exportNodeDatabaseUseCase: ExportNodeDatabaseUseCase,
     private val exportMessagesUseCase: ExportMessagesUseCase,
@@ -177,23 +173,6 @@ class SettingsViewModel(
     fun setReactionsEnabled(enabled: Boolean) = notificationPrefs.setReactionsEnabled(enabled)
 
     fun setNewWaypointsEnabled(enabled: Boolean) = notificationPrefs.setNewWaypointsEnabled(enabled)
-
-    // MeshLog retention period (bounded by MeshLogPrefsImpl constants)
-    val meshLogRetentionDays: StateFlow<Int>
-        field: MutableStateFlow<Int> = MutableStateFlow(meshLogPrefs.retentionDays.value)
-
-    val meshLogLoggingEnabled: StateFlow<Boolean>
-        field: MutableStateFlow<Boolean> = MutableStateFlow(meshLogPrefs.loggingEnabled.value)
-
-    fun setMeshLogRetentionDays(days: Int) {
-        setMeshLogSettingsUseCase.setRetentionDays(days)
-        meshLogRetentionDays.value = days.coerceIn(MeshLogPrefs.MIN_RETENTION_DAYS, MeshLogPrefs.MAX_RETENTION_DAYS)
-    }
-
-    fun setMeshLogLoggingEnabled(enabled: Boolean) {
-        setMeshLogSettingsUseCase.setLoggingEnabled(enabled)
-        meshLogLoggingEnabled.value = enabled
-    }
 
     fun setProvideLocation(value: Boolean) {
         myNodeNum?.let { uiPrefs.setShouldProvideNodeLocation(it, value) }

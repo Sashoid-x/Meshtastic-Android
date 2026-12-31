@@ -17,14 +17,16 @@
 package org.meshtastic.web.map
 
 import androidx.compose.runtime.ProvidedValue
+import org.meshtastic.feature.coverage.SharedMapLinkProfile
 import org.meshtastic.feature.map.maplibre.MapLibreMapViewProvider
 import org.meshtastic.feature.map.maplibre.layers.rememberImportedRenderableLayers
 import org.meshtastic.feature.map.maplibre.mapLibreProviders
 
-/** The MapLibre map surfaces web renders through MapLibre GL JS, mirroring the desktop host. */
+/** The MapLibre map surfaces web renders through MapLibre's WebAssembly engine, mirroring the desktop host. */
 fun webMapProviders(): Array<ProvidedValue<*>> = mapLibreProviders(
     MapLibreMapViewProvider(
         customLayers = { rememberImportedRenderableLayers() },
         sitePlanner = { session -> WebSitePlannerSlot(session) },
+        linkProfile = { onDismiss -> SharedMapLinkProfile(offlineTerrain = emptyList(), onDismiss) },
     ),
 )

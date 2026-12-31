@@ -68,6 +68,7 @@ import org.meshtastic.core.database.entity.Packet
 import org.meshtastic.core.database.entity.PacketFts
 import org.meshtastic.core.database.entity.QuickChatAction
 import org.meshtastic.core.database.entity.ReactionEntity
+import org.meshtastic.core.database.entity.RxSessionEntity
 import org.meshtastic.core.database.entity.SignalSampleEntity
 import org.meshtastic.core.database.entity.SignalSurveySessionEntity
 import org.meshtastic.core.database.entity.TopologyEdge
@@ -103,6 +104,7 @@ import org.meshtastic.core.database.entity.TracerouteNodePositionEntity
         TopologyEdge::class,
         SignalSurveySessionEntity::class,
         SignalSampleEntity::class,
+        RxSessionEntity::class,
     ],
     autoMigrations =
     [
@@ -180,7 +182,7 @@ import org.meshtastic.core.database.entity.TracerouteNodePositionEntity
         AutoMigration(from = 71, to = 72, spec = AutoMigration71to72::class),
         AutoMigration(from = 72, to = 73, spec = AutoMigration72to73::class),
     ],
-    version = 73,
+    version = 74,
     exportSchema = true,
 )
 @androidx.room3.ConstructedBy(MeshtasticDatabaseConstructor::class)
@@ -897,6 +899,27 @@ abstract class MeshtasticDatabase : RoomDatabase() {
             }
 
         /**
+         * Adds which connection wrote a log row (`rx_session` and the log's session columns). Written by hand because
+         * `log` must only gain columns: it is the largest table, and a rebuild would renumber the rowids cursors use.
+         */
+        internal val MIGRATION_73_74: Migration =
+            object : Migration(73, 74) {
+                override suspend fun migrate(connection: SQLiteConnection) = connection.addLogSessions()
+            }
+
+        private suspend fun SQLiteConnection.addLogSessions() {
+            executeSQL(
+                "CREATE TABLE IF NOT EXISTS `rx_session` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`started_at` INTEGER NOT NULL, `link` TEXT, `my_node_num` INTEGER NOT NULL, " +
+                    "`firmware_version` TEXT, `app_version` TEXT NOT NULL)",
+            )
+            executeSQL("CREATE INDEX IF NOT EXISTS `index_rx_session_started_at` ON `rx_session` (`started_at`)")
+            executeSQL("ALTER TABLE `log` ADD COLUMN `session_id` INTEGER")
+            executeSQL("ALTER TABLE `log` ADD COLUMN `sequence` INTEGER")
+            executeSQL("ALTER TABLE `log` ADD COLUMN `rx_time` INTEGER")
+        }
+
+        /**
          * Configures a [RoomDatabase.Builder] with standard settings for this project.
          *
          * A file database keeps Room's default pool: one writer and several readers in WAL, so the query every observed
@@ -938,6 +961,7 @@ abstract class MeshtasticDatabase : RoomDatabase() {
                     MIGRATION_68_71,
                     MIGRATION_69_71,
                     MIGRATION_70_71,
+                    MIGRATION_73_74,
                 )
                 .setConnectionPoolTimeout(ROOM_POOL_ACQUIRE_TIMEOUT)
                 .setQueryCoroutineContext(ioDispatcher)

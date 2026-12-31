@@ -93,11 +93,11 @@ jobs:
       - name: Vendored plugins match the lock and upstream
         run: scripts/sync-toolchain-plugins.sh --verify
 
-      # Two steps so each one's time shows: Android lint prints nothing for several minutes.
+      # Two steps so each one's time shows.
       - name: Detekt
         run: ./kotlin check detekt
 
-      - name: Android lint
+      - name: ktlint and ktfmt
         run: ./kotlin check lint
 
       - name: Save the build directory
@@ -530,7 +530,7 @@ jobs:
       - name: Build the web app
         run: scripts/build-web.sh --debug
 
-      # The web app's scripts that no klib brings (sqlite worker, jsQR, maplibre-gl) are vendored under
+      # The web app's scripts that no klib brings (sqlite worker, jsQR) are vendored under
       # webApp/resources/lib: load the built site in the runner's Chrome and fail on a missing or unresolvable one.
       - name: Vendored web assets are current
         run: scripts/vendor-web-assets.sh --check
@@ -540,7 +540,10 @@ jobs:
 
       # Every module's wasmJs tests but web-tests' core ones, and none for webApp and appShell, which have no tests but
       # would still link a browser test executable each (six minutes for webApp). Fails on ERROR lines as web-tests does.
+      # The Toolchain links one module per processor at up to 3 GB each: four at once overrun the runner's 16 GB.
       - name: Tests (wasmJs)
+        env:
+          KOTLIN_CLI_JAVA_OPTIONS: -XX:ActiveProcessorCount=2
         run: |
           MODULES="${WASM_CORE_MODULES//-m /--exclude-module } --exclude-module webApp --exclude-module appShell"
           set -o pipefail

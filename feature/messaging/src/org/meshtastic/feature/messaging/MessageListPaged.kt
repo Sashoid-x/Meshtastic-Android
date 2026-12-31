@@ -344,34 +344,11 @@ private fun MessageListPagedContent(
                             state.messages.loadState.append.endOfPaginationReached
                         }
 
-                    if (isFirstUnread || startsNewDay) {
-                        // Wrap in Column to prevent overlapping of divider and message item
-                        Column {
-                            if (startsNewDay) DateSeparator(timestampMillis = message.displayTime)
-                            if (isFirstUnread) UnreadMessagesDivider()
-                            RenderPagedChatMessageRow(
-                                message = message,
-                                state = state,
-                                nodeMap = nodeMap,
-                                handlers = handlers,
-                                inSelectionMode = inSelectionMode,
-                                coroutineScope = coroutineScope,
-                                haptics = haptics,
-                                meshVoiceSummary = meshVoiceSummary,
-                                meshPicSummary = meshPicSummary,
-                                isDirectMessageConversation = isDirectMessageConversation,
-                                listState = listState,
-                                onShowStatusDialog = onShowStatusDialog,
-                                onShowReactions = onShowReactions,
-                                showUserName = !hasSamePrev,
-                                hasSamePrev = hasSamePrev,
-                                hasSameNext = hasSameNext,
-                                quickEmojis = quickEmojis,
-                                openReactionBarFor = openReactionBarFor,
-                                onOpenReactionBarChange = { openReactionBarFor = it },
-                            )
-                        }
-                    } else {
+                    // One layout with or without the labels: they come and go as pages reload, and a row that changed
+                    // layout would lose its open sheet.
+                    Column {
+                        if (startsNewDay) DateSeparator(timestampMillis = message.displayTime)
+                        if (isFirstUnread) UnreadMessagesDivider()
                         RenderPagedChatMessageRow(
                             message = message,
                             state = state,
@@ -579,6 +556,17 @@ private fun AutoScrollToBottomPaged(
             cachedAtBottom = true
         }
     }
+}
+
+/**
+ * Brings the message at [index] to the top of this reversed list, so reading starts there and continues down. Stops at
+ * the newest message when everything from [index] on fits. Showing a message marks every older one read, so [index]
+ * must not end up above the screen.
+ */
+internal suspend fun LazyListState.scrollToFirstUnread(index: Int) {
+    scrollToItem(index)
+    val item = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return
+    animateScrollToItem(index, scrollOffset = item.size - layoutInfo.viewportEndOffset)
 }
 
 private fun findFirstVisibleUnreadMessage(messages: LazyPagingItems<Message>, visibleIndex: Int): Message? {

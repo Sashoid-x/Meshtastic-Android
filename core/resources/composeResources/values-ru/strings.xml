@@ -1,5 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <!-- A11Y -->
+    <string name="a11y_dialog">Диалог</string>
     <string name="a11y_humidity">Влажность</string>
     <string name="a11y_label_value">%1$s: %2$s</string>
     <string name="a11y_message_from">От %1$s: %2$s</string>
@@ -14,6 +16,7 @@
         <item quantity="other">%1$d хопов</item>
     </plurals>
     <string name="a11y_node_last_heard">последний раз услышан %1$s</string>
+    <string name="a11y_node_muted">без звука</string>
     <string name="a11y_node_offline">оффлайн</string>
     <string name="a11y_node_online">онлайн</string>
     <string name="a11y_node_role">роль %1$s</string>
@@ -157,6 +160,7 @@
     <string name="advanced_title">Расширенные</string>
     <string name="air_quality">Качество воздуха</string>
     <string name="air_quality_icon">Значок качества воздуха</string>
+    <string name="air_quality_index_aqi">Индекс качества воздуха (AQI)</string>
     <string name="air_quality_metrics_log">Журнал метрик качества воздуха</string>
     <string name="air_util_definition">Процент времени эфира для передачи в течение последнего часа.</string>
     <string name="air_utilization">AirUtil</string>
@@ -206,6 +210,7 @@
     <string name="app_notifications">Уведомления приложений</string>
     <string name="app_settings">Приложение</string>
     <string name="app_too_old">Требуется обновление приложения</string>
+    <string name="app_too_old_for_firmware">Это приложение слишком старое, чтобы работать с прошивкой этого радио. Обнови приложение, а затем подключись снова.</string>
     <string name="app_version">Версия</string>
     <string name="apply">Применить</string>
     <string name="apps">Приложения</string>
@@ -482,6 +487,7 @@
     <string name="bluetooth_permission_denied_notice_pre31">Без разрешения на доступ к местоположению Android блокирует сканирование Bluetooth, поэтому Meshtastic не может найти твою радиостанцию. Ты всё ещё можешь подключиться через Wi-Fi или USB.</string>
     <string name="bluetooth_permission_rationale">Meshtastic требует доступ к устройствам поблизости, чтобы найти ваше радио и подключиться к нему. Он используется только для общения с вашими устройствами и никогда — чтобы определить ваше местоположение. Без этого Bluetooth недоступен — Wi-Fi и USB всё равно работают.</string>
     <string name="bluetooth_permission_rationale_pre31">Meshtastic нуждается в разрешении на доступ к местоположению, потому что эта версия Android рассматривает сканирование Bluetooth как функцию определения местоположения. Ваше положение никогда не считывается и не передается для этого. Без этого Bluetooth недоступен — Wi-Fi и USB всё ещё работают.</string>
+    <string name="bluetooth_permission_ungated">Meshtastic подключается к твоему радио через Bluetooth, USB или сеть, и сейчас ничего разрешать не нужно.</string>
     <string name="bluetooth_scan_location_services_disabled">Службы определения местоположения отключены. Включите их, чтобы искать ближайшие устройства.</string>
     <string name="bluetooth_scan_missing_permission">Сканирование Bluetooth требует разрешения. Дайте разрешение на поиск устройств поблизости (или местоположения).</string>
     <string name="bluetooth_scan_start_failed">Невозможно запустить сканирование Bluetooth. Попробуй снова или включи/выключи Bluetooth, если проблема не исчезнет.</string>
@@ -581,6 +587,7 @@
     <string name="channel_url">URL канала</string>
     <string name="channel_utilization">ChUtil</string>
     <string name="channels">Каналы</string>
+    <string name="chart_series_summary">%1$s: последние %2$s, минимальные %3$s, максимальные %4$s</string>
     <string name="chemical_oxygen_demand">ХПК</string>
     <string name="chirpy">Щебетун</string>
     <string name="chirpy_assistant_title">Весёлый помощник</string>
@@ -598,6 +605,7 @@
     <string name="chirpy_hop">Chirpy Hop</string>
     <string name="chirpy_hop_back_to_update">Вернуться к обновлению</string>
     <string name="chirpy_hop_best">HI %1$s</string>
+    <string name="chirpy_hop_controls_any_input">Нажми или кликни, чтобы прыгнуть, проведи вниз, чтобы пригнуться</string>
     <string name="chirpy_hop_game_over">ИГРА ОКОНЧЕНА</string>
     <string name="chirpy_hop_play">Воспроизвести Chirpy Hop</string>
     <string name="chirpy_hop_play_again">Играть снова</string>
@@ -659,6 +667,7 @@
     <string name="config_device_ledHeartbeatEnabled_summary">Управляет мигающим светодиодом на устройстве. Для большинства устройств это будет управлять одним из до 4 светодиодов, зарядное устройство и GPS светодиоды не управляются.</string>
     <string name="config_device_tripleClickAsAdHocPing_summary">Отправлять позицию на основной канал по тройному нажатию кнопки.</string>
     <string name="config_device_tzdef_summary">Часовой пояс дат на экране и журнале устройства.</string>
+    <string name="config_device_use_device_tz">Использовать часовой пояс этого устройства</string>
     <string name="config_lora_coding_rate_fraction">4/%1$d</string>
     <string name="config_lora_coding_rate_override">Переопределение скорости кодирования</string>
     <string name="config_lora_coding_rate_override_max_summary">В этом пресете уже используется максимальная скорость кодирования.</string>
@@ -698,8 +707,12 @@
     <string name="connection_failure_unknown">Соединение не удалось.</string>
     <string name="connection_failure_unreachable">Не удалось подключиться. Убедись, что радиоприемник включен и с ним можно связаться.</string>
     <string name="connection_phase_connecting">Подключение к радиостанции</string>
+    <string name="connection_phase_handshake_channels">Загрузка каналов</string>
     <string name="connection_phase_handshake_config">Загрузка конфигурации радио</string>
+    <string name="connection_phase_handshake_module_config">Загрузка конфигурации модулей</string>
     <string name="connection_phase_handshake_nodes">Загрузка списка узлов</string>
+    <string name="connection_phase_handshake_nodes_of">Загрузка списка нод (%1$d из %2$d)</string>
+    <string name="connection_phase_handshake_nodes_received">Загрузка списка нод (%1$d)</string>
     <plurals name="connection_retry_in">
         <item quantity="one">Повторная попытка через %1$d секунду (каждые %2$d секунды)</item>
         <item quantity="few">Повторная попытка через %1$d секунды (каждые %2$d секунды)</item>
@@ -708,6 +721,7 @@
     </plurals>
     <string name="connection_retry_now">Повторная попытка (%1$d)</string>
     <string name="connection_status">Текущие подключения:</string>
+    <string name="connection_stopped_retrying_select">Попытки прекратились. Выбери «Подключиться», чтобы попробовать ещё раз.</string>
     <string name="connections">Соединения</string>
     <string name="contact_draft_prefix">Черновик: %1$s</string>
     <string name="contact_muted_snackbar">Заглушен %1$s</string>
@@ -729,7 +743,6 @@
     </string>
     <string name="current">Ток</string>
     <string name="currently">Сейчас:</string>
-    <string name="datadog_link">Datadog: https://www.datadoghq.com/</string>
     <string name="date">Дата</string>
     <string name="date_separator_today">Сегодня</string>
     <string name="date_separator_yesterday">Вчера</string>
@@ -739,7 +752,7 @@
 
     <string name="debug_active_filters">Активные фильтры</string>
     <string name="debug_clear">Очистить журнал</string>
-    <string name="debug_clear_logs_confirm">Это удалит все журналы и базы данных с вашего устройства. Это — полный сброс, и он необратим.</string>
+    <string name="debug_clear_logs_confirm">Это навсегда удаляет сохранённые журналы пакетов всех твоих радиоустройств. Графики нод, трекинг и трассировки строятся на основе этих журналов.</string>
     <string name="debug_decoded_payload">Декодированная нагрузка:</string>
     <string name="debug_default_search">Ищу в журнале…</string>
     <string name="debug_export_failed">Не удалось записать журнал: %1$s</string>
@@ -749,9 +762,16 @@
     <string name="debug_filter_clear">Очистить все фильтры</string>
     <string name="debug_filter_preset_title">Готовые фильтры</string>
     <string name="debug_filters">Фильтры</string>
+    <string name="debug_log_connected">Подключена %1$s</string>
+    <string name="debug_log_replay">Повторяет по радио</string>
     <string name="debug_log_settings">Настройки журнала</string>
     <string name="debug_logcat_empty">Нет журналов приложения</string>
     <string name="debug_logcat_refresh">Обновить</string>
+    <string name="debug_logcat_status_empty">Для этого процесса не были зафиксированы журналы приложения. Возможно, оно перезапустилось или его журналы ротировались.</string>
+    <string name="debug_logcat_status_failed">Сбор логов не удался (код выхода %1$d).</string>
+    <string name="debug_logcat_status_incomplete">Сбор логов завершился до того, как весь вывод был полностью прочитан. Ниже приведённые записи могут быть усечёнными.</string>
+    <string name="debug_logcat_status_timed_out">Сбор логов остановлен до того, как logcat завершился. Ниже приведённые записи могут быть неполными.</string>
+    <string name="debug_logcat_status_unstartable">Невозможно запустить сбор логов на этом устройстве.</string>
     <string name="debug_logs_export">Выгрузить логи</string>
     <string name="debug_logs_export_warning">Этот файл может содержать текст твоих сообщений, точные координаты и сведения о нодах. Просмотри его перед публикацией.</string>
     <string name="debug_logs_exported">Журналы экспортированы</string>
@@ -759,8 +779,6 @@
     <string name="debug_search_clear">Очистить условия поиска</string>
     <string name="debug_search_next">Следующее совпадение</string>
     <string name="debug_search_prev">Предыдущее совпадение</string>
-    <string name="debug_store_logs_summary">Выключить запись сетевых журналов на диск</string>
-    <string name="debug_store_logs_title">Хранить журналы mesh-сети</string>
     <string name="debug_tab_app_logs">Журналы приложения</string>
     <string name="debug_tab_mirror">Зеркало</string>
     <string name="debug_tab_packets">Пакеты</string>
@@ -771,7 +789,6 @@
     <string name="deep_link_disconnect_message">Ссылка просит это приложение отключиться от устройства. Продолжай только если доверяешь источнику ссылки.</string>
     <string name="deep_link_disconnect_title">Отключиться от устройства?</string>
     <string name="default_">По умолчанию</string>
-    <string name="default_mqtt_address">mqtt.meshtastic.org</string>
     <string name="delete">Удалить</string>
     <string name="delete_custom_tile_source">Удалить источник сетевых плиток</string>
     <string name="delete_for_everyone">Удалить для всех</string>
@@ -793,9 +810,16 @@
     <string name="demo_mode_replay">Демо-режим (повтор)</string>
     <string name="desc_node_filter_clear">очистить фильтр нод</string>
     <string name="description">Описание</string>
+    <!-- DESKTOP -->
+    <string name="desktop_board_always_on_top">Всегда поверх</string>
+    <string name="desktop_board_opacity">%1$d%</string>
+    <string name="desktop_menu_open_map">Открыть карту в новом окне</string>
+    <string name="desktop_menu_pin_board">Закрепить панель</string>
+    <string name="desktop_menu_window">Окно</string>
     <string name="desktop_notification_title">Meshtastic</string>
     <string name="desktop_tray_quit">Выход</string>
     <string name="desktop_tray_show">Показать Meshtastic</string>
+    <string name="desktop_tray_status_battery">Батарея %1$d</string>
     <string name="desktop_tray_status_unread"> %1$d непрочитанное</string>
     <string name="desktop_tray_tooltip">Meshtastic Desktop</string>
     <string name="desktop_update_available_message">Meshtastic Desktop %1$s готов к загрузке.</string>
@@ -831,6 +855,7 @@
     <string name="device_model_rest_left_side">Левая сторона</string>
     <string name="device_model_rest_right_side">Правая сторона</string>
     <string name="device_model_rest_upright">Вертикально</string>
+    <string name="device_model_user_button">Кнопка пользователя</string>
     <string name="device_model_view">Просмотр 3D-модели</string>
     <string name="device_model_view_in_space">Просмотреть в твоём пространстве</string>
     <string name="device_sleeping">Устройство спит</string>
@@ -857,6 +882,7 @@
     <string name="discovery_dwell_time_description">Время послушки каждого пресета</string>
     <string name="discovery_empty_history">Пока сессий обнаружения нет</string>
     <string name="discovery_empty_history_hint">Начни сканирование с Local Mesh Discovery, чтобы увидеть его результаты здесь.</string>
+    <string name="discovery_export_failed">Не удалось экспортировать отчет</string>
     <string name="discovery_export_report">Экспортировать отчет</string>
     <string name="discovery_history">История обнаружения</string>
     <string name="discovery_interrupted_scan_restored">Восстановлено радиоустройство до домашней конфигурации (%1$s) после прерванного обнаружения</string>
@@ -1023,7 +1049,6 @@
     <string name="edit_name">Изменить имя</string>
     <string name="eight_hours">8 часов</string>
     <string name="electrical_conductivity">Электропроводность</string>
-    <string name="elevation_suffix">над ур. моря</string>
     <string name="emoji_category_activities">Активности</string>
     <string name="emoji_category_animals_nature">Животные и природа</string>
     <string name="emoji_category_flags">Флаги</string>
@@ -1135,7 +1160,6 @@
     <string name="filter_whole_word">Совпадение всего слова</string>
     <string name="filter_words">Фильтруемые слова</string>
     <string name="filter_words_summary">Сообщения, содержащие эти слова будут скрыты</string>
-    <string name="firebase_link">Firebase: https://firebase.google.com/</string>
     <string name="firmware">Прошивка</string>
     <string name="firmware_edition">Версия прошивки</string>
     <string name="firmware_event_ended_banner">%1$s завершен. Вернитесь к стандартной Meshtastic прошивке, чтобы восстановить нормальные функции.</string>
@@ -1281,7 +1305,6 @@
     <string name="format_italic">Курсив</string>
     <string name="format_link">Ссылка</string>
     <string name="format_strikethrough">Зачёркнутый</string>
-    <string name="fr_HT">Kreyòl ayisyen</string>
     <string name="free_memory">Свободная память</string>
     <string name="free_memory_description">Доступная оперативная память в байтах</string>
     <string name="freq">Частота</string>
@@ -1448,8 +1471,6 @@
     <string name="latitude">Широта</string>
     <string name="layer_subtitle">%1$s • %2$s</string>
     <string name="layer_type_coverage">Оценка покрытия</string>
-    <string name="layer_type_geojson">GeoJSON</string>
-    <string name="layer_type_kml">KML</string>
     <string name="layer_type_network">Сетевой уровень</string>
     <string name="learn_more">Подробности</string>
     <string name="legacy_admin_channel">Устаревший канал Администратора</string>
@@ -1562,6 +1583,19 @@
     <string name="log_retention_days">Период хранения сообщений в журнале сети</string>
     <string name="log_retention_days_summary">Выберите как долго будут храниться журналы. Выберите «Никогда» чтобы хранить все журналы.</string>
     <string name="log_retention_never">Никогда не удалять журналы</string>
+    <!-- LOG -->
+    <plurals name="log_retention_days_quantity">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
+    <plurals name="log_retention_hours">
+        <item quantity="one">%1$d час</item>
+        <item quantity="few">%1$d часа</item>
+        <item quantity="many">%1$d часов</item>
+        <item quantity="other">%1$d часа</item>
+    </plurals>
     <string name="logs">Журналы</string>
     <string name="long_name">Полное имя</string>
     <string name="longitude">Долгота</string>
@@ -1653,7 +1687,6 @@
     <string name="map_type_normal">Обычный</string>
     <string name="map_type_satellite">Спутниковая</string>
     <string name="map_type_terrain">Ландшафт</string>
-    <string name="map_zoom_levels">(масштаб %1$d–%2$d)</string>
     <string name="mark_as_read">Пометить прочитанным</string>
     <string name="mark_unread_selected">Отметить непрочитанным</string>
     <string name="match_all">Совпадение всех | Любой</string>
@@ -1719,12 +1752,10 @@
     <string name="mesh_hud_inside_geofence">Внутри %1$s</string>
     <string name="mesh_hud_inside_unnamed_geofence">Внутри геозоны</string>
     <string name="mesh_hud_joined">%1$s · %2$s</string>
-    <string name="mesh_hud_location_rationale">При просмотре сети ноды размещаются вокруг тебя в соответствии с твоим местоположением.</string>
     <string name="mesh_hud_more">+%1$d</string>
     <string name="mesh_hud_nearby">Поблизости</string>
     <string name="mesh_hud_no_nodes">Нет узлов с позицией</string>
     <string name="mesh_hud_on_target">На цель</string>
-    <string name="mesh_hud_open">Открыть вид сети</string>
     <string name="mesh_hud_open_node">Открыть ноду</string>
     <string name="mesh_hud_open_waypoint">Открыть путевую точку</string>
     <string name="mesh_hud_own_accuracy">Ты ± %1$s</string>
@@ -1857,7 +1888,6 @@
     <string name="modules_already_unlocked">Модули уже разблокированы</string>
     <string name="modules_unlocked">Модули разблокированы</string>
     <string name="more_reactions">Больше реакций</string>
-    <string name="mpwrd_os">mPWRD-OS</string>
     <string name="mqtt">MQTT</string>
     <string name="mqtt_config">Настройка MQTT</string>
     <string name="mqtt_error_connection_lost">MQTT: соединение потеряно</string>
@@ -1953,7 +1983,6 @@
     <string name="neighbor_mean_snr">Среднее значение SNR соседа</string>
     <string name="neighbor_mean_snr_description">Средний уровень шума, при котором эта нода слышит сообщения своих соседей.</string>
     <string name="network">Сеть</string>
-    <string name="network_layer_url_hint">https://example.com/map.kml или .geojson</string>
     <string name="new_channel_rcvd">Получен URL нового канала</string>
     <string name="new_messages_below">Новые сообщения ниже</string>
     <string name="new_node_seen">Найдена новая нода: %1$s</string>
@@ -2047,8 +2076,6 @@
     <string name="nodes_empty_searching_hint">Ближайшие узлы будут появляться здесь по мере их обнаружения.</string>
     <string name="nodes_empty_searching_title">Поиск узлоов</string>
     <string name="nodes_queued_for_deletion">%1$d нод в очереди для удаления:</string>
-    <string name="nodes_unheard_banner">%1$d нод не слышно твоих текущих настройках LoRa</string>
-    <string name="nodes_unheard_banner_one">1 нода не слышна на твоих текущих настройках LoRa</string>
     <string name="nodes_unheard_keep">Оставить</string>
     <string name="nodes_unheard_remove">Удалить</string>
     <string name="noise_floor">Уровень шума</string>
@@ -2248,11 +2275,9 @@
     <string name="preview_text">Текст</string>
     <string name="primary">Первичный</string>
     <string name="primary_channel_feature">Периодическая трансляция местоположения и телеметрии</string>
-    <string name="privacy_url">https://meshtastic.org/docs/legal/privacy/</string>
     <string name="project_information">Информация о проекте</string>
     <string name="provider_name_exists">Имя провайдера уже существует.</string>
     <string name="psk">Пароль</string>
-    <string name="pt_BR">Português do Brasil</string>
     <string name="public_key">Публичный ключ</string>
     <string name="public_key_changed">Публичный ключ изменён</string>
     <string name="qr_code">QR-код</string>
@@ -2301,7 +2326,6 @@
     <string name="reboot_into_dfu_warning">Нода остается в своем загрузчике и отключена от сети до тех пор, пока не будет перепрошита новая прошивка или она не будет сброшена.</string>
     <string name="recent_network_devices">Недавние сетевые устройства</string>
     <string name="reconnecting">Восстановление связи…</string>
-    <string name="redacted">***[СКРЫТО]***</string>
     <string name="refresh">Обновить</string>
     <string name="refresh_metadata">Обновить метаданные</string>
     <string name="regenerate_keys_confirmation">Вы уверены, что хотите пересоздать свой приватный ключ?\n\nНоды, которые ранее обменивались ключами с этой нодой, должны будут удалить её и повторно обменяться ключами для того, чтобы возобновить защищённую связь.</string>
@@ -2371,10 +2395,10 @@
     <string name="remove_node_text">Эта нода будет удалена из вашего списка, пока ваша нода снова не получит данные от неё.</string>
     <string name="rename">Переименовать</string>
     <plurals name="remove_nodes_text">
-        <item quantity="one">%1$d нода будет удалена из твоего списка до тех пор, пока твоя нода снова не получит от неё данные.</item>
-        <item quantity="few">%1$d ноды будут удалены из твоего списка до тех пор, пока твоя нода снова не получит от них данные.</item>
-        <item quantity="many">%1$d нод будут удалены из твоего списка до тех пор, пока твоя нода снова не получит от них данные.</item>
-        <item quantity="other">%1$d ноды будут удалены из твоего списка до тех пор, пока твоя нода снова не получит от них данные.</item>
+        <item quantity="one">%1$d нода будет удалена из приложения и вашего радио. Это действие нельзя отменить. Она вернётся, если радио снова её услышит.</item>
+        <item quantity="few">%1$d ноды будут удалены из приложения и вашего радио. Это действие нельзя отменить. Они вернутся, если радио снова их услышит.</item>
+        <item quantity="many">%1$d нод будут удалены из приложения и вашего радио. Это действие нельзя отменить. Они вернутся, если радио снова их услышит.</item>
+        <item quantity="other">%1$d ноды будут удалены из приложения и вашего радио. Это действие нельзя отменить. Они вернутся, если радио снова их услышит.</item>
     </plurals>
     <string name="replace">Заменить</string>
     <string name="reply">Ответить</string>
@@ -2416,19 +2440,6 @@
     <string name="rtttl_stop">Остановить</string>
     <!-- ROLE -->
     <string name="role">Роль устройства</string>
-    <string name="role_client">Клиент</string>
-    <string name="role_client_base">Клиент-база</string>
-    <string name="role_client_hidden">Клиент (скрытый)</string>
-    <string name="role_client_mute">Клиент (без звука)</string>
-    <string name="role_lost_and_found">Бюро находок</string>
-    <string name="role_repeater">Ретранслятор</string>
-    <string name="role_router">Маршрутизатор</string>
-    <string name="role_router_client">Маршрутизатор-клиент</string>
-    <string name="role_router_late">Маршрутизатор (поздний)</string>
-    <string name="role_sensor">Датчик</string>
-    <string name="role_tak">Тактический</string>
-    <string name="role_tak_tracker">TAK-трекер</string>
-    <string name="role_tracker">Трекер</string>
     <string name="router_role_confirmation_text">Я прочитал &lt;a href="https://meshtastic.org/docs/configuration/radio/device/#roles"&gt;Документацию по роли устройств&lt;/a&gt; и пост в блоге о &lt;a href="http://meshtastic.org/blog/choosing-the-right-device-role"&gt;Выборе верной роли устройства&lt;/a&gt;.</string>
     <string name="routing_error_admin_bad_session_key">Сеанс администратора истёк</string>
     <string name="routing_error_admin_public_key_unauthorized">Ключ администратора не авторизован</string>
@@ -2451,7 +2462,6 @@
     <string name="rssi">RSSI</string>
     <string name="rssi_definition">Индикатор уровня принимаемого сигнала, измерение, используемое для определения уровня мощности, принимаемой антенной. Более высокое значение RSSI обычно указывает на более сильное и стабильное соединение.</string>
     <string name="salinity">Солёность</string>
-    <string name="sample_message">привет, я нашел тайник, он прямо здесь, рядом с большим тигром. Мне немного жутковато.</string>
     <string name="sats">Количество спутников</string>
     <!-- SAVE -->
     <string name="save">Сохранить</string>
@@ -2833,7 +2843,6 @@
     <string name="url_must_be_http">URL-адрес должен начинаться с http:// или https://</string>
     <string name="url_must_contain_placeholders">URL должен содержать placeholders.</string>
     <string name="url_template">Шаблон URL</string>
-    <string name="url_template_hint">https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png</string>
     <string name="usb">USB</string>
     <string name="usb_permission_denied">Доступ к USB запрещён. Подключи устройство снова, чтобы попробовать ещё раз.</string>
     <string name="use_12h_format">Использовать 12-часовой формат времени</string>
@@ -2928,14 +2937,12 @@
     <string name="wifi_provision_success_missing_ip">IP недоступен</string>
     <string name="wifi_provision_success_open_ssh">Клиент OpenSSH</string>
     <string name="wifi_provision_success_open_ssh_fallback">Если ни одно приложение не открывается, скопируйте команду SSH и вставьте её в ваш SSH-клиент.</string>
-    <string name="wifi_provision_success_password_value">1234</string>
     <string name="wifi_provision_success_setup_description">Войдите через SSH, чтобы изменить имя пользователя и пароль по умолчанию.</string>
     <string name="wifi_provision_success_setup_title">Полная настройка устройства</string>
     <string name="wifi_provision_success_ssh_command">ssh %1$s@%2$s</string>
     <string name="wifi_provision_success_ssh_label">Команда SSH</string>
     <string name="wifi_provision_success_ssh_unavailable">Команды SSH доступны после назначения IP-адреса.</string>
     <string name="wifi_provision_success_username">Имя пользователя</string>
-    <string name="wifi_provision_success_username_value">root</string>
     <string name="wifi_provisioning">Настройка Wi-Fi для mPWRD-OS</string>
     <string name="wifi_qr_code_error">Неверный формат QR-кода Wi-Fi</string>
     <string name="wifi_qr_code_scan">Сканировать QR-код WiFi</string>
@@ -2959,6 +2966,9 @@
     <string name="xr_panel_back">Назад</string>
     <string name="xr_panel_close">Закрыть</string>
     <string name="xr_route_row">%1$s · %2$s</string>
+    <string name="xr_table_coverage_light">Светлая</string>
+    <string name="xr_table_coverage_medium">Средний</string>
+    <string name="xr_table_coverage_off">Выкл</string>
     <string name="xr_table_download_offer">Загрузить этот регион</string>
     <string name="xr_terrain_buildings">Здания</string>
     <string name="xr_terrain_empty">Нет нод с позицией, поэтому области для отображения нет.</string>
@@ -2970,8 +2980,6 @@
     <string name="xr_terrain_zoom">Масштаб</string>
     <string name="you">В</string>
 
-    <string name="zh_CN">简体中文</string>
-    <string name="zh_TW">繁體中文</string>
     <string name="zoom_in">Увеличить</string>
     <string name="zoom_out">Уменьшить</string>
     <!-- TOPOLOGY -->
@@ -3123,7 +3131,6 @@
     <string name="intro_location_description">Meshtastic использует ваше местоположение для описанных ниже возможностей. Это можно изменить в любой момент.</string>
     <string name="intro_map_location_description">Показывает ваше положение на карте сети.</string>
     <string name="intro_share_location_description">Использовать местоположение этого устройства как позицию вашей ноды вместо GPS на ноде.</string>
-    <string name="config_device_use_device_tz">Использовать часовой пояс этого устройства</string>
     <string name="map_cache_tiles">%1$d тайлов</string>
     <string name="map_download_errors">Загрузка завершена с %1$d ошибками</string>
     <string name="map_offline_managed_region">Область 3D-карты</string>
@@ -3195,7 +3202,6 @@
     <string name="remote_contacts_url">URL контакта для добавления в %1$s</string>
     <string name="mqtt_needs_websocket_url">Браузер подключается к MQTT только через WebSocket. Укажите адрес брокера в виде wss:// URL.</string>
     <string name="mqtt_root_has_wildcard">MQTT остановлен: корневая тема содержит + или #. Удалите их в настройках MQTT.</string>
-    <string name="mqtt_topic_finder_custom_example">msh/US/WA/seattle</string>
     <string name="mqtt_topic_finder_custom_hint">До 31 байта, без завершающего слэша, без + или #.</string>
     <string name="mqtt_topic_finder_footer_local">Слушает %1$s одну минуту и ничего не публикует. Брокер видит ваш IP-адрес и случайный ID клиента, а не вашу ноду. Ваше местоположение не попадает к брокеру; названия мест в строках берутся из геокодера этого устройства, который может искать их в сети. Выбор темы заполняет поле «Корневая тема», и ничего не попадает на радио, пока вы не сохраните.</string>
     <string name="web_bluetooth_unsupported">В этом браузере нет доступа к Bluetooth. Bluetooth работает в Chrome, Edge и Opera на Windows, macOS, ChromeOS и Android, а также в Linux с включённым флагом экспериментальных возможностей веб-платформы Chrome.</string>
@@ -3219,19 +3225,6 @@
     <string name="websocket_replaced_by_another_client">Другое приложение заняло WebSocket-соединение этого радио. Подключитесь снова, чтобы вернуть его.</string>
     <string name="websocket_slot_contested">Радио постоянно сбрасывает это WebSocket-соединение. Возможно, его использует другое приложение. Подключитесь снова.</string>
     <string name="websocket_tls_failed">Не удалось открыть защищённое соединение с радио. Радио использует самоподписанный сертификат, которому приложение не доверяет, поэтому подключайтесь через ws:// вместо wss://.</string>
-    <string name="a11y_dialog">Диалог</string>
-    <string name="air_quality_index_aqi">Индекс качества воздуха (AQI)</string>
-    <string name="app_too_old_for_firmware">Это приложение слишком старое для прошивки этого радио. Обновите приложение и подключитесь снова.</string>
-    <string name="bluetooth_permission_ungated">Meshtastic подключается к радио по Bluetooth, USB или сети, и сейчас разрешать нечего.</string>
-    <string name="chirpy_hop_controls_any_input">Нажмите или кликните, чтобы прыгнуть; смахните вниз, чтобы присесть</string>
-    <string name="connection_stopped_retrying_select">Повторы остановлены. Выберите «Подключить», чтобы попробовать снова.</string>
-    <string name="desktop_board_always_on_top">Поверх всех окон</string>
-    <string name="desktop_board_opacity">%1$d%</string>
-    <string name="desktop_menu_open_map">Открыть карту в новом окне</string>
-    <string name="desktop_menu_pin_board">Закрепить панель</string>
-    <string name="desktop_menu_window">Окно</string>
-    <string name="desktop_tray_status_battery">Батарея %1$d%</string>
-    <string name="device_model_user_button">Кнопка пользователя</string>
     <string name="discovery_keep_awake_description">Не даёт устройству заснуть, чтобы длительное сканирование не пропускало радиопакеты. Рекомендуется.</string>
     <string name="gas_index_very_high">Очень высокий</string>
     <string name="geofence_box_corners_hint">Выберите два угла, чтобы задать область</string>
@@ -3245,7 +3238,6 @@
     <string name="lora_field_unrecognized">Изменятся и другие настройки LoRa</string>
     <string name="mesh_beacon_legacy_split">Обычное текстовое сообщение</string>
     <string name="mesh_beacon_legacy_split_summary">Также отправлять сообщение маяка как обычный текст для старой прошивки</string>
-    <string name="mesh_hud_chirpy_glyphs">🔋🔥</string>
     <string name="mirror_hint_select_touch">Нажмите или кликните по экрану, чтобы коснуться устройства, или смахните для навигации</string>
     <string name="mirror_key_ok_long_press">Отправить долгое нажатие</string>
     <string name="mirror_no_frame_yet">Кадр ещё не получен. Включите зеркалирование или выберите «Обновить».</string>
@@ -3409,4 +3401,89 @@
     <string name="xr_terrain_links">Связи</string>
     <string name="xr_terrain_on_desk">Смотреть на своём столе</string>
     <string name="xr_terrain_places">Места</string>
+    <string name="firmware_update_reconnect_needs_selection">Прошивка записана, но обновлённое радио не выбрано. Выберите его, чтобы переподключиться.</string>
+    <string name="firmware_update_reset_not_applied">Запрошенный сброс до заводских настроек не применён.</string>
+    <string name="firmware_update_success_reset_not_applied">Обновление прошивки подтверждено, но сброс до заводских настроек не применён.</string>
+    <string name="firmware_update_success_reset_unconfirmed">Обновление прошивки подтверждено, но результат сброса до заводских настроек не удалось подтвердить.</string>
+    <string name="glasses_status_speak">Озвучивать статус сети на очках</string>
+    <string name="glasses_status_speak_summary">Коснитесь очков, чтобы остановить или прослушать снова. Смахните назад, чтобы закрыть.</string>
+    <string name="log_retention_off">Не хранить</string>
+    <string name="log_retention_off_confirm">Это навсегда удалит сохранённые журналы пакетов всех ваших радио и остановит сохранение новых пакетов. Графики нод, треки позиций и трассировки строятся из этих журналов.</string>
+    <string name="map_ar_views">AR-виды</string>
+    <string name="map_layer_formats_no_kmz">Слои карты поддерживают форматы .kml или GeoJSON.</string>
+    <string name="map_line_of_sight">Прямая видимость</string>
+    <string name="map_line_of_sight_from">Откуда</string>
+    <string name="map_line_of_sight_hint">Выберите две ноды, у которых есть позиция.</string>
+    <string name="map_line_of_sight_to">Куда</string>
+    <string name="map_planning_tools">Инструменты планирования</string>
+    <string name="mesh_hud_find_node">Найти камерой</string>
+    <string name="mesh_hud_location_rationale">Ваше местоположение используется для размещения нод вокруг вас.</string>
+    <string name="mesh_hud_open">Осмотреться</string>
+    <string name="metrics_export_failed">Экспорт не удался</string>
+    <string name="metrics_export_failed_detail">Не удалось записать файл.</string>
+    <string name="mqtt_server_not_mqtt">Сервер не ответил по MQTT. Проверьте адрес брокера, порт и настройку TLS.</string>
+    <string name="nodes_unheard_banner">У вашего радио нет записи о приёме %1$d нод на текущих настройках LoRa.</string>
+    <string name="nodes_unheard_banner_detail">«Удалить» стирает их из приложения и вашего радио.</string>
+    <string name="nodes_unheard_banner_detail_one">«Удалить» стирает её из приложения и вашего радио.</string>
+    <string name="nodes_unheard_banner_one">У вашего радио нет записи о приёме 1 ноды на текущих настройках LoRa.</string>
+    <string name="open_link_on_phone">Отсканируйте, чтобы открыть на телефоне</string>
+    <string name="telemetry_history_cut">Показаны последние %1$d показаний. В журнале пакетов могут храниться более старые.</string>
+    <string name="traceroute_round_trip_description">Время в секундах между отправкой запроса трассировки и получением ответа.</string>
+    <string name="xr_table_coverage">Покрытие</string>
+    <string name="xr_table_coverage_all">Все оценки</string>
+    <string name="xr_table_coverage_selected">Выбранная нода</string>
+    <string name="xr_table_coverage_strong">Сильное</string>
+    <string name="xr_table_link_hint">Коснитесь двух нод на столе.</string>
+    <string name="xr_table_link_hint_off_table">Отдалите масштаб, пока обе ноды не окажутся на столе.</string>
+    <string name="xr_table_link_hint_second">Коснитесь второй ноды.</string>
+    <plurals name="bluetooth_scan_too_frequent">
+        <item quantity="one">Лимит сканирования Bluetooth достигнут. Повторите попытку через %1$d секунду.</item>
+        <item quantity="few">Лимит сканирования Bluetooth достигнут. Повторите попытку через %1$d секунды.</item>
+        <item quantity="many">Лимит сканирования Bluetooth достигнут. Повторите попытку через %1$d секунд.</item>
+        <item quantity="other">Лимит сканирования Bluetooth достигнут. Повторите попытку через %1$d секунды.</item>
+    </plurals>
+    <plurals name="glasses_status_new_messages">
+        <item quantity="one">%1$d новое сообщение</item>
+        <item quantity="few">%1$d новых сообщения</item>
+        <item quantity="many">%1$d новых сообщений</item>
+        <item quantity="other">%1$d новых сообщения</item>
+    </plurals>
+    <plurals name="glasses_status_nodes_heard">
+        <item quantity="one">Услышана %1$d нода</item>
+        <item quantity="few">Услышано %1$d ноды</item>
+        <item quantity="many">Услышано %1$d нод</item>
+        <item quantity="other">Услышано %1$d ноды</item>
+    </plurals>
+    <plurals name="label_print_adds_channels">
+        <item quantity="one">Добавляет %1$d канал</item>
+        <item quantity="few">Добавляет %1$d канала</item>
+        <item quantity="many">Добавляет %1$d каналов</item>
+        <item quantity="other">Добавляет %1$d канала</item>
+    </plurals>
+    <plurals name="mesh_bridge_status_connected">
+        <item quantity="one">Подключён %1$d клиент</item>
+        <item quantity="few">Подключено %1$d клиента</item>
+        <item quantity="many">Подключено %1$d клиентов</item>
+        <item quantity="other">Подключено %1$d клиента</item>
+    </plurals>
+    <plurals name="new_nodes_seen_count">
+        <item quantity="one">Замечена %1$d новая нода</item>
+        <item quantity="few">Замечено %1$d новых ноды</item>
+        <item quantity="many">Замечено %1$d новых нод</item>
+        <item quantity="other">Замечено %1$d новых ноды</item>
+    </plurals>
+    <plurals name="permissions_need_attention">
+        <item quantity="one">%1$d требует внимания</item>
+        <item quantity="few">%1$d требуют внимания</item>
+        <item quantity="many">%1$d требуют внимания</item>
+        <item quantity="other">%1$d требуют внимания</item>
+    </plurals>
+    <plurals name="traceroute_hops">
+        <item quantity="one">%1$d хоп</item>
+        <item quantity="few">%1$d хопа</item>
+        <item quantity="many">%1$d хопов</item>
+        <item quantity="other">%1$d хопа</item>
+    </plurals>
+    <string name="upload_photo_rate_limited">Хостинг временно ограничил загрузки. Повторите позже или выберите другого провайдера в настройках ADV.</string>
+    <string name="upload_photo_unsupported_format">Хостинг не поддерживает этот формат изображения. Используйте JPEG или PNG.</string>
 </resources>

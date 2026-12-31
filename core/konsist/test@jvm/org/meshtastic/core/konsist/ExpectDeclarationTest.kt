@@ -35,6 +35,12 @@ class ExpectDeclarationTest {
             "org.meshtastic.core.database.MeshtasticDatabaseConstructor",
             "org.meshtastic.core.takserver.AtakFileWriter",
             "org.meshtastic.core.takserver.ZipArchiver",
+            // Advanced mod: platform audio playback and Codec2 recording wrap native Android/JVM APIs in expect
+            // objects.
+            "org.meshtastic.core.ui.sound.MeshVoiceAudioPlayer",
+            "org.meshtastic.core.ui.sound.MeshVoiceNativeCodec2",
+            "org.meshtastic.core.ui.sound.MeshVoiceRecorder",
+            "org.meshtastic.core.ui.sound.RtttlAudioPlayer",
         )
 
     private val sourceFiles = repoFiles()

@@ -31,11 +31,15 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
+import org.meshtastic.core.common.util.NO_DEVICE_SELECTED
 import org.meshtastic.core.model.DeviceType
 import org.meshtastic.core.model.InterfaceId
 import org.meshtastic.core.model.MeshActivity
+import org.meshtastic.core.repository.CarriedGattCacheRefresh
+import org.meshtastic.core.repository.LinkAdmissionState
 import org.meshtastic.core.repository.RadioInterfaceService
 import org.meshtastic.core.repository.RadioSessionContext
+import org.meshtastic.core.repository.isReadyFor
 import org.meshtastic.proto.LockdownAuth
 import org.meshtastic.proto.MeshPacket
 import org.meshtastic.proto.MqttClientProxyMessage
@@ -58,6 +62,106 @@ class FakeRadioInterfaceService(val serviceScope: CoroutineScope = MainScope()) 
 
     override val currentDeviceAddressFlow: StateFlow<String?>
         field: MutableStateFlow<String?> = MutableStateFlow(null)
+
+    override val linkAdmission: StateFlow<LinkAdmissionState>
+        field: MutableStateFlow<LinkAdmissionState> = MutableStateFlow(LinkAdmissionState.Pending(null))
+
+    /** Test hook: sets link admission directly to exercise stale or mismatched states. */
+    fun setLinkAdmission(state: LinkAdmissionState) {
+        linkAdmission.value = state
+    }
+
+    /** The one startup scope whose admission claim may take ownership; mirrors the real service's guard. */
+    private var startupScope: CoroutineScope? = null
+
+    /** Every scope a successful [installStartupScope] installed, in call order. */
+    val installedStartupScopes = mutableListOf<CoroutineScope>()
+
+    /** Every [claimStartupAdmission] request, in call order. */
+    val startupAdmissionClaims = mutableListOf<StartupAdmissionClaim>()
+
+    data class StartupAdmissionClaim(
+        val address: String,
+        val startupGeneration: Long,
+        val startupScope: CoroutineScope?,
+    )
+
+    override var lifecycleStopGeneration: Long = 0L
+        private set
+
+    /** Incremented on an accepted deselection or address move so a refresh arm queued across it is dropped. */
+    private var selectionGeneration = 0L
+
+    /**
+     * Incremented when a lifecycle stop or a [disconnect] completes, so a refresh arm that ran inside either is
+     * dropped, as the shared service's stop generation does.
+     */
+    private var stopGeneration = 0L
+
+    override fun stopLinkAdmission() {
+        startupScope = null
+        lifecycleStopGeneration++
+        stopGeneration++
+        gattCacheInvalidationRequest.value = null
+        linkAdmission.value = LinkAdmissionState.Stopped
+    }
+
+    override fun installStartupScope(scope: CoroutineScope, isCurrentStartupScope: () -> Boolean): Boolean {
+        if (!isCurrentStartupScope()) {
+            return false
+        }
+        startupScope = scope
+        installedStartupScopes += scope
+        if (linkAdmission.value == LinkAdmissionState.Stopped) {
+            linkAdmission.value = LinkAdmissionState.Pending(null)
+        }
+        return true
+    }
+
+    override fun beginLinkAdmission(address: String?) {
+        linkAdmission.value = LinkAdmissionState.Pending(address)
+    }
+
+    override fun completeLinkAdmission(address: String) {
+        linkAdmission.value = LinkAdmissionState.Ready(address)
+    }
+
+    override fun failLinkAdmission(address: String?) {
+        linkAdmission.value = LinkAdmissionState.Failed(address)
+    }
+
+    override fun transitionLinkAdmission(expectedCurrent: LinkAdmissionState, next: LinkAdmissionState): Boolean {
+        if (linkAdmission.value != expectedCurrent) return false
+        linkAdmission.value = next
+        return true
+    }
+
+    override fun claimLinkAdmission(next: LinkAdmissionState): LinkAdmissionState? {
+        val current = linkAdmission.value
+        if (current == LinkAdmissionState.Stopped) return null
+        linkAdmission.value = next
+        return current
+    }
+
+    override fun claimStartupAdmission(
+        address: String,
+        startupGeneration: Long,
+        startupScope: CoroutineScope?,
+    ): Boolean {
+        startupAdmissionClaims += StartupAdmissionClaim(address, startupGeneration, startupScope)
+        val current = linkAdmission.value
+        val readyForAnotherRadio = current is LinkAdmissionState.Ready && current.address != address
+        if (
+            this.startupScope !== startupScope ||
+            current == LinkAdmissionState.Stopped ||
+            readyForAnotherRadio ||
+            currentDeviceAddressFlow.value != address
+        ) {
+            return false
+        }
+        linkAdmission.value = LinkAdmissionState.Pending(address, startupGeneration)
+        return true
+    }
 
     override val sessionGeneration: StateFlow<Long>
         field: MutableStateFlow<Long> = MutableStateFlow(0L)
@@ -134,16 +238,44 @@ class FakeRadioInterfaceService(val serviceScope: CoroutineScope = MainScope()) 
     /** Runs at the start of every [disconnect]. */
     var onDisconnect: suspend () -> Unit = {}
 
+    /** Runs inside every GATT cache invalidation request, so a test can stop or drain from it; it may suspend. */
+    var onRequestGattCacheInvalidation: suspend (String) -> Unit = {}
+
     override fun connect() {
         connectCount++
         onConnect()
         if (connectAdmitsSession && activeSession.value == null) admitSelectedSession()
     }
 
-    override suspend fun disconnect() {
+    override suspend fun disconnect(): CarriedGattCacheRefresh? {
         disconnectCount++
+        val captured = gattCacheInvalidationRequest.value
         onDisconnect()
         revokeActiveSession()
+        stopGeneration++
+        // The stop hands back the request only when the one it captured at entry is still the stored one after the
+        // drain: a request armed or cleared while the stop ran belongs to its own armer, never to the stop. This is
+        // the identity and pending re-check the real service runs after closing its link, so a test cannot pass on
+        // a transfer production does not make. The fake binds no links and re-offers nothing, so a carried request
+        // always keeps its transfer budget.
+        val carried = gattCacheInvalidationRequest.value?.takeIf { it === captured }
+        gattCacheInvalidationRequest.value = null
+        return carried?.let { CarriedGattCacheRefresh(it.address, reOffered = false) }
+    }
+
+    /** Number of [connectSelected] calls; every invocation counts, before the real service's selection check. */
+    var connectSelectedCalls: Int = 0
+        private set
+
+    /** Runs inside every [connectSelected] with the requested address, when set. */
+    var onConnectSelected: (suspend (String) -> Unit)? = null
+
+    override suspend fun connectSelected(expectedDeviceAddress: String) {
+        connectSelectedCalls++
+        onConnectSelected?.invoke(expectedDeviceAddress)
+        if (getDeviceAddress() == expectedDeviceAddress && linkAdmission.value.isReadyFor(expectedDeviceAddress)) {
+            connect()
+        }
     }
 
     override fun getDeviceAddress(): String? = currentDeviceAddressFlow.value
@@ -157,13 +289,34 @@ class FakeRadioInterfaceService(val serviceScope: CoroutineScope = MainScope()) 
     override fun setDeviceAddress(deviceAddr: String?): Boolean {
         deviceAddressRequests += deviceAddr
         val accepted = setDeviceAddressResult(deviceAddr)
-        if (accepted) currentDeviceAddressFlow.value = deviceAddr
+        if (accepted) {
+            val previousSelection = selectedTarget(currentDeviceAddressFlow.value)
+            val selected = selectedTarget(deviceAddr)
+            currentDeviceAddressFlow.value = deviceAddr
+            if (selected == null || selected != previousSelection) selectionGeneration++
+            // A pending refresh belongs to its selected radio: a deselect or address move ends it, while reselecting
+            // the same target keeps it, as SharedRadioInterfaceService does at selection publication.
+            val request = gattCacheInvalidationRequest.value
+            if (request != null && request.address != selected) {
+                gattCacheInvalidationRequest.compareAndSet(request, null)
+            }
+            if (deviceAddr == null && linkAdmission.value != LinkAdmissionState.Stopped) {
+                linkAdmission.value = LinkAdmissionState.Pending(null)
+            }
+        }
         return accepted
+    }
+
+    private fun selectedTarget(deviceAddr: String?): String? = deviceAddr?.takeUnless {
+        it.isBlank() || it == NO_DEVICE_SELECTED
     }
 
     private fun admitSelectedSession() {
         val address = currentDeviceAddressFlow.value ?: return
         check(open == null) { "Cannot admit a fake transport while the previous session is still draining" }
+        // Snapshot before the session publishes, as the shared service does: a request armed while the admission
+        // publishes belongs to its own armer, so only the captured one can be spent by this admission.
+        val captured = gattCacheInvalidationRequest.value
         val generation = sessionGeneration.value + 1
         sessionGeneration.value = generation
         val context = RadioSessionContext(generation, address)
@@ -173,6 +326,11 @@ class FakeRadioInterfaceService(val serviceScope: CoroutineScope = MainScope()) 
                 CoroutineScope(serviceScope.coroutineContext + SupervisorJob(serviceScope.coroutineContext.job)),
             )
         activeSession.value = context
+        // The admission spends the refresh bound to the radio being admitted, as the shared service ends the bound
+        // request on session admission; a request for another radio or armed after the snapshot stays pending.
+        if (captured != null && captured.address == address) {
+            gattCacheInvalidationRequest.compareAndSet(captured, null)
+        }
     }
 
     private suspend fun revokeActiveSession() {
@@ -256,13 +414,34 @@ class FakeRadioInterfaceService(val serviceScope: CoroutineScope = MainScope()) 
         return true
     }
 
-    private val gattCacheInvalidationRequestedState = atomic(false)
+    /** The armed GATT cache invalidation request; identity tells a fresh arm apart from the one a stop captured. */
+    private class GattCacheInvalidationRequest(val address: String)
 
-    /** Whether [requestGattCacheInvalidationOnNextConnect] was called. */
-    val gattCacheInvalidationRequested: Boolean
-        get() = gattCacheInvalidationRequestedState.value
+    private val gattCacheInvalidationRequest = atomic<GattCacheInvalidationRequest?>(null)
 
-    override fun requestGattCacheInvalidationOnNextConnect() {
-        gattCacheInvalidationRequestedState.value = true
+    /** The address [requestGattCacheInvalidationOnNextConnect] armed, or null when no request is pending. */
+    val gattCacheInvalidationRequestedFor: String?
+        get() = gattCacheInvalidationRequest.value?.address
+
+    override val pendingGattCacheInvalidationAddress: String?
+        get() = gattCacheInvalidationRequest.value?.address
+
+    override suspend fun requestGattCacheInvalidationOnNextConnect(
+        address: String,
+        expectedLifecycleStopGeneration: Long?,
+        reOffered: Boolean,
+    ) {
+        if (expectedLifecycleStopGeneration != null && expectedLifecycleStopGeneration != lifecycleStopGeneration) {
+            return
+        }
+        val selectionAtCall = selectionGeneration
+        val stopAtCall = stopGeneration
+        onRequestGattCacheInvalidation(address)
+        // A stop or a disconnect that ran inside the hook overtook the arm, as the shared service re-checks after its
+        // link call: the request is neither stored nor handed back by that stop.
+        if (selectionGeneration != selectionAtCall || stopGeneration != stopAtCall) return
+        // The fake models no link handoff, so the carried request's transfer budget has no observable effect here;
+        // the parameter exists so controller flows re-arm carried requests through this same entry point.
+        gattCacheInvalidationRequest.value = GattCacheInvalidationRequest(address)
     }
 }

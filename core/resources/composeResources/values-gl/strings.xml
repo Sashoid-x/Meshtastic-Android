@@ -212,7 +212,6 @@
     <string name="reset_to_defaults">Restablecer a por defecto</string>
     <!-- RINGTONE -->
     <!-- ROLE -->
-    <string name="role_client">Cliente</string>
     <!-- ROUTING -->
     <!-- SAVE -->
     <string name="save">Gardar</string>
@@ -266,5 +265,6 @@
     <!-- XR -->
     <string name="xr_link_clear">Limpar</string>
     <string name="xr_panel_close">Pechar</string>
+    <string name="xr_table_coverage_light">Claro</string>
     <string name="you">Ti</string>
 </resources>

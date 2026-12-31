@@ -75,8 +75,12 @@ class TableTrafficSource {
     val feed = MutableStateFlow<TableTrafficFeed?>(null)
 }
 
-/** Pins for the traffic layer: the last place each node was reported, put on the table by [place], null off it. */
-internal class TrafficPins(private val place: (LatLon) -> Vec3?) : SpatialTrafficScene {
+/**
+ * Pins for the traffic layer: the last place each node was reported, put on the table by [place], null off it, and the
+ * [light] of each node that stands as a tower.
+ */
+internal class TrafficPins(private val light: (Int) -> Vec3? = { null }, private val place: (LatLon) -> Vec3?) :
+    SpatialTrafficScene {
     private val coordinates = mutableMapOf<Int, LatLon>()
 
     /** Keeps the positions [packet] carries. */
@@ -89,7 +93,7 @@ internal class TrafficPins(private val place: (LatLon) -> Vec3?) : SpatialTraffi
 
     override fun pinPosition(nodeNum: Int): Vec3? = coordinates[nodeNum]?.let(place)
 
-    override fun antennaPosition(nodeNum: Int): Vec3? = null
+    override fun antennaPosition(nodeNum: Int): Vec3? = light(nodeNum)
 
     override fun baseGlow(nodeNum: Int): Float = 0f
 }
@@ -109,10 +113,15 @@ internal class PulseCues(private val gapSeconds: Double = TRAFFIC_CUE_GAP_SECOND
     }
 }
 
-/** Packet pulses flying from each sender to the connected radio, with a cue where each sets off. */
+/**
+ * Packet pulses flying from each sender to the connected radio, with a cue where each sets off, and rings rippling from
+ * the light of a tower that was heard.
+ */
 internal object TableTraffic : TableOverlay {
+    @Composable override fun parts(): TableOverlayParts = parts(null)
+
     @Composable
-    override fun parts(): TableOverlayParts {
+    override fun parts(input: TableInput?): TableOverlayParts {
         val feed = rememberXrAccessors().tableTrafficSource.feed.collectAsStateWithLifecycle().value
         var shown by rememberSaveable { mutableStateOf(true) }
         return TableOverlayParts(
@@ -121,7 +130,9 @@ internal object TableTraffic : TableOverlay {
                     ToggleChip(stringResource(Res.string.xr_table_traffic), shown) { shown = !shown }
                 }
             },
-            entities = { stage, ground -> if (feed != null && shown) TrafficEntities(feed, stage, ground) },
+            entities = { stage, ground ->
+                if (feed != null && shown) TrafficEntities(feed, stage, ground)
+            },
         )
     }
 }
@@ -131,6 +142,7 @@ private fun TrafficEntities(feed: TableTrafficFeed, stage: TableStage?, ground: 
     val session = LocalSession.current ?: return
     val cacheDir = LocalContext.current.cacheDir
     val audioEnabled by rememberUpdatedState(LocalSpatialCapabilities.current.isSpatialAudioEnabled)
+    val ripples = rememberSignalRingPool(session, stage)
     LaunchedEffect(session, stage, ground, feed) {
         val table = stage ?: return@LaunchedEffect
         val land = ground ?: return@LaunchedEffect
@@ -138,9 +150,12 @@ private fun TrafficEntities(feed: TableTrafficFeed, stage: TableStage?, ground: 
         var shared: SpatialAudioEngine? = null
         try {
             val engine = SessionAudio.acquire(session, cacheDir, ioDispatcher).also { shared = it }
-            val pins = TrafficPins {
-                if (land.circle.contains(it)) land.geometry.surfacePosition(it, PULSE_LIFT) else null
-            }
+            val light = { nodeNum: Int -> towerLight(table.shownNodes, nodeNum, land.geometry, land.circle) }
+            val tint = { nodeNum: Int -> light(nodeNum)?.tint }
+            val pins =
+                TrafficPins(light = { light(it)?.at }) {
+                    if (land.circle.contains(it)) land.geometry.surfacePosition(it, PULSE_LIFT) else null
+                }
             val traffic = SpatialTraffic(pins)
             val cues = PulseCues()
             var clock = 0.0
@@ -160,6 +175,7 @@ private fun TrafficEntities(feed: TableTrafficFeed, stage: TableStage?, ground: 
                         val frame = traffic.step(clock)
                         if (!table.isGone) {
                             dots.show(frame.pulses)
+                            ripples.rings?.show(frame.ringBursts, tint)
                             cues.cue(frame.pulses, clock)?.let {
                                 engine.play(SpatialCue.NodeHeard, dots.cueAt(it), audioEnabled)
                             }
@@ -170,6 +186,8 @@ private fun TrafficEntities(feed: TableTrafficFeed, stage: TableStage?, ground: 
         } finally {
             shared?.let(SessionAudio::release)
             dots.close()
+            // The rings outlive this ground: left on, they would hang over the bare table until the next one.
+            if (!table.isGone) ripples.rings?.show(emptyList()) { null }
         }
     }
 }
@@ -181,15 +199,19 @@ private class TrafficDots(
     private val dots: List<Entity>,
     private val ear: Entity,
 ) {
+    private val lit = BooleanArray(dots.size)
+
+    /** Moves a dot to each of [pulses]. A dot is switched only when it changes, so a quiet table writes nothing. */
     fun show(pulses: List<SpatialPulse>) {
         dots.forEachIndexed { index, dot ->
             val pulse = pulses.getOrNull(index)
-            if (pulse == null) {
-                dot.setEnabled(false)
-            } else {
+            if (pulse != null) {
                 dot.setPose(Pose(pulse.position.toVector()))
                 dot.setScale(pulse.size)
-                dot.setEnabled(true)
+            }
+            if (lit[index] != (pulse != null)) {
+                lit[index] = pulse != null
+                dot.setEnabled(pulse != null)
             }
         }
     }

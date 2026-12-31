@@ -56,15 +56,15 @@ class GlassesStatusManifestTest {
     }
 
     @Test
-    fun `the glasses status activity is disabled below API 34 where its display category is ignored`() {
+    fun `the glasses status activity is disabled below API 36`() {
         assertEquals("@bool/glasses_status_enabled", activity.enabledAttribute)
         assertEquals("false", glassesStatusEnabled("values"))
     }
 
     @Test
-    fun `the glasses status activity is enabled from API 34`() {
+    fun `the glasses status activity is enabled from API 36`() {
         assertEquals("@bool/glasses_status_enabled", activity.enabledAttribute)
-        assertEquals("true", glassesStatusEnabled("values-v34"))
+        assertEquals("true", glassesStatusEnabled("values-v36"))
     }
 
     @Test

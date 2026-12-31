@@ -30,7 +30,6 @@ import androidx.xr.runtime.math.Pose
 import androidx.xr.runtime.math.Quaternion
 import androidx.xr.runtime.math.Vector3
 import androidx.xr.runtime.math.Vector4
-import androidx.xr.scenecore.AlphaMode
 import androidx.xr.scenecore.CustomMesh
 import androidx.xr.scenecore.Entity
 import androidx.xr.scenecore.InputEvent
@@ -47,6 +46,7 @@ import androidx.xr.scenecore.scene
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import org.meshtastic.feature.map.terrain.spatial.SpatialNodeSnapshot
 import org.meshtastic.feature.map.terrain.spatial.SpatialVolumeFit
 import org.meshtastic.feature.map.terrain.spatial.SpatialWheelDrag
 import org.meshtastic.feature.map.terrain.spatial.SpatialWheelLayout
@@ -54,6 +54,9 @@ import org.meshtastic.feature.map.terrain.spatial.SpatialWheelMotion
 import org.meshtastic.feature.map.terrain.spatial.Vec3
 import org.meshtastic.feature.xr.scene.mainExecutor
 import org.meshtastic.feature.xr.scene.releaseEntity
+import org.meshtastic.feature.xr.scene.toVec3
+import org.meshtastic.feature.xr.scene.unlitMaterialOrNull
+import org.meshtastic.feature.xr.table.TableRay
 import java.util.concurrent.Executor
 import kotlin.math.PI
 
@@ -92,6 +95,10 @@ internal class TableStage(
     private var ground: (() -> Unit)? = null
     private var nodes: (() -> Unit)? = null
 
+    /** The nodes as the layer on the table draws them, up to a ground cell behind where they are now. */
+    var shownNodes: List<SpatialNodeSnapshot> = emptyList()
+        private set
+
     /** Set once the table is out of the scene: the frame loop can hold it a frame longer and must not turn it. */
     var isGone = false
         private set
@@ -125,12 +132,13 @@ internal class TableStage(
     }
 
     /**
-     * Puts a new node layer on the table, and takes the one it replaces off once the new one is there, so the table is
-     * never without. [remove] takes it off again.
+     * Puts a new node layer on the table, drawn from [shown], and takes the one it replaces off once the new one is
+     * there, so the table is never without. [remove] takes it off again.
      */
-    fun showNodes(remove: () -> Unit): Any {
+    fun showNodes(shown: List<SpatialNodeSnapshot>, remove: () -> Unit): Any {
         val replaced = nodes
         nodes = remove
+        shownNodes = shown
         replaced?.invoke()
         return remove
     }
@@ -140,6 +148,7 @@ internal class TableStage(
         val remove = nodes ?: return
         if (shown != null && shown !== remove) return
         nodes = null
+        shownNodes = emptyList()
         remove()
     }
 
@@ -173,7 +182,7 @@ internal fun rememberTableStage(
     // The wheel's input callbacks and its per-frame steps share one state, so both run on the main thread.
     LaunchedEffect(session, tipped, host) {
         // Before any entity: a cancel while this suspends would leave them in the scene with nothing to dispose them.
-        val material = KhronosUnlitMaterial.create(session, AlphaMode.OPAQUE)
+        val material = unlitMaterialOrNull(session) ?: return@LaunchedEffect
         material.setBaseColorFactor(Vector4(1f, 1f, 1f, 1f))
         val handle = createMesh(session, handleMeshData(TABLE_DISK_RADIUS))
         val grab = TableGrab()
@@ -310,6 +319,7 @@ private fun createPlate(session: Session, root: Entity, spec: PlateSpec, mainExe
             val seen = event.hitInfoList.firstOrNull()?.hitPosition ?: return@create
             // SceneCore reports the hit in activity space; the wheel and the ground read the plate's own frame.
             val hit = session.scene.activitySpace.transformPositionTo(seen, entity)
+            val from = session.scene.activitySpace.transformPositionTo(event.origin, entity)
             val seconds = event.timestamp / MILLIS_PER_SECOND
             when (event.action) {
                 InputEvent.Action.DOWN -> drag = SpatialWheelDrag(motion.grab(), hit.x, hit.z)
@@ -326,7 +336,8 @@ private fun createPlate(session: Session, root: Entity, spec: PlateSpec, mainExe
                 else -> Unit
             }
             pointerAction(event.action)?.let { action ->
-                hits.tryEmit(PlateHit(TablePointer(handOf(event.pointerType), action, hit.x, hit.z), motion.shown))
+                val pointer = TablePointer(handOf(event.pointerType), action, hit.x, hit.z)
+                hits.tryEmit(PlateHit(pointer, TableRay(from.toVec3(), hit.toVec3()), motion.shown))
             }
         },
     )
@@ -350,8 +361,8 @@ private fun handOf(pointer: InputEvent.Pointer): Int = when (pointer) {
     else -> HAND_OTHER
 }
 
-/** One hand's [pointer] on the plate, and the wheel's [yaw] in radians when it fell. */
-internal class PlateHit(val pointer: TablePointer, val yaw: Float)
+/** One hand's [pointer] on the plate, its [ray] in the plate's frame, and the wheel's [yaw] in radians when it fell. */
+internal class PlateHit(val pointer: TablePointer, val ray: TableRay, val yaw: Float)
 
 /** The plate's entity, the mesh it borrows, which is released after it, and the rays that hit it. */
 internal class Plate(val entity: Entity, val mesh: CustomMesh, val hits: MutableSharedFlow<PlateHit>)

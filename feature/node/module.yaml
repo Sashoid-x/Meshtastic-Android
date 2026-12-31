@@ -64,7 +64,3 @@ settings:
     compileSdk:
       apiLevel: 37
       minorApiLevel: 2
-
-# TODO: nonWebMain: implementation("io.github.sceneview:sceneview-compose:${libs.versions.sceneview.get()
-# TODO: exclude: exclude(group = "org.jetbrains.compose.desktop", module = "desktop-jvm-macos-arm64") - no dependency exclusions (KTC-923)
-# TODO: androidMain: implementation("io.github.sceneview:sceneview:${libs.versions.sceneview.get()
