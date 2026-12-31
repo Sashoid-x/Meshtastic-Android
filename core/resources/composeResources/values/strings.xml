@@ -61,6 +61,7 @@
     <string name="acknowledgements">Acknowledgements</string>
     <!-- ACTION -->
     <string name="action_attach">Attach</string>
+    <string name="action_audio_file">Audio file</string>
     <string name="action_copy_message">Copy message</string>
     <string name="action_delete_message">Delete message</string>
     <string name="action_file">File</string>

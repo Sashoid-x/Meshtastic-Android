@@ -271,6 +271,7 @@ fun MessageScreen(
 
     val openPhotoHostingLauncher = rememberOpenMultipleFilesLauncher(handleSelectedMediaUris)
     val openJunkDataMediaLauncher = rememberOpenMultipleDocumentsLauncher(handleSelectedMediaUris)
+    val openAudioHostingLauncher = rememberOpenMultipleDocumentsLauncher(handleSelectedMediaUris)
     val decodeMeshPicImage = rememberMeshPicImageDecoder()
     var pendingMeshPicImage by remember { mutableStateOf<MeshPicRawImage?>(null) }
     val openMeshPicImageLauncher = rememberOpenFileLauncher { uri ->
@@ -632,10 +633,16 @@ fun MessageScreen(
                     },
                     onPhotoHostingClick = {
                         if (photoHostingProvider == PhotoHostingProvider.JUNKDATA) {
-                            openJunkDataMediaLauncher(listOf("image/*", "video/*", "audio/*"))
+                            openJunkDataMediaLauncher(listOf("image/*", "video/*"))
                         } else {
                             openPhotoHostingLauncher("image/*")
                         }
+                    },
+                    onAudioHostingClick =
+                    if (photoHostingProvider == PhotoHostingProvider.JUNKDATA) {
+                        { openAudioHostingLauncher(listOf("audio/*")) }
+                    } else {
+                        null
                     },
                     onMeshPicClick = { openMeshPicImageLauncher("image/*") },
                     onMeshVoiceClick = { requestMeshVoicePermission() },

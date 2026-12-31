@@ -3486,4 +3486,5 @@
     </plurals>
     <string name="upload_photo_rate_limited">Хостинг временно ограничил загрузки. Повторите позже или выберите другого провайдера в настройках ADV.</string>
     <string name="upload_photo_unsupported_format">Хостинг не поддерживает этот формат изображения. Используйте JPEG или PNG.</string>
+    <string name="action_audio_file">Аудиофайл</string>
 </resources>

@@ -46,6 +46,7 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -234,33 +235,76 @@ actual fun rememberOpenDocumentTreeLauncher(onTreeUriSelect: (CommonUri?) -> Uni
     return remember(launcher) { { launcher.launch(null) } }
 }
 
+// HyperOS 4 / Android 17 intercepts the legacy file picker with Mi File Manager and fails to deliver its result
+// (`deliverResultsIfNeeded` NPE). The system photo picker is a different surface and is not affected, so visual media
+// goes through it; documents remain the fallback for other MIME types and older devices without the photo picker.
+private const val MAX_PICKED_MEDIA = 6
+
+private fun isVisualMediaMimeType(mimeType: String): Boolean =
+    mimeType.startsWith("image/") || mimeType.startsWith("video/")
+
+private fun visualMediaRequest(mimeTypes: List<String>): PickVisualMediaRequest = PickVisualMediaRequest(
+    when {
+        mimeTypes.none { it.startsWith("video/") } -> ActivityResultContracts.PickVisualMedia.ImageOnly
+        mimeTypes.none { it.startsWith("image/") } -> ActivityResultContracts.PickVisualMedia.VideoOnly
+        else -> ActivityResultContracts.PickVisualMedia.ImageAndVideo
+    },
+)
+
 @Composable
 actual fun rememberOpenFileLauncher(onUriReceived: (CommonUri?) -> Unit): (mimeType: String) -> Unit {
-    val launcher =
-        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-            onUriReceived(uri?.let { it.toKmpUri() })
+    val visualLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            onUriReceived(uri?.toKmpUri())
         }
-    return remember(launcher) { { mimeType -> launcher.launch(mimeType) } }
+    val documentLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            onUriReceived(uri?.toKmpUri())
+        }
+    return remember(visualLauncher, documentLauncher) {
+        { mimeType ->
+            if (isVisualMediaMimeType(mimeType)) {
+                visualLauncher.launch(visualMediaRequest(listOf(mimeType)))
+            } else {
+                documentLauncher.launch(mimeType)
+            }
+        }
+    }
 }
 
 @Composable
 actual fun rememberOpenMultipleFilesLauncher(onUrisSelect: (List<CommonUri>) -> Unit): (mimeType: String) -> Unit {
     val launcher =
-        rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+        rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_PICKED_MEDIA)) { uris ->
             onUrisSelect(uris.map { it.toKmpUri() })
         }
-    return remember(launcher) { { mimeType -> launcher.launch(mimeType) } }
+    return remember(launcher) {
+        { mimeType -> launcher.launch(visualMediaRequest(listOf(mimeType))) }
+    }
 }
 
 @Composable
 actual fun rememberOpenMultipleDocumentsLauncher(
     onUrisSelect: (List<CommonUri>) -> Unit,
 ): (mimeTypes: List<String>) -> Unit {
-    val launcher =
+    val visualLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_PICKED_MEDIA)) { uris ->
+            onUrisSelect(uris.map { it.toKmpUri() })
+        }
+    val documentLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
             onUrisSelect(uris.map { it.toKmpUri() })
         }
-    return remember(launcher) { { mimeTypes -> launcher.launch(mimeTypes.toTypedArray()) } }
+    return remember(visualLauncher, documentLauncher) {
+        { mimeTypes ->
+            val visualOnly = mimeTypes.isNotEmpty() && mimeTypes.all(::isVisualMediaMimeType)
+            if (visualOnly) {
+                visualLauncher.launch(visualMediaRequest(mimeTypes))
+            } else {
+                documentLauncher.launch(mimeTypes.toTypedArray())
+            }
+        }
+    }
 }
 
 @Composable

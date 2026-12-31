@@ -76,6 +76,7 @@ import org.meshtastic.core.model.QuickChatAction
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.ack_relayed_by
 import org.meshtastic.core.resources.action_attach
+import org.meshtastic.core.resources.action_audio_file
 import org.meshtastic.core.resources.action_photo_hosting
 import org.meshtastic.core.resources.action_pixel_art
 import org.meshtastic.core.resources.alert_bell_text
@@ -452,6 +453,7 @@ fun MessageTopBar(
     onPinnedMessagesClick: (() -> Unit)? = null,
     onPixelArtClick: (() -> Unit)? = null,
     onPhotoHostingClick: (() -> Unit)? = null,
+    onAudioHostingClick: (() -> Unit)? = null,
     onMeshPicClick: (() -> Unit)? = null,
     onMeshVoiceClick: (() -> Unit)? = null,
     onOpenInPanel: (() -> Unit)? = null,
@@ -492,7 +494,7 @@ fun MessageTopBar(
         }
         val showAttachButton =
             (pixelArtEnabled && onPixelArtClick != null) ||
-                (photoHostingEnabled && onPhotoHostingClick != null) ||
+                (photoHostingEnabled && (onPhotoHostingClick != null || onAudioHostingClick != null)) ||
                 (meshPicEnabled && onMeshPicClick != null) ||
                 (meshVoiceEnabled && onMeshVoiceClick != null)
         if (showAttachButton) {
@@ -503,6 +505,7 @@ fun MessageTopBar(
                 meshVoiceEnabled = meshVoiceEnabled,
                 onPixelArtClick = onPixelArtClick,
                 onPhotoHostingClick = onPhotoHostingClick,
+                onAudioHostingClick = onAudioHostingClick,
                 onMeshPicClick = onMeshPicClick,
                 onMeshVoiceClick = onMeshVoiceClick,
             )
@@ -538,6 +541,7 @@ private fun AttachmentMenuButton(
     meshVoiceEnabled: Boolean,
     onPixelArtClick: (() -> Unit)?,
     onPhotoHostingClick: (() -> Unit)?,
+    onAudioHostingClick: (() -> Unit)? = null,
     onMeshPicClick: (() -> Unit)? = null,
     onMeshVoiceClick: (() -> Unit)? = null,
 ) {
@@ -568,6 +572,16 @@ private fun AttachmentMenuButton(
                         onPhotoHostingClick()
                     },
                     leadingIcon = { Icon(imageVector = MeshtasticIcons.Upload, contentDescription = null) },
+                )
+            }
+            if (photoHostingEnabled && onAudioHostingClick != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.action_audio_file)) },
+                    onClick = {
+                        attachMenuExpanded = false
+                        onAudioHostingClick()
+                    },
+                    leadingIcon = { Icon(imageVector = MeshtasticIcons.AttachFile, contentDescription = null) },
                 )
             }
             if (meshPicEnabled && onMeshPicClick != null) {
