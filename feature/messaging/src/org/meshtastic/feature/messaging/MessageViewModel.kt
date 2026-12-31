@@ -153,12 +153,12 @@ class MessageViewModel(
     private val messageTranslationService: MessageTranslationService,
     private val snackbarManager: SnackbarManager,
     private val adminController: AdminController? = null,
-    private val meshPicService: MeshPicService? = null,
-    private val junkDataService: JunkDataService? = null,
-    private val meshFilesService: MeshFilesService? = null,
-    private val imgbbService: ImgBBService? = null,
+    private val meshPicService: MeshPicService,
+    private val junkDataService: JunkDataService,
+    private val meshFilesService: MeshFilesService,
+    private val imgbbService: ImgBBService,
     private val transparentModeController: TransparentModeController,
-    val linkPreviewService: LinkPreviewService? = null,
+    val linkPreviewService: LinkPreviewService,
 ) : ViewModel() {
     @AssistedFactory
     @ViewModelAssistedFactoryKey(MessageViewModel::class)
@@ -715,30 +715,28 @@ class MessageViewModel(
         provider: PhotoHostingProvider,
     ): Result<String> = when (provider) {
         PhotoHostingProvider.MESHPIC ->
-            meshPicService?.uploadImage(
+            meshPicService.uploadImage(
                 imageBytes = imageBytes,
                 filename = fileName,
                 retentionHours = uiPrefs.meshpicRetention.value.hours,
-            ) ?: Result.failure(IllegalStateException("MeshPic service unavailable"))
+            )
 
         PhotoHostingProvider.JUNKDATA ->
-            junkDataService?.uploadImage(
+            junkDataService.uploadImage(
                 imageBytes = imageBytes,
                 filename = fileName,
                 retentionHours = uiPrefs.meshpicRetention.value.hours,
-            ) ?: Result.failure(IllegalStateException("JunkData service unavailable"))
+            )
 
-        PhotoHostingProvider.MESHAPP ->
-            meshFilesService?.uploadImage(imageBytes, fileName)
-                ?: Result.failure(IllegalStateException("MeshFiles service unavailable"))
+        PhotoHostingProvider.MESHAPP -> meshFilesService.uploadImage(imageBytes, fileName)
 
         PhotoHostingProvider.IMGBB ->
-            imgbbService?.uploadImage(
+            imgbbService.uploadImage(
                 imageBytes = imageBytes,
                 apiKey = uiPrefs.imgbbApiKey.value,
                 expiration = uiPrefs.imgbbExpiration.value,
                 filename = fileName,
-            ) ?: Result.failure(IllegalStateException("ImgBB service unavailable"))
+            )
 
         PhotoHostingProvider.DISABLED -> Result.failure(IllegalStateException("Photo hosting is disabled"))
     }

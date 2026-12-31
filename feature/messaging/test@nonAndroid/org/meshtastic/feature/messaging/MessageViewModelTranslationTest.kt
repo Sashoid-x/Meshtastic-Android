@@ -156,6 +156,11 @@ class MessageViewModelTranslationTest {
                 activeConversationTracker = ActiveConversationTracker(),
                 messageTranslationService = translationService,
                 snackbarManager = snackbarManager,
+                meshPicService = FakeMeshPicService,
+                junkDataService = FakeJunkDataService,
+                meshFilesService = FakeMeshFilesService,
+                imgbbService = FakeImgBBService,
+                linkPreviewService = FakeLinkPreviewService,
                 transparentModeController =
                 TransparentModeController(
                     FakeRadioConfigRepository(),

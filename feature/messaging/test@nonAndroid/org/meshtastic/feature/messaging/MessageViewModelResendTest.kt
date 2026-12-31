@@ -85,6 +85,11 @@ class MessageViewModelResendTest {
                 activeConversationTracker = ActiveConversationTracker(),
                 messageTranslationService = FakeMessageTranslationService(),
                 snackbarManager = SnackbarManager(),
+                meshPicService = FakeMeshPicService,
+                junkDataService = FakeJunkDataService,
+                meshFilesService = FakeMeshFilesService,
+                imgbbService = FakeImgBBService,
+                linkPreviewService = FakeLinkPreviewService,
                 transparentModeController =
                 TransparentModeController(
                     FakeRadioConfigRepository(),

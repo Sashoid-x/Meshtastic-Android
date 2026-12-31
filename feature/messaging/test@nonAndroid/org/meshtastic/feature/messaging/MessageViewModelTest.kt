@@ -121,6 +121,11 @@ class MessageViewModelTest {
                 activeConversationTracker = activeConversationTracker,
                 messageTranslationService = messageTranslationService,
                 snackbarManager = snackbarManager,
+                meshPicService = FakeMeshPicService,
+                junkDataService = FakeJunkDataService,
+                meshFilesService = FakeMeshFilesService,
+                imgbbService = FakeImgBBService,
+                linkPreviewService = FakeLinkPreviewService,
                 transparentModeController =
                 TransparentModeController(
                     transparentConfig,
