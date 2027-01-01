@@ -77,8 +77,8 @@ private const val MAX_HOUR_OF_DAY = 23
 class AutomationBuilderViewModel(
     @Assisted val route: AutomationRoute.AutomationBuilder? = null,
     private val repository: AutomationRepository,
-    nodeRepository: NodeRepository? = null,
-    private val actionExecutor: ActionExecutor? = null,
+    nodeRepository: NodeRepository,
+    private val actionExecutor: ActionExecutor,
 ) : ViewModel() {
 
     val ruleId: String?
@@ -87,7 +87,7 @@ class AutomationBuilderViewModel(
     val templateId: String?
         get() = route?.templateId
 
-    val nodes: StateFlow<Map<Int, Node>> = nodeRepository?.nodeDBbyNum ?: MutableStateFlow(emptyMap())
+    val nodes: StateFlow<Map<Int, Node>> = nodeRepository.nodeDBbyNum
 
     private val _uiState =
         MutableStateFlow(
@@ -325,11 +325,11 @@ class AutomationBuilderViewModel(
                         contactKey = "0^all",
                     )
                 val description =
-                    actionExecutor?.execute(
+                    actionExecutor.execute(
                         action = action,
                         event = sampleEvent,
                         dryRun = false,
-                    ) ?: "Action executed successfully"
+                    )
                 _uiState.update { it.copy(testActionResult = description) }
             } catch (e: CancellationException) {
                 throw e

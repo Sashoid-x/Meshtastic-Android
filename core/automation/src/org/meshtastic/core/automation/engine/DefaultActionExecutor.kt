@@ -46,24 +46,22 @@ private const val HEX_NODE_ID_LENGTH = 8
 class DefaultActionExecutor(
     private val sendMessageUseCase: SendMessageUseCase,
     private val notificationManager: MeshNotificationManager,
-    private val messagingController: MessagingController? = null,
-    private val audioSpeaker: AutomationAudioSpeaker? = null,
-    private val nodeRepository: NodeRepository? = null,
-    private val buildConfigProvider: BuildConfigProvider? = null,
+    private val messagingController: MessagingController,
+    private val audioSpeaker: AutomationAudioSpeaker,
+    private val nodeRepository: NodeRepository,
+    private val buildConfigProvider: BuildConfigProvider,
 ) : ActionExecutor {
 
     private fun nodeIdFromNum(num: Int): String =
         "!${num.toUInt().toString(HEX_RADIX).padStart(HEX_NODE_ID_LENGTH, '0')}"
 
     private fun enrichEvent(event: TriggerEvent): TriggerEvent {
-        val appVersion = event.appVersion ?: buildConfigProvider?.versionName ?: "2.8.3"
-        val totalNodes = event.totalNodes ?: nodeRepository?.nodeDBbyNum?.value?.size ?: 0
-        val directNodes =
-            event.directNodes ?: nodeRepository?.nodeDBbyNum?.value?.values?.count { it.hopsAway == 0 } ?: 0
-        val onlineNodes = event.onlineNodes ?: nodeRepository?.nodeDBbyNum?.value?.values?.count { it.isOnline } ?: 0
-        val recentNodes =
-            event.recentNodes ?: nodeRepository?.nodeDBbyNum?.value?.values?.count { it.lastHeard != 0 } ?: 0
-        val uptime = event.uptimeSeconds ?: nodeRepository?.localStats?.value?.uptime_seconds?.toLong() ?: 0L
+        val appVersion = event.appVersion ?: buildConfigProvider.versionName
+        val totalNodes = event.totalNodes ?: nodeRepository.nodeDBbyNum.value.size
+        val directNodes = event.directNodes ?: nodeRepository.nodeDBbyNum.value.values.count { it.hopsAway == 0 }
+        val onlineNodes = event.onlineNodes ?: nodeRepository.nodeDBbyNum.value.values.count { it.isOnline }
+        val recentNodes = event.recentNodes ?: nodeRepository.nodeDBbyNum.value.values.count { it.lastHeard != 0 }
+        val uptime = event.uptimeSeconds ?: nodeRepository.localStats.value.uptime_seconds.toLong()
         val features = event.features ?: "LoRa, MQTT, Automation"
 
         return event.copy(
@@ -157,8 +155,7 @@ class DefaultActionExecutor(
             }
 
             is AutomationAction.RequestPosition -> {
-                val controller =
-                    messagingController ?: throw ActionExecutionException("skipped: messagingController not available")
+                val controller = messagingController
                 Logger.i { "Automation executing RequestPosition for node ${action.destNodeId}" }
                 controller.sendMessage(
                     DataPacket(
@@ -173,8 +170,7 @@ class DefaultActionExecutor(
             }
 
             is AutomationAction.RequestTelemetry -> {
-                val controller =
-                    messagingController ?: throw ActionExecutionException("skipped: messagingController not available")
+                val controller = messagingController
                 Logger.i { "Automation executing RequestTelemetry for node ${action.destNodeId}" }
                 val telemetry = Telemetry.Builder().also { it.device_metrics = DeviceMetrics.Builder().build() }.build()
                 controller.sendMessage(
@@ -190,8 +186,7 @@ class DefaultActionExecutor(
             }
 
             is AutomationAction.SendTraceroute -> {
-                val controller =
-                    messagingController ?: throw ActionExecutionException("skipped: messagingController not available")
+                val controller = messagingController
                 Logger.i { "Automation executing SendTraceroute to node ${action.destNodeId}" }
                 controller.sendMessage(
                     DataPacket(
@@ -226,13 +221,13 @@ class DefaultActionExecutor(
             }
 
             is AutomationAction.PlayAlarm -> {
-                val speaker = audioSpeaker ?: throw ActionExecutionException("skipped: audioSpeaker not available")
+                val speaker = audioSpeaker
                 Logger.i { "Automation executing PlayAlarm (${action.alarmType}, duration=${action.durationSeconds}s)" }
                 speaker.playAlarm(action.alarmType, action.durationSeconds)
             }
 
             is AutomationAction.SpeakText -> {
-                val speaker = audioSpeaker ?: throw ActionExecutionException("skipped: audioSpeaker not available")
+                val speaker = audioSpeaker
                 val resolvedText = TemplateResolver.resolve(action.text, resolvedEvent)
                 // P1-14: Log length only
                 Logger.i { "Automation executing SpeakText (length: ${resolvedText.length})" }
@@ -240,13 +235,13 @@ class DefaultActionExecutor(
             }
 
             is AutomationAction.PlaySound -> {
-                val speaker = audioSpeaker ?: throw ActionExecutionException("skipped: audioSpeaker not available")
+                val speaker = audioSpeaker
                 Logger.i { "Automation executing PlaySound: ${action.soundId}" }
                 speaker.playSound(action.soundId)
             }
 
             is AutomationAction.VibrateDevice -> {
-                val speaker = audioSpeaker ?: throw ActionExecutionException("skipped: audioSpeaker not available")
+                val speaker = audioSpeaker
                 Logger.i { "Automation executing VibrateDevice: ${action.pattern}" }
                 speaker.vibrate(action.pattern, action.durationMs)
             }
@@ -257,8 +252,7 @@ class DefaultActionExecutor(
                     Logger.w { "Automation SendReaction skipped: reaction requires a target message" }
                     throw ActionExecutionException("skipped: reaction requires an incoming message to reply to")
                 }
-                val controller =
-                    messagingController ?: throw ActionExecutionException("skipped: messagingController not available")
+                val controller = messagingController
 
                 val targetContactKey =
                     when {
@@ -278,9 +272,8 @@ class DefaultActionExecutor(
             }
 
             is AutomationAction.BroadcastLocation -> {
-                val controller =
-                    messagingController ?: throw ActionExecutionException("skipped: messagingController not available")
-                val myPos = nodeRepository?.ourNodeInfo?.value?.position
+                val controller = messagingController
+                val myPos = nodeRepository.ourNodeInfo.value?.position
                 val myLat = myPos?.latitude_i?.let { ModelPosition.degD(it) }
                 val myLon = myPos?.longitude_i?.let { ModelPosition.degD(it) }
                 val lat = resolvedEvent.latitude ?: myLat
@@ -311,7 +304,7 @@ class DefaultActionExecutor(
             }
 
             is AutomationAction.CopyToClipboard -> {
-                val speaker = audioSpeaker ?: throw ActionExecutionException("skipped: audioSpeaker not available")
+                val speaker = audioSpeaker
                 val resolvedText = TemplateResolver.resolve(action.text, resolvedEvent)
                 // P1-14: Log length only
                 Logger.i { "Automation executing CopyToClipboard (length: ${resolvedText.length})" }

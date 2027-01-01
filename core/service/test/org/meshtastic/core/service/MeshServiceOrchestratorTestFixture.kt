@@ -18,11 +18,22 @@ package org.meshtastic.core.service
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import org.meshtastic.core.automation.engine.ActionExecutor
+import org.meshtastic.core.automation.engine.AutomationEngine
+import org.meshtastic.core.automation.engine.TriggerEvent
+import org.meshtastic.core.automation.model.AutomationAction
+import org.meshtastic.core.automation.model.AutomationLog
+import org.meshtastic.core.automation.model.AutomationRule
+import org.meshtastic.core.automation.model.AutomationTrigger
+import org.meshtastic.core.automation.repository.AutomationRepository
+import org.meshtastic.core.automation.trigger.TriggerSource
 import org.meshtastic.core.di.CoroutineDispatchers
 import org.meshtastic.core.meshbridge.MeshBridgeIntegration
 import org.meshtastic.core.meshbridge.MeshBridgeServerManager
@@ -80,6 +91,39 @@ abstract class MeshServiceOrchestratorTestFixture {
     internal val dispatchers =
         CoroutineDispatchers(io = testDispatcher, main = testDispatcher, default = testDispatcher)
 
+    internal val automationEngine =
+        AutomationEngine(
+            repository =
+            object : AutomationRepository {
+                override fun observeRules(): Flow<List<AutomationRule>> = emptyFlow()
+
+                override fun observeEnabledRules(): Flow<List<AutomationRule>> = emptyFlow()
+
+                override suspend fun getRule(id: String): AutomationRule? = null
+
+                override suspend fun saveRule(rule: AutomationRule) = Unit
+
+                override suspend fun deleteRule(id: String) = Unit
+
+                override suspend fun setEnabled(id: String, enabled: Boolean) = Unit
+
+                override suspend fun recordFire(id: String, timestamp: Long) = Unit
+
+                override fun observeLogs(ruleId: String, limit: Int): Flow<List<AutomationLog>> = emptyFlow()
+
+                override suspend fun addLog(log: AutomationLog) = Unit
+            },
+            triggerSource =
+            object : TriggerSource {
+                override fun flowFor(trigger: AutomationTrigger): Flow<TriggerEvent> = emptyFlow()
+            },
+            actionExecutor =
+            object : ActionExecutor {
+                override suspend fun execute(action: AutomationAction, event: TriggerEvent, dryRun: Boolean): String =
+                    ""
+            },
+        )
+
     /** Stubs the shared flow dependencies used by every test and returns an orchestrator. */
     @OptIn(ExperimentalCoroutinesApi::class)
     internal fun createOrchestrator(
@@ -111,6 +155,7 @@ abstract class MeshServiceOrchestratorTestFixture {
             dispatchers = dispatchers,
             localNetworkAccess = localNetworkAccess,
             lastBleNodeRecorder = {},
+            automationEngine = automationEngine,
             deviceSwitchLock = deviceSwitchMutexHolder,
         )
     }

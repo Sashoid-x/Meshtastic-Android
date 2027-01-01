@@ -33,6 +33,7 @@ import org.meshtastic.core.automation.model.AutomationRule
 import org.meshtastic.core.automation.model.AutomationTrigger
 import org.meshtastic.core.automation.repository.AutomationRepository
 import org.meshtastic.core.navigation.AutomationRoute
+import org.meshtastic.core.testing.node.FakeNodeRepository
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -76,6 +77,8 @@ class AutomationBuilderViewModelTest {
                 "Preview: ${action::class.simpleName}"
         }
 
+    private val fakeNodeRepository = FakeNodeRepository()
+
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
@@ -89,7 +92,12 @@ class AutomationBuilderViewModelTest {
 
     @Test
     fun `new rule builder initializes with clean state`() = runTest(testDispatcher) {
-        val viewModel = AutomationBuilderViewModel(repository = fakeRepo)
+        val viewModel =
+            AutomationBuilderViewModel(
+                repository = fakeRepo,
+                nodeRepository = fakeNodeRepository,
+                actionExecutor = fakeActionExecutor,
+            )
 
         val state = viewModel.uiState.value
         assertEquals(false, state.isDirty)
@@ -103,6 +111,8 @@ class AutomationBuilderViewModelTest {
             AutomationBuilderViewModel(
                 route = AutomationRoute.AutomationBuilder(templateId = "panic_button"),
                 repository = fakeRepo,
+                nodeRepository = fakeNodeRepository,
+                actionExecutor = fakeActionExecutor,
             )
 
         val state = viewModel.uiState.value
@@ -118,6 +128,8 @@ class AutomationBuilderViewModelTest {
             AutomationBuilderViewModel(
                 route = AutomationRoute.AutomationBuilder(templateId = "auto_responder"),
                 repository = fakeRepo,
+                nodeRepository = fakeNodeRepository,
+                actionExecutor = fakeActionExecutor,
             )
 
         val state = viewModel.uiState.value
@@ -129,7 +141,12 @@ class AutomationBuilderViewModelTest {
 
     @Test
     fun `mutations set isDirty to true`() = runTest(testDispatcher) {
-        val viewModel = AutomationBuilderViewModel(repository = fakeRepo)
+        val viewModel =
+            AutomationBuilderViewModel(
+                repository = fakeRepo,
+                nodeRepository = fakeNodeRepository,
+                actionExecutor = fakeActionExecutor,
+            )
 
         viewModel.setName("My Custom Rule")
         assertEquals(true, viewModel.uiState.value.isDirty)
@@ -140,7 +157,12 @@ class AutomationBuilderViewModelTest {
 
     @Test
     fun `validation catches empty name and empty actions`() = runTest(testDispatcher) {
-        val viewModel = AutomationBuilderViewModel(repository = fakeRepo)
+        val viewModel =
+            AutomationBuilderViewModel(
+                repository = fakeRepo,
+                nodeRepository = fakeNodeRepository,
+                actionExecutor = fakeActionExecutor,
+            )
 
         // Clear default action
         viewModel.removeAction(0)
@@ -153,7 +175,12 @@ class AutomationBuilderViewModelTest {
 
     @Test
     fun `validation catches invalid cron expression in schedule trigger`() = runTest(testDispatcher) {
-        val viewModel = AutomationBuilderViewModel(repository = fakeRepo)
+        val viewModel =
+            AutomationBuilderViewModel(
+                repository = fakeRepo,
+                nodeRepository = fakeNodeRepository,
+                actionExecutor = fakeActionExecutor,
+            )
         viewModel.setName("Cron Rule")
         viewModel.setTrigger(AutomationTrigger.Schedule(cronExpression = "invalid cron"))
 
@@ -166,6 +193,7 @@ class AutomationBuilderViewModelTest {
         val viewModel =
             AutomationBuilderViewModel(
                 repository = fakeRepo,
+                nodeRepository = fakeNodeRepository,
                 actionExecutor = fakeActionExecutor,
             )
 
@@ -177,7 +205,12 @@ class AutomationBuilderViewModelTest {
 
     @Test
     fun `saveRule persists rule to repository and resets isDirty`() = runTest(testDispatcher) {
-        val viewModel = AutomationBuilderViewModel(repository = fakeRepo)
+        val viewModel =
+            AutomationBuilderViewModel(
+                repository = fakeRepo,
+                nodeRepository = fakeNodeRepository,
+                actionExecutor = fakeActionExecutor,
+            )
         viewModel.setName("Saved Rule")
 
         var savedCallbackCalled = false

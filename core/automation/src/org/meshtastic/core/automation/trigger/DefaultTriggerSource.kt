@@ -515,10 +515,6 @@ class DefaultTriggerSource(
     private fun createScheduleFlow(trigger: AutomationTrigger.Schedule): Flow<TriggerEvent> = flow {
         val cron = CronExpression.parse(trigger.cronExpression.trim())
         if (cron == null) {
-            while (currentCoroutineContext().isActive) {
-                delay(SCHEDULE_INTERVAL_MS)
-                emit(TriggerEvent())
-            }
             return@flow
         }
         val tz = TimeZone.currentSystemDefault()

@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
+import org.meshtastic.core.automation.engine.AutomationEngine
 import org.meshtastic.core.common.database.DatabaseManager
 import org.meshtastic.core.common.util.handledLaunch
 import org.meshtastic.core.common.util.isValidDeviceAddress
@@ -88,7 +89,7 @@ class MeshServiceOrchestrator(
     private val dispatchers: CoroutineDispatchers,
     private val localNetworkAccess: LocalNetworkAccess,
     private val lastBleNodeRecorder: LastBleNodeRecorder,
-    private val automationEngine: org.meshtastic.core.automation.engine.AutomationEngine? = null,
+    private val automationEngine: AutomationEngine,
     deviceSwitchLock: DeviceSwitchMutex,
 ) {
     // Per-start coroutine scope. A fresh scope is created on each start() and cancelled on stop(), so all collectors
@@ -286,7 +287,7 @@ class MeshServiceOrchestrator(
 
         serviceNotifications.initChannels()
         connectionManager.updateStatusNotification()
-        automationEngine?.start(newScope)
+        automationEngine.start(newScope)
 
         // Observe TAK server pref to start/stop
         takPrefs.isTakServerEnabled
@@ -389,7 +390,7 @@ class MeshServiceOrchestrator(
         disconnectJob.start()
         takServerIntegration.stop()
         meshBridgeIntegration.stop()
-        automationEngine?.stop()
+        automationEngine.stop()
         radioInterfaceService.stopLinkAdmission()
     }
 }

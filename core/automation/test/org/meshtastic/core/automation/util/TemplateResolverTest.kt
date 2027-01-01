@@ -46,11 +46,11 @@ class TemplateResolverTest {
             )
 
         val template =
-            "Node {node_name} ({node_id}) sent '{text}' with emoji {emoji}. Battery: {battery_level}%, Temp: {temperature}, Distance: {distance_km}, Hops: {hops}"
+            "Node {node_name} ({node_id}) sent '{text}'/'{message_text}' with emoji {emoji}. Battery: {battery_level}%, Temp: {temperature}, Distance: {distance_km}, Hops: {hops}"
         val resolved = TemplateResolver.resolve(template, event)
 
         assertEquals(
-            "Node Base Station (12345678) sent 'Hello mesh!' with emoji 🚨. Battery: 85%, Temp: 22.5°C, Distance: 2.5 km, Hops: 2",
+            "Node Base Station (12345678) sent 'Hello mesh!'/'Hello mesh!' with emoji 🚨. Battery: 85%, Temp: 22.5°C, Distance: 2.5 km, Hops: 2",
             resolved,
         )
     }

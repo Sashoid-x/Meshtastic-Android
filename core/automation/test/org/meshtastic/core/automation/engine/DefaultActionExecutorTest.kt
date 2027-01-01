@@ -21,6 +21,8 @@ import okio.ByteString
 import org.meshtastic.core.automation.model.AutomationAction
 import org.meshtastic.core.repository.usecase.SendMessageOutcome
 import org.meshtastic.core.repository.usecase.SendMessageUseCase
+import org.meshtastic.core.testing.node.FakeNodeRepository
+import org.meshtastic.core.testing.platform.FakeBuildConfigProvider
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -49,6 +51,21 @@ class DefaultActionExecutorTest {
 
     private val fakeNotificationManager = org.meshtastic.core.testing.platform.FakeMeshNotificationManager()
 
+    private val fakeNodeRepository = FakeNodeRepository()
+    private val fakeBuildConfigProvider = FakeBuildConfigProvider()
+
+    private fun createExecutor(
+        messagingController: org.meshtastic.core.repository.MessagingController = fakeMessagingController,
+        audioSpeaker: AutomationAudioSpeaker = fakeAudioSpeaker,
+    ): DefaultActionExecutor = DefaultActionExecutor(
+        sendMessageUseCase = fakeSendMessageUseCase,
+        notificationManager = fakeNotificationManager,
+        messagingController = messagingController,
+        audioSpeaker = audioSpeaker,
+        nodeRepository = fakeNodeRepository,
+        buildConfigProvider = fakeBuildConfigProvider,
+    )
+
     private val playedAlarms = mutableListOf<Pair<String, Int>>()
     private val fakeAudioSpeaker =
         object : AutomationAudioSpeaker {
@@ -67,7 +84,7 @@ class DefaultActionExecutorTest {
 
     @Test
     fun `dry-run returns descriptive strings without performing side-effects`() = runTest {
-        val executor = DefaultActionExecutor(fakeSendMessageUseCase, fakeNotificationManager)
+        val executor = createExecutor()
         val event = TriggerEvent(nodeId = 42, nodeName = "Repeater Alpha")
 
         val sendMsgPreview =
@@ -110,7 +127,7 @@ class DefaultActionExecutorTest {
 
     @Test
     fun `executing SendMessage invokes SendMessageUseCase with resolved template`() = runTest {
-        val executor = DefaultActionExecutor(fakeSendMessageUseCase, fakeNotificationManager)
+        val executor = createExecutor()
         val event = TriggerEvent(nodeId = 999, nodeName = "Sensor-1", batteryLevel = 85)
 
         executor.execute(
@@ -126,9 +143,23 @@ class DefaultActionExecutorTest {
     }
 
     @Test
-    fun `missing optional dependencies throw ActionExecutionException`() = runTest {
-        // audioSpeaker is null
-        val executor = DefaultActionExecutor(fakeSendMessageUseCase, fakeNotificationManager, audioSpeaker = null)
+    fun `audio speaker failures propagate as ActionExecutionException`() = runTest {
+        val failingSpeaker =
+            object : AutomationAudioSpeaker {
+                override fun playAlarm(alarmType: String, durationSeconds: Int): Unit =
+                    throw ActionExecutionException("alarm failed")
+
+                override fun playSound(soundId: String): Unit = throw ActionExecutionException("sound failed")
+
+                override fun speakText(text: String, speechRate: Float): Unit =
+                    throw ActionExecutionException("speech failed")
+
+                override fun vibrate(pattern: String, durationMs: Long): Unit =
+                    throw ActionExecutionException("vibrate failed")
+
+                override fun copyToClipboard(text: String): Unit = throw ActionExecutionException("clipboard failed")
+            }
+        val executor = createExecutor(audioSpeaker = failingSpeaker)
         val event = TriggerEvent(nodeId = 1)
 
         assertFailsWith<ActionExecutionException> {
@@ -165,8 +196,7 @@ class DefaultActionExecutorTest {
 
     @Test
     fun `audio speaker executes alarm when present`() = runTest {
-        val executor =
-            DefaultActionExecutor(fakeSendMessageUseCase, fakeNotificationManager, audioSpeaker = fakeAudioSpeaker)
+        val executor = createExecutor(audioSpeaker = fakeAudioSpeaker)
         val event = TriggerEvent(nodeId = 1)
 
         executor.execute(AutomationAction.PlayAlarm("siren", 7), event, dryRun = false)
@@ -177,12 +207,7 @@ class DefaultActionExecutorTest {
 
     @Test
     fun `SendReaction fails if replyId is 0 or absent`() = runTest {
-        val executor =
-            DefaultActionExecutor(
-                fakeSendMessageUseCase,
-                fakeNotificationManager,
-                messagingController = fakeMessagingController,
-            )
+        val executor = createExecutor(messagingController = fakeMessagingController)
         val event = TriggerEvent(nodeId = 1, packetId = 0)
 
         assertFailsWith<ActionExecutionException> {
@@ -192,12 +217,7 @@ class DefaultActionExecutorTest {
 
     @Test
     fun `SendReaction sends to channel contactKey when replyId is present`() = runTest {
-        val executor =
-            DefaultActionExecutor(
-                fakeSendMessageUseCase,
-                fakeNotificationManager,
-                messagingController = fakeMessagingController,
-            )
+        val executor = createExecutor(messagingController = fakeMessagingController)
         val event = TriggerEvent(nodeId = 1, packetId = 42, contactKey = "0^all")
 
         executor.execute(AutomationAction.SendReaction(emoji = "👍"), event, dryRun = false)
@@ -211,12 +231,7 @@ class DefaultActionExecutorTest {
 
     @Test
     fun `SendReaction routes to destNodeId if specified in action`() = runTest {
-        val executor =
-            DefaultActionExecutor(
-                fakeSendMessageUseCase,
-                fakeNotificationManager,
-                messagingController = fakeMessagingController,
-            )
+        val executor = createExecutor(messagingController = fakeMessagingController)
         val event = TriggerEvent(nodeId = 1, packetId = 99, contactKey = "0^all")
 
         executor.execute(AutomationAction.SendReaction(emoji = "🔥", destNodeId = 0x1234), event, dryRun = false)
@@ -230,12 +245,7 @@ class DefaultActionExecutorTest {
 
     @Test
     fun `SendReaction resolves template variables in emoji`() = runTest {
-        val executor =
-            DefaultActionExecutor(
-                fakeSendMessageUseCase,
-                fakeNotificationManager,
-                messagingController = fakeMessagingController,
-            )
+        val executor = createExecutor(messagingController = fakeMessagingController)
         val event = TriggerEvent(nodeId = 1, packetId = 100, contactKey = "0^all", hops = 2)
 
         executor.execute(AutomationAction.SendReaction(emoji = "{HOP_REACTION}"), event, dryRun = false)
@@ -249,12 +259,7 @@ class DefaultActionExecutorTest {
 
     @Test
     fun `automation queries and position broadcasts set is_automation bitfield`() = runTest {
-        val executor =
-            DefaultActionExecutor(
-                fakeSendMessageUseCase,
-                fakeNotificationManager,
-                messagingController = fakeMessagingController,
-            )
+        val executor = createExecutor(messagingController = fakeMessagingController)
         val event = TriggerEvent(nodeId = 1, latitude = 37.7749, longitude = -122.4194)
 
         executor.execute(AutomationAction.RequestPosition(destNodeId = 0x1234), event, dryRun = false)

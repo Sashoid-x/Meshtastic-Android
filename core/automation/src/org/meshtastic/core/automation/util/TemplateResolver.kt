@@ -147,7 +147,9 @@ object TemplateResolver {
 
                 "VOLTAGE" -> event.voltage?.let { "${((it * 100).toInt()) / 100.0}V" }.orEmpty()
 
-                "TEXT" -> event.messageText.orEmpty()
+                "TEXT",
+                "MESSAGE_TEXT",
+                -> event.messageText.orEmpty()
 
                 "EMOJI" -> event.emoji.orEmpty()
 
